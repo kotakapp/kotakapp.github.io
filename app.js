@@ -703,7 +703,7 @@ function renderCard(){
   const people=(c.participants||[]).filter(x=>x.user_id!==me.id);
   $('card-info').innerHTML=g
     ? `<div class="irow"><small>Участники · ${(c.participants||[]).length}</small></div>`+(c.participants||[]).map(x=>{ const p=x.profiles||{}; const n=x.user_id===me.id?'Вы':(p.display_name||p.username||'Участник'); return `<div class="mrow">${avatar(n,false,p.avatar_url,vipOf(p.username))}<div><div>${nameHtml(n,p.username)}</div><small>@${esc(p.username||'')}</small></div></div>`; }).join('')
-    : (ow?`<div class="irow own-row"><div>${VB_SVG.replace('<svg','<svg class="vbi"')} Создатель KotakApp</div><small>Официальный аккаунт владельца</small></div>`:'')+(people[0]?.profiles?.bio?`<div class="irow"><div class="bio">${esc(people[0].profiles.bio)}</div><small>О себе</small></div>`:'')+`<div class="irow"><div>@${esc(c.otherUsername||people[0]?.profiles?.username||'')}</div><small>Имя пользователя</small></div>`;
+    : (ow==='pink'?`<div class="irow own-row pink"><div>${VB_SVG.replace('<svg','<svg class="vbi"')} Настенька 💗</div><small>Особый аккаунт · не обижать ✨</small></div>`:ow?`<div class="irow own-row"><div>${VB_SVG.replace('<svg','<svg class="vbi"')} Создатель KotakApp</div><small>Официальный аккаунт владельца</small></div>`:'')+(people[0]?.profiles?.bio?`<div class="irow"><div class="bio">${esc(people[0].profiles.bio)}</div><small>О себе</small></div>`:'')+`<div class="irow"><div>@${esc(c.otherUsername||people[0]?.profiles?.username||'')}</div><small>Имя пользователя</small></div>`;
   document.querySelectorAll('#card-seg button').forEach(b=>b.classList.toggle('on',b.dataset.s===cardTab));
   renderCardBody();
 }

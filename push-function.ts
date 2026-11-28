@@ -52,12 +52,13 @@ Deno.serve(async (req) => {
     // 1) вебхук на INSERT в messages
     if (b.record && req.headers.get('x-webhook-secret') === Deno.env.get('WEBHOOK_SECRET')) {
       const m = b.record;
-      const [{ data: mem }, { data: me }] = await Promise.all([sb.from('conversation_members').select('user_id').eq('conversation_id', m.conversation_id), sb.from('profiles').select('display_name,username,avatar_url').eq('id', m.sender_id).maybeSingle()]);
+      let memQ: any = await sb.from('conversation_members').select('user_id,muted').eq('conversation_id', m.conversation_id); if (memQ.error) memQ = await sb.from('conversation_members').select('user_id').eq('conversation_id', m.conversation_id);
+      const [{ data: mem }, { data: me }] = await Promise.all([Promise.resolve(memQ), sb.from('profiles').select('display_name,username,avatar_url').eq('id', m.sender_id).maybeSingle()]);
       const { data: cv } = await sb.from('conversations').select('type,title').eq('id', m.conversation_id).maybeSingle();
       const who = me?.display_name || me?.username || 'KotakApp';
       let sent = 0;
       for (const u of mem || []) {
-        if (u.user_id === m.sender_id || (await blocked(u.user_id, m.sender_id))) continue;
+        if (u.user_id === m.sender_id || (u as any).muted || (await blocked(u.user_id, m.sender_id))) continue;
         sent += await toUser(u.user_id, (l) => {
           const t = tr(l); const k = m.message_type;
           const text = k === 'image' ? t.image : k === 'video' ? t.video : k === 'voice' ? t.voice : m.content ? String(m.content).slice(0, 120) : t.file;

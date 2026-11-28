@@ -65,7 +65,7 @@ public class MainActivity extends BridgeActivity {
       String type = i.getStringExtra("kotak_type");
       JSONObject o = new JSONObject();
       o.put("type", type).put("action", i.getStringExtra("kotak_action"));
-      for (String k : new String[]{"cid", "from", "kind", "name", "conv"}) o.put(k, i.getStringExtra("kotak_" + k));
+      for (String k : new String[]{"cid", "uid", "kind", "name", "conv"}) o.put(k, i.getStringExtra("kotak_" + k));
       pending = o.toString();
       if ("call".equals(type)) {
         String cid = i.getStringExtra("kotak_cid");
@@ -159,7 +159,7 @@ public class KotakMessagingService extends FirebaseMessagingService {
     Intent i = new Intent(this, MainActivity.class).setAction("kotak." + action + "." + req)
         .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
     i.putExtra("kotak_type", d.get("type")).putExtra("kotak_action", action);
-    for (String k : new String[]{"cid", "from", "kind", "name", "conv"}) if (d.get(k) != null) i.putExtra("kotak_" + k, d.get(k));
+    for (String k : new String[]{"cid", "uid", "kind", "name", "conv"}) if (d.get(k) != null) i.putExtra("kotak_" + k, d.get(k));
     return PendingIntent.getActivity(this, req, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
   }
 
@@ -191,7 +191,7 @@ public class KotakMessagingService extends FirebaseMessagingService {
     int id = idOf(d.get("cid"));
     String name = d.get("name") != null ? d.get("name") : "KotakApp";
     String text = d.get("body") != null ? d.get("body") : ("video".equals(d.get("kind")) ? "Входящий видеозвонок" : "Входящий звонок");
-    Person caller = person(name, d.get("from") != null ? d.get("from") : name, avatar(d.get("avatar")));
+    Person caller = person(name, d.get("uid") != null ? d.get("uid") : name, avatar(d.get("avatar")));
     NotificationCompat.Builder b = new NotificationCompat.Builder(this, CH_CALLS)
         .setSmallIcon(R.drawable.ic_stat_kotak).setColor(COLOR)
         .setContentTitle(name).setContentText(text)
@@ -214,7 +214,7 @@ public class KotakMessagingService extends FirebaseMessagingService {
     String sender = d.get("sender") != null ? d.get("sender") : (d.get("title") != null ? d.get("title") : "KotakApp");
     String chat = d.get("chat"); String body = d.get("body") != null ? d.get("body") : "";
     Bitmap av = avatar(d.get("avatar"));
-    Person p = person(sender, d.get("from") != null ? d.get("from") : sender, av);
+    Person p = person(sender, d.get("uid") != null ? d.get("uid") : sender, av);
     NotificationCompat.MessagingStyle style = null;
     if (Build.VERSION.SDK_INT >= 23) {
       try {

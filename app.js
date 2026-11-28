@@ -292,7 +292,7 @@ async function startDirectChat(userId, title) {
 }
 async function openChat(chat) {
   cancelEdit(); rsClose(); current=chat; replyTo=null; $('reply-bar').hidden=true;
-  { const tx=$('text'); tx.value=getDraft(chat.id); tx.style.height='auto'; tx.style.height=Math.min(tx.scrollHeight,140)+'px'; syncBtns(); } $('room').hidden=false; $('empty').hidden=true;
+  { const tx=$('text'); tx.value=getDraft(chat.id); tx.style.height=''; syncBtns(); requestAnimationFrame(()=>{ if(tx.value){ tx.style.height='auto'; tx.style.height=Math.min(tx.scrollHeight,140)+'px'; } }); } $('room').hidden=false; $('empty').hidden=true;
   const ow=chat.type!=='group'&&isOwner(chat.otherUsername); setAv('room-av',chat.title,'',chat.otherAvatar,ow); $('card').hidden=true; $('room-title').innerHTML=nameHtml(chat.title,ow?'owner':'');
   $('room-sub').textContent=chat.type==='group'?'Группа':'KotakApp'; $('app').dataset.view='room';
   updateRoomStatus();
@@ -682,7 +682,7 @@ function renderCardBody(){
   $('card-body').innerHTML=html;
   $('card-body').querySelectorAll('.mthumb').forEach(loadThumb);
 }
-$('room-head').onclick=e=>{ if(e.target.closest('.back')) return; openCard(); };
+$('room-head').onclick=e=>{ if(e.target.closest('.back,.rsearch')) return; openCard(); };
 $('card-back').onclick=closeCardUI;
 $('card-seg').onclick=e=>{ const b=e.target.closest('[data-s]'); if(!b) return; cardTab=b.dataset.s; document.querySelectorAll('#card-seg button').forEach(x=>x.classList.toggle('on',x===b)); renderCardBody(); };
 $('card-body').onclick=e=>{ const pb=e.target.closest('.vplay'); if(pb) toggleVoice(pb); const t=e.target.closest('.mthumb'); if(t) openLightbox(t.dataset.kind,t.dataset.path); };

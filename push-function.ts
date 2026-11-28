@@ -52,7 +52,7 @@ Deno.serve(async (req) => {
     // 1) вебхук на INSERT в messages
     if (b.record && req.headers.get('x-webhook-secret') === Deno.env.get('WEBHOOK_SECRET')) {
       const m = b.record;
-      const [{ data: mem }, { data: me }] = await Promise.all([sb.from('conversation_members').select('user_id').eq('conversation_id', m.conversation_id), sb.from('profiles').select('display_name,username').eq('id', m.sender_id).maybeSingle()]);
+      const [{ data: mem }, { data: me }] = await Promise.all([sb.from('conversation_members').select('user_id').eq('conversation_id', m.conversation_id), sb.from('profiles').select('display_name,username,avatar_url').eq('id', m.sender_id).maybeSingle()]);
       const { data: cv } = await sb.from('conversations').select('type,title').eq('id', m.conversation_id).maybeSingle();
       const who = me?.display_name || me?.username || 'KotakApp';
       let sent = 0;
@@ -61,7 +61,7 @@ Deno.serve(async (req) => {
         sent += await toUser(u.user_id, (l) => {
           const t = tr(l); const k = m.message_type;
           const text = k === 'image' ? t.image : k === 'video' ? t.video : k === 'voice' ? t.voice : m.content ? String(m.content).slice(0, 120) : t.file;
-          return { type: 'msg', conv: String(m.conversation_id), title: cv?.type === 'group' ? `${cv.title}: ${who}` : who, body: text };
+          return { type: 'msg', conv: String(m.conversation_id), from: String(m.sender_id), sender: who, chat: cv?.type === 'group' ? String(cv.title || '') : '', avatar: me?.avatar_url || '', title: cv?.type === 'group' ? `${cv.title}: ${who}` : who, body: text };
         }, '86400s');
       }
       return json({ sent });
@@ -73,12 +73,12 @@ Deno.serve(async (req) => {
     if (b.type === 'call' || b.type === 'call_end') {
       if (!b.to || !b.cid || b.to === me.id) return json({ error: 'bad' }, 400);
       if (await blocked(me.id, b.to)) return json({ sent: 0 });
-      const { data: p } = await sb.from('profiles').select('display_name,username').eq('id', me.id).maybeSingle();
+      const { data: p } = await sb.from('profiles').select('display_name,username,avatar_url').eq('id', me.id).maybeSingle();
       const name = p?.display_name || p?.username || 'KotakApp';
       const sent = await toUser(b.to, (l) => {
         const t = tr(l);
         return b.type === 'call_end' ? { type: 'call_end', cid: String(b.cid) }
-          : { type: 'call', cid: String(b.cid), from: me.id, kind: b.kind === 'video' ? 'video' : 'audio', name, body: b.kind === 'video' ? t.vcall : t.call, accept: t.accept, decline: t.decline };
+          : { type: 'call', cid: String(b.cid), from: me.id, kind: b.kind === 'video' ? 'video' : 'audio', name, avatar: p?.avatar_url || '', body: b.kind === 'video' ? t.vcall : t.call, accept: t.accept, decline: t.decline };
       }, '45s');
       return json({ sent });
     }

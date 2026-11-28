@@ -245,7 +245,9 @@ function markDelivered(){
   client.rpc('mark_delivered').then(({error})=>{ if(error) console.warn('mark delivered',error); });
 }
 let chatFilter='all';
-function renderChats() {
+let rcRaf=0;
+function renderChats(){ if(rcRaf) return; rcRaf=requestAnimationFrame(()=>{ rcRaf=0; renderChatsNow(); }); }
+function renderChatsNow() {
   const total=chats.reduce((s,c)=>s+unreadOf(c),0); document.title=total?`(${total}) KotakApp`:'KotakApp';
   const q=$('q').value.trim().toLowerCase();
   const vis=chats.filter(c=>!c.gone||current?.id===c.id), act=vis.filter(c=>!c.archived), arc=vis.filter(c=>c.archived); const base=chatFilter==='archive'?arc:act;
@@ -333,14 +335,15 @@ function fillMessage(div,m){
   if(m.reply_to_id) fillQuote(div,m.reply_to_id).catch(()=>{});
   renderReactions(m.id);
 }
-function appendMessage(m) {
+function appendMessage(m,bulk) {
   if(!current || m.conversation_id!==current.id) return;
   if(hiddenIds.has(m.id)) return;
-  const exists=$('msgs').querySelector(`[data-id="${m.id}"]`); if(exists) return;
+  if(msgMap.has(m.id)) return;
   msgMap.set(m.id,m);
+  const ms=$('msgs'), near=!bulk&&(m.sender_id===me?.id||ms.scrollHeight-ms.scrollTop-ms.clientHeight<160);
   const div=document.createElement('div'); div.dataset.id=m.id;
   fillMessage(div,m);
-  $('msgs').appendChild(div); $('msgs').scrollTop=1e9;
+  ms.appendChild(div); if(near) ms.scrollTop=ms.scrollHeight;
 }
 function refreshMessage(m){
   const old=msgMap.get(m.id); m={...old,...m}; msgMap.set(m.id,m);
@@ -386,6 +389,12 @@ async function toggleReaction(mid,emoji){
 /* ---- v0.31: черновики и поиск по чату ---- */
 const getDraft=id=>{ try{ return localStorage.getItem('kotak_draft_'+id)||''; }catch(e){ return ''; } };
 function saveDraft(){ if(!current||editing) return; const v=$('text').value; try{ if(v.trim()) localStorage.setItem('kotak_draft_'+current.id,v); else localStorage.removeItem('kotak_draft_'+current.id); }catch(e){} }
+let msAtBottom=true;
+{ const ms=$('msgs'), stick=()=>{ if(msAtBottom) ms.scrollTop=ms.scrollHeight; };
+  ms.addEventListener('scroll',()=>{ msAtBottom=ms.scrollHeight-ms.scrollTop-ms.clientHeight<140; },{passive:true});
+  ms.addEventListener('load',stick,true); ms.addEventListener('loadedmetadata',stick,true); }
+{ const el=$('chat-list'), d=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML');
+  Object.defineProperty(el,'innerHTML',{get(){ return d.get.call(this); },set(v){ if(d.get.call(this)===v) return; d.set.call(this,v); }}); }
 let rsT=null;
 function rsClose(){ const b=$('rs-bar'); if(b){ b.hidden=true; $('rs-res').innerHTML=''; } }
 function rsOpen(){ if(!current) return; $('rs-bar').hidden=false; $('rs-in').value=''; $('rs-res').innerHTML=''; $('rs-in').focus(); }
@@ -408,7 +417,7 @@ async function loadMessages() {
   let qy=client.from('messages').select('*').eq('conversation_id',current.id); const clAt=currentChat()?.cleared_at; if(clAt) qy=qy.gt('created_at',clAt);
   const {data,error}=await qy.order('created_at',{ascending:false}).limit(200);
   if(error) { toast(error.message); return; }
-  $('msgs').innerHTML=''; msgMap=new Map(); reactions=[]; (data||[]).slice().reverse().forEach(appendMessage);
+  const ms=$('msgs'); ms.classList.add('init'); ms.innerHTML=''; msgMap=new Map(); reactions=[]; msAtBottom=true; (data||[]).slice().reverse().forEach(m=>appendMessage(m,true)); ms.scrollTop=ms.scrollHeight; requestAnimationFrame(()=>ms.classList.remove('init'));
   await loadReactions();
 }
 async function sendMessage(event) {

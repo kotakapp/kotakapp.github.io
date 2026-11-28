@@ -548,3 +548,19 @@ html.light .rs-bar input{background:#f2f2f7;box-shadow:none}
 html.light .rs-res{box-shadow:0 12px 30px #0000002e}
 html.light .rs-res mark{background:#007aff33}
 html.light .drf{color:#ff3b30}
+
+/* ===== v0.31: плавность (слабые телефоны) ===== */
+*{-webkit-tap-highlight-color:transparent}
+.msgs.init .m{animation:none}
+.dot{animation:none}
+.msgs{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.m.me{box-shadow:0 2px 8px #168bff30}
+.badge{box-shadow:none}
+.avatar{box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px #168bff99}
+@media (max-width:760px){
+  *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+  .tabs{background:#0c1426f5}
+  .room-head{background:#0a1222}
+  html.light .tabs{background:#fffffff5}
+  html.light .room-head{background:#fff}
+}

@@ -89,6 +89,10 @@ const DATA=`
 Соединяю…|Қосылуда…|Connecting…
 Изменения|Өзгерістер|Changes
 Без обоев|Фонсыз|No wallpaper
+Поиск по чату|Чаттан іздеу|Search in chat
+Ничего не найдено|Ештеңе табылмады|Nothing found
+Черновик:|Жоба:|Draft:
+Сообщение выше в истории|Хабарлама тарихта жоғарырақ|Message is higher in history
 Белая|Ақ|White
 Своё фото|Өз суретім|Own photo
 Моё фото|Менің суретім|My photo

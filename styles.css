@@ -531,3 +531,20 @@ html.light .fab,html.light .fab:hover{box-shadow:0 4px 14px #007aff40}
   html.light .tabs{background:#ffffffe6;box-shadow:0 0 0 .5px #0000001a,0 6px 24px #0000001f}
   html.light .tabs button.on{background:#007aff1a}
 }
+
+/* ===== v0.31: поиск по чату, черновик ===== */
+.rsearch{margin-left:auto;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none;color:var(--mu)}
+.rsearch svg{width:22px;height:22px}
+.rs-bar{position:relative;display:flex;gap:8px;align-items:center;padding:8px 14px;background:var(--s1);box-shadow:0 1px 0 var(--line);z-index:3}
+.rs-bar input{flex:1;min-width:0;height:40px;border-radius:20px;padding:0 16px;background:var(--s2);color:var(--tx);box-shadow:inset 0 0 0 1px var(--line2);font:inherit;border:0;outline:0}
+.rs-bar>button{width:36px;height:36px;border-radius:50%;color:var(--mu);font-size:18px;flex:none}
+.rs-res{position:absolute;left:0;right:0;top:100%;max-height:55vh;overflow:auto;background:var(--s1);box-shadow:0 12px 30px #0006}
+.rs-res button{display:block;width:100%;text-align:left;padding:11px 16px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.rs-res small{display:block;color:var(--mu);font-size:12px;margin-top:2px}
+.rs-res mark{background:#168bff44;color:inherit;border-radius:3px}
+.rs-res p{padding:14px 16px;color:var(--mu)}
+.drf{color:#ff5d5d}
+html.light .rs-bar input{background:#f2f2f7;box-shadow:none}
+html.light .rs-res{box-shadow:0 12px 30px #0000002e}
+html.light .rs-res mark{background:#007aff33}
+html.light .drf{color:#ff3b30}

@@ -5,5 +5,5 @@
   "backgroundColor": "#050914",
   "server": { "androidScheme": "https" },
   "android": { "allowMixedContent": false, "webContentsDebuggingEnabled": false },
-  "plugins": { "PushNotifications": { "presentationOptions": ["badge", "sound", "alert"] } }
+  "plugins": { "SplashScreen": { "launchShowDuration": 0, "launchAutoHide": true, "backgroundColor": "#050914", "fadeOutDuration": 150, "showSpinner": false }, "PushNotifications": { "presentationOptions": ["badge", "sound", "alert"] } }
 }

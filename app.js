@@ -417,7 +417,7 @@ async function loadMessages() {
   let qy=client.from('messages').select('*').eq('conversation_id',current.id); const clAt=currentChat()?.cleared_at; if(clAt) qy=qy.gt('created_at',clAt);
   const {data,error}=await qy.order('created_at',{ascending:false}).limit(200);
   if(error) { toast(error.message); return; }
-  const ms=$('msgs'); ms.classList.add('init'); ms.innerHTML=''; msgMap=new Map(); reactions=[]; msAtBottom=true; (data||[]).slice().reverse().forEach(m=>appendMessage(m,true)); ms.scrollTop=ms.scrollHeight; requestAnimationFrame(()=>ms.classList.remove('init'));
+  const ms=$('msgs'); ms.classList.add('init'); ms.innerHTML=''; msgMap=new Map(); reactions=[]; msAtBottom=true; (data||[]).slice().reverse().forEach(m=>appendMessage(m,true)); const cid=current?.id,bt=()=>{ if(current?.id===cid&&msAtBottom) ms.scrollTop=ms.scrollHeight; }; bt(); requestAnimationFrame(()=>{ bt(); ms.classList.remove('init'); }); [80,250,600,1200].forEach(t=>setTimeout(bt,t));
   await loadReactions();
 }
 async function sendMessage(event) {
@@ -742,13 +742,13 @@ async function resizeJpeg(file,max=1600){
   c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
   return new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('Не удалось обработать фото')),'image/jpeg',.82));
 }
-async function sendMedia(file){
+async function sendMedia(file,capIn){
   if(!file||!current||!me) return;
   if(editing) return toast('Сначала закончите изменение сообщения');
   const isImg=file.type.startsWith('image/'), isVid=file.type.startsWith('video/');
   if(!isImg&&!isVid) return toast('Можно отправлять только фото и видео');
   if(isVid&&file.size>50*1024*1024) return toast('Видео больше 50 МБ. Выберите покороче.');
-  const convId=current.id, caption=$('text').value.trim(), rid=replyTo?.id||null;
+  const convId=current.id, caption=(capIn!=null?capIn:$('text').value).trim(), rid=replyTo?.id||null;
   $('attach').disabled=true; toast('Отправляю…');
   try{
     let blob=file, type=file.type, ext;
@@ -767,7 +767,17 @@ async function sendMedia(file){
   finally{ $('attach').disabled=false; }
 }
 $('attach').onclick=()=>$('media-file').click();
-$('media-file').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; sendMedia(f); };
+function mediaPreview(f){
+  if(!f) return;
+  const isV=f.type.startsWith('video/'); if(!isV&&!f.type.startsWith('image/')) return toast('Можно отправлять только фото и видео');
+  document.getElementById('mpv')?.remove();
+  const u=URL.createObjectURL(f), d=document.createElement('div'); d.id='mpv'; d.className='own-ov';
+  d.innerHTML=`<div class="own-card stn-card" role="dialog"><div class="mpv-m">${isV?`<video src="${u}" controls playsinline muted></video>`:`<img src="${u}" alt="">`}</div><textarea id="mpv-cap" maxlength="1000" rows="2" placeholder="Добавить подпись…"></textarea><button type="button" class="own-btn pri" data-n="go">Отправить</button><button type="button" class="own-btn" data-n="x">Отмена</button></div>`;
+  const close=()=>{ URL.revokeObjectURL(u); d.remove(); };
+  d.onclick=e=>{ const a=e.target.closest('[data-n]'); if(a?.dataset.n==='go'){ const c=$('mpv-cap').value; close(); sendMedia(f,c); } else if(a?.dataset.n==='x'||e.target===d) close(); };
+  document.body.appendChild(d); $('mpv-cap').value=$('text').value; setTimeout(()=>$('mpv-cap').focus(),50);
+}
+$('media-file').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; mediaPreview(f); };
 
 /* автоудаление файлов старше 15 дней */
 let lastClean=0;
@@ -1107,7 +1117,7 @@ async function togglePush(){
     toast('Уведомления включены'); updatePushBtn();
   }catch(e){ toast('Уведомления: '+(e.message||e)); }
 }
-const APP_VERSION='0.31';
+const APP_VERSION='0.35';
 async function runDiag(){
   const out=[]; const t=async(name,fn)=>{ try{ const r=await fn(); out.push((r&&r.error?'❌ ':'✅ ')+name+(r&&r.error?': '+r.error.message:'')); }catch(e){ out.push('❌ '+name+': '+(e.message||e)); } };
   await t('messages.reply_to_id',()=>client.from('messages').select('id,reply_to_id').limit(1));
@@ -1546,5 +1556,5 @@ document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&stView) closeStory
   try { await loadSession(); updatePushBtn().catch(()=>{}).then(()=>setTimeout(promoCheck,900)); handleNativeIntent(); } catch(error) { toast(error.message||'Ошибка загрузки аккаунта'); }
   client.auth.onAuthStateChange((_event)=>{ if(_event==='SIGNED_OUT'){ $('app').hidden=true; $('auth-wrap').hidden=false; } else if(_event==='SIGNED_IN') setTimeout(promoCheck,2500); });
   if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
-  } finally { $('boot').hidden=true; }
+  } finally { $('boot').hidden=true; try{ window.Capacitor?.Plugins?.SplashScreen?.hide(); }catch(e){} }
 })();

@@ -607,7 +607,7 @@ $('chat-list').onclick=e=>{if(lpHit){ lpHit=false; return; } const b=e.target.cl
 $('back').onclick=()=>{ if(roomPushed) history.back(); else closeRoom(); };
 $('composer').onsubmit=sendMessage;
 const MIC_SVG=$('mic').innerHTML, CAM_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.2"/></svg>';
-let recMode=pref('recmode','voice'); if(recMode!=='video') recMode='voice';
+let recMode='voice'; try{ recMode=localStorage.getItem('kotak_recmode')||'voice'; }catch(e){} if(recMode!=='video') recMode='voice';
 function paintMic(anim){ $('mic').innerHTML=recMode==='video'?CAM_SVG:MIC_SVG; $('mic').setAttribute('aria-label',recMode==='video'?'Записать кружок':'Записать голосовое'); if(anim){ const s=$('mic').firstElementChild; s?.classList.remove('swap'); void s?.getBoundingClientRect(); s?.classList.add('swap'); } }
 paintMic();
 let hold=null;

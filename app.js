@@ -190,7 +190,8 @@ document.addEventListener('visibilitychange',()=>{
   loadChats().then(()=>{ markDelivered(); if(current){ loadMessages().then(()=>markRead(current.id)).catch(()=>{}); } }).catch(()=>{});
 });
 async function loadChats() {
-  const {data:members,error}=await client.from('conversation_members').select('conversation_id, conversations(id,type,title,created_at)').eq('user_id',me.id);
+  let {data:members,error}=await client.from('conversation_members').select('conversation_id, pinned_at, archived_at, cleared_at, conversations(id,type,title,created_at,pinned_message_id)').eq('user_id',me.id);
+  if(error&&/pinned_at|archived_at|cleared_at|pinned_message_id/.test(error.message||'')) ({data:members,error}=await client.from('conversation_members').select('conversation_id, conversations(id,type,title,created_at)').eq('user_id',me.id));
   if(error) throw error;
   const ids=(members||[]).map(x=>x.conversation_id);
   if(!ids.length) { chats=[]; renderChats(); return; }
@@ -203,8 +204,11 @@ async function loadChats() {
     const c=row.conversations; const participants=(allMembers||[]).filter(x=>x.conversation_id===c.id);
     const other=participants.find(x=>x.user_id!==me.id)?.profiles;
     const title=c.type==='group'?(c.title||'Группа'):(other?.display_name||other?.username||'Новый чат');
-    return {id:c.id,type:c.type,title,otherId:participants.find(x=>x.user_id!==me.id)?.user_id,otherUsername:other?.username,otherAvatar:other?.avatar_url||'',participants,incoming:(lastMessages||[]).filter(m=>m.conversation_id===c.id&&m.sender_id!==me.id).map(m=>m.created_at),last:(lastMessages||[]).find(m=>m.conversation_id===c.id)||null};
-  }).sort((a,b)=>new Date(b.last?.created_at||0)-new Date(a.last?.created_at||0));
+    const clT=row.cleared_at?new Date(row.cleared_at).getTime():0;
+    const cm=(lastMessages||[]).filter(m=>m.conversation_id===c.id&&(!clT||new Date(m.created_at).getTime()>clT));
+    const lastM=cm[0]||null, arT=row.archived_at?new Date(row.archived_at).getTime():0;
+    return {pinned_at:row.pinned_at||null,cleared_at:row.cleared_at||null,pinnedMsgId:c.pinned_message_id||null,gone:!!clT&&!lastM,archived:!!arT&&!(lastM&&new Date(lastM.created_at).getTime()>arT),id:c.id,type:c.type,title,otherId:participants.find(x=>x.user_id!==me.id)?.user_id,otherUsername:other?.username,otherAvatar:other?.avatar_url||'',participants,incoming:cm.filter(m=>m.sender_id!==me.id).map(m=>m.created_at),last:lastM};
+  }).sort((a,b)=>(a.pinned_at?1:0)!==(b.pinned_at?1:0)?(b.pinned_at?1:0)-(a.pinned_at?1:0):new Date(b.last?.created_at||0)-new Date(a.last?.created_at||0));
   renderChats(); loadStoriesMap().catch(()=>{});
 }
 function unreadOf(c){
@@ -244,13 +248,14 @@ let chatFilter='all';
 function renderChats() {
   const total=chats.reduce((s,c)=>s+unreadOf(c),0); document.title=total?`(${total}) KotakApp`:'KotakApp';
   const q=$('q').value.trim().toLowerCase();
-  $('chat-list').innerHTML=chats.filter(c=>c.title.toLowerCase().includes(q)&&(chatFilter==='all'||(chatFilter==='unread'?unreadOf(c)>0:c.type===chatFilter))).map(c=>{
+  const vis=chats.filter(c=>!c.gone||current?.id===c.id), act=vis.filter(c=>!c.archived), arc=vis.filter(c=>c.archived); const base=chatFilter==='archive'?arc:act;
+  $('chat-list').innerHTML=base.filter(c=>c.title.toLowerCase().includes(q)&&(chatFilter==='all'||chatFilter==='archive'||(chatFilter==='unread'?unreadOf(c)>0:c.type===chatFilter))).map(c=>{
     const n=unreadOf(c), typing=isTyping(c), mineLast=!!c.last&&c.last.sender_id===me.id&&!c.last.deleted_at;
     const prev=typing?'печатает…':c.last?(c.last.deleted_at?'🚫 Сообщение удалено':c.last.message_type==='voice'?'🎤 Голосовое':c.last.message_type==='image'?'📷 Фото':c.last.message_type==='video'?'🎬 Видео':esc(c.last.content||'Вложение')):'Сообщений пока нет';
     const tk=mineLast?`<span class="tick ${tickFor(c,c.last.created_at)}">${tickSvg(tickFor(c,c.last.created_at))}</span>`:'';
-    return `<li><button class="item ${current?.id===c.id?'on':''}${c.type==='direct'&&isOwner(c.otherUsername)?' owner-item':''}" data-chat="${c.id}">${avatar(c.title,c.type==='direct'&&online.has(c.otherId),c.type==='direct'?c.otherAvatar:'',c.type==='direct'&&isOwner(c.otherUsername),c.type==='direct'?c.otherId:'')}<div class="meta"><div class="row"><span class="name">${nameHtml(c.title,c.type==='direct'?c.otherUsername:'')}</span><span class="when ${n?'new':''}">${tk}${c.last?time(c.last.created_at):''}</span></div><div class="row2"><div class="last ${typing?'typing':''}">${prev}</div>${badge(c)}</div></div></button></li>`;
-  }).join('')||`<li class="muted" style="padding:20px">${chatFilter==='unread'?'Непрочитанных чатов нет.':chatFilter!=='all'&&chats.length?'В этом разделе чатов нет.':'Чатов пока нет. Найди друзей во вкладке «Контакты».'}</li>`;
-  $('cnt').textContent=chats.length; $('cnt').hidden=!chats.length;
+    return `<li><button class="item ${current?.id===c.id?'on':''}${c.type==='direct'&&isOwner(c.otherUsername)?' owner-item':''}" data-chat="${c.id}">${avatar(c.title,c.type==='direct'&&online.has(c.otherId),c.type==='direct'?c.otherAvatar:'',c.type==='direct'&&isOwner(c.otherUsername),c.type==='direct'?c.otherId:'')}<div class="meta"><div class="row"><span class="name">${nameHtml(c.title,c.type==='direct'?c.otherUsername:'')}</span><span class="when ${n?'new':''}">${tk}${c.last?time(c.last.created_at):''}</span></div><div class="row2"><div class="last ${typing?'typing':''}">${prev}</div>${c.pinned_at?'<i class="pinic">📌</i>':''}${badge(c)}</div></div></button></li>`;
+  }).join('')||`<li class="muted" style="padding:20px">${chatFilter==='archive'?'Архив пуст. Чтобы убрать чат в архив, удерживайте его в списке.':chatFilter==='unread'?'Непрочитанных чатов нет.':chatFilter!=='all'&&chats.length?'В этом разделе чатов нет.':'Чатов пока нет. Найди друзей во вкладке «Контакты».'}</li>`;
+  $('cnt').textContent=act.length; $('cnt').hidden=!act.length; $('acnt').textContent=arc.length; $('acnt').hidden=!arc.length;
   renderContacts();
 }
 let contactHits=null;
@@ -291,9 +296,11 @@ async function openChat(chat) {
   $('room-sub').textContent=chat.type==='group'?'Группа':'KotakApp'; $('app').dataset.view='room';
   updateRoomStatus();
   if(!roomPushed){ history.pushState({room:1},''); roomPushed=true; }
+  pinnedId=chat.pinnedMsgId||null; renderPinBar();
   await loadMessages();
   renderChats();
   markRead(chat.id);
+  try{ const {data:pc}=await client.from('conversations').select('pinned_message_id').eq('id',chat.id).maybeSingle(); if(pc&&current?.id===chat.id){ pinnedId=pc.pinned_message_id||null; renderPinBar(); } }catch(e){}
 }
 const nameOf=uid=>{ if(uid===me.id) return 'Вы'; const p=(currentChat()?.participants||[]).find(x=>x.user_id===uid)?.profiles; return p?.display_name||p?.username||'Участник'; };
 const previewOf=m=>m?(m.deleted_at?'Сообщение удалено':m.message_type==='voice'?'🎤 Голосовое':m.message_type==='image'?'📷 Фото':m.message_type==='video'?'🎬 Видео':String(m.content||'Вложение').slice(0,90)):'Сообщение';
@@ -318,7 +325,8 @@ function fillMessage(div,m){
       : esc(m.content||'');
   const who=(current?.type==='group'&&!mine)?`<div class="who">${esc(nameOf(m.sender_id))}</div>`:'';
   const quote=m.reply_to_id?quoteHtml(m.reply_to_id):'';
-  div.innerHTML=`${who}${quote}${body}<div class="t">${m.edited_at?'<span class="ed">изм.</span>':''}<span class="tm">${time(m.created_at)}</span>${mine?' <span class="tick"></span>':''}</div><div class="rx"></div>`;
+  const fwd=m.fwd_name?`<div class="fwd">↪ Переслано от <b>${esc(m.fwd_name)}</b></div>`:'';
+  div.innerHTML=`${who}${fwd}${quote}${body}<div class="t">${m.edited_at?'<span class="ed">изм.</span>':''}<span class="tm">${time(m.created_at)}</span>${mine?' <span class="tick"></span>':''}</div><div class="rx"></div>`;
   if(mine) paintTick(div.querySelector('.tick'),m.created_at);
   div.querySelectorAll('.media').forEach(loadMedia);
   if(m.reply_to_id) fillQuote(div,m.reply_to_id).catch(()=>{});
@@ -375,7 +383,8 @@ async function toggleReaction(mid,emoji){
   }catch(e){ reactions=before; renderReactions(mid); toast('Реакция: '+(e.message||e)); }
 }
 async function loadMessages() {
-  const {data,error}=await client.from('messages').select('*').eq('conversation_id',current.id).order('created_at',{ascending:false}).limit(200);
+  let qy=client.from('messages').select('*').eq('conversation_id',current.id); const clAt=currentChat()?.cleared_at; if(clAt) qy=qy.gt('created_at',clAt);
+  const {data,error}=await qy.order('created_at',{ascending:false}).limit(200);
   if(error) { toast(error.message); return; }
   $('msgs').innerHTML=''; msgMap=new Map(); reactions=[]; (data||[]).slice().reverse().forEach(appendMessage);
   await loadReactions();
@@ -461,7 +470,7 @@ async function toggleVoice(btn){
 }
 
 let roomPushed=false, cardPushed=false;
-function closeRoom(){ $('card').hidden=true; cardPushed=false; cancelEdit(); stopTyping(); stopRecording(false); stopVoice(); $('app').dataset.view='list'; current=null; replyTo=null; $('reply-bar').hidden=true; $('room').hidden=true; $('empty').hidden=false; renderChats(); }
+function closeRoom(){ pinnedId=null; $('pin-bar').hidden=true; $('card').hidden=true; cardPushed=false; cancelEdit(); stopTyping(); stopRecording(false); stopVoice(); $('app').dataset.view='list'; current=null; replyTo=null; $('reply-bar').hidden=true; $('room').hidden=true; $('empty').hidden=false; renderChats(); }
 window.addEventListener('popstate',()=>{ if(pageDepth>0){ pageDepth--; const o=[...document.querySelectorAll('.page:not([hidden])')].pop(); if(o) o.hidden=true; return; } if(!$('card').hidden){ $('card').hidden=true; cardPushed=false; return; } roomPushed=false; if($('app').dataset.view==='room') closeRoom(); });
 function setTab(tab) { if(tab==='profile') setTimeout(()=>loadMyStories().catch(()=>{}),0);
   for(const name of ['chats','contacts','settings','profile']) $('pane-'+name).hidden=name!==tab;
@@ -475,7 +484,7 @@ $('tabs').onclick=e=>{const b=e.target.closest('button[data-tab]');if(b)setTab(b
 $('q').oninput=renderChats;
 $('user-search').oninput=()=>{clearTimeout(window.searchTimer);window.searchTimer=setTimeout(searchUsers,250);};
 $('contact-list').onclick=e=>{const b=e.target.closest('[data-user]');if(b)startDirectChat(b.dataset.user,b.querySelector('.name')?.textContent);};
-$('chat-list').onclick=e=>{const b=e.target.closest('[data-chat]');if(b){const c=chats.find(x=>x.id===b.dataset.chat);if(c)openChat(c);}};
+$('chat-list').onclick=e=>{if(lpHit){ lpHit=false; return; } const b=e.target.closest('[data-chat]');if(b){const c=chats.find(x=>x.id===b.dataset.chat);if(c)openChat(c);}};
 $('back').onclick=()=>{ if(roomPushed) history.back(); else closeRoom(); };
 $('composer').onsubmit=sendMessage;
 $('mic').onclick=startRecording;
@@ -503,6 +512,7 @@ $('msgs').onclick=e=>{
   $('react-row').querySelectorAll('button').forEach(b=>b.classList.toggle('on',reactions.some(r=>r.message_id===target.id&&r.user_id===me.id&&r.emoji===b.dataset.e)));
   const mine=msg?.sender_id===me.id, del=!!msg?.deleted_at;
   $('react-row').hidden=del; $('act-reply').hidden=del;
+  $('act-fwd').hidden=del; $('act-pin').hidden=del; $('act-pin').textContent=pinnedId&&String(pinnedId)===String(target.id)?'Открепить':'Закрепить'; $('act-report').hidden=mine||del;
   $('act-edit').hidden=!(mine&&!del&&!['voice','image','video'].includes(msg.message_type)); $('act-del-all').hidden=!(mine&&!del);
   $('sheet').hidden=false;
 };
@@ -654,7 +664,7 @@ $('room-head').onclick=e=>{ if(e.target.closest('.back')) return; openCard(); };
 $('card-back').onclick=closeCardUI;
 $('card-seg').onclick=e=>{ const b=e.target.closest('[data-s]'); if(!b) return; cardTab=b.dataset.s; document.querySelectorAll('#card-seg button').forEach(x=>x.classList.toggle('on',x===b)); renderCardBody(); };
 $('card-body').onclick=e=>{ const pb=e.target.closest('.vplay'); if(pb) toggleVoice(pb); const t=e.target.closest('.mthumb'); if(t) openLightbox(t.dataset.kind,t.dataset.path); };
-$('card-actions').onclick=e=>{ const b=e.target.closest('[data-act]'); if(!b) return; if(b.dataset.act==='chat') closeCardUI(); else if(b.dataset.act==='call') startCall('audio'); else if(b.dataset.act==='vid') startCall('video'); else toast('Скоро будет'); };
+$('card-actions').onclick=e=>{ const b=e.target.closest('[data-act]'); if(!b) return; if(b.dataset.act==='chat') closeCardUI(); else if(b.dataset.act==='call') startCall('audio'); else if(b.dataset.act==='vid') startCall('video'); else if(b.dataset.act==='report'){ const c=currentChat(); if(!c||c.type==='group'||!c.otherId) toast('В группе пожалуйтесь на конкретное сообщение: нажмите на него'); else openReport({userId:c.otherId,convId:c.id}); } else toast('Скоро будет'); };
 
 
 /* ---- фото и видео ---- */
@@ -915,6 +925,105 @@ function promoCheck(){
     if(Date.now()-t>3*864e5) appPromo('web');
   }catch(e){}
 }
+
+// ---- v31: жалобы, пересылка, закрепы, архив, удаление чата ----
+let pinnedId=null, lpT=null, lpHit=false, chatTarget=null, fwdMsg=null, repCtx=null;
+const NEED_SQL='Выполни SQL v31 в Supabase (kotak-sql-v31.sql)';
+const sqlErr=e=>/function|column|relation|schema cache|does not exist/i.test(e?.message||'')?NEED_SQL:(e?.message||String(e));
+// закреплённое сообщение
+async function renderPinBar(){
+  const bar=$('pin-bar'); if(!pinnedId||!current){ bar.hidden=true; return; }
+  const id=pinnedId; let m=msgMap.get(id);
+  if(!m){ try{ const {data}=await client.from('messages').select('*').eq('id',id).maybeSingle(); m=data; }catch(e){} }
+  if(id!==pinnedId) return; if(!m||m.deleted_at){ bar.hidden=true; return; }
+  bar.innerHTML=`<span class="pin-ic">📌</span><div class="pin-t" data-pg="1"><b>Закреплённое сообщение</b><span>${esc(previewOf(m))}</span></div><button type="button" id="pin-x" aria-label="Открепить">×</button>`; bar.hidden=false;
+}
+async function pinToggle(msgId,val){
+  if(!current) return;
+  const {error}=await client.rpc('pin_message',{conv:String(current.id),msg:String(msgId),val}); if(error) return toast(sqlErr(error));
+  pinnedId=val?msgId:null; const c=chats.find(x=>x.id===current.id); if(c) c.pinnedMsgId=pinnedId; renderPinBar(); toast(val?'Сообщение закреплено':'Сообщение откреплено');
+}
+$('pin-bar').onclick=e=>{
+  if(e.target.closest('#pin-x')){ if(pinnedId) pinToggle(pinnedId,false); return; }
+  if(!pinnedId) return; const t=$('msgs').querySelector(`[data-id="${pinnedId}"]`);
+  if(t){ t.scrollIntoView({block:'center',behavior:'smooth'}); t.classList.add('flash'); setTimeout(()=>t.classList.remove('flash'),1200); } else toast('Сообщение выше в истории');
+};
+$('act-pin').onclick=()=>{ const id=target?.id; $('sheet').hidden=true; if(!id) return; pinToggle(id,!(pinnedId&&String(pinnedId)===String(id))); };
+// пересылка (пока только текст)
+$('act-fwd').onclick=()=>{
+  const m=target?.msg; $('sheet').hidden=true; if(!m||m.deleted_at) return;
+  if(m.message_type&&m.message_type!=='text') return toast('Пока можно пересылать только текстовые сообщения');
+  fwdMsg=m; const list=chats.filter(c=>!c.gone||current?.id===c.id);
+  $('fwd-list').innerHTML=list.map(c=>`<button type="button" data-fc="${esc(c.id)}">${esc(c.title)}${c.type==='group'?' · группа':''}</button>`).join('')||'<p class="muted" style="padding:12px">Нет чатов для пересылки.</p>';
+  $('fwd-sheet').hidden=false;
+};
+$('fwd-list').onclick=async e=>{
+  const b=e.target.closest('[data-fc]'); if(!b||!fwdMsg) return; const m=fwdMsg; fwdMsg=null; $('fwd-sheet').hidden=true;
+  const orig=m.fwd_name||(m.sender_id===me.id?(me.display_name||me.username):nameOf(m.sender_id));
+  const {data,error}=await client.from('messages').insert({conversation_id:b.dataset.fc,sender_id:me.id,content:m.content,message_type:'text',fwd_name:orig}).select().single();
+  if(error) return toast(/fwd_name/.test(error.message||'')?NEED_SQL:'Пересылка: '+error.message);
+  if(current?.id===b.dataset.fc) appendMessage(data); loadChats().catch(()=>{}); toast('Переслано');
+};
+$('fwd-close').onclick=()=>{ $('fwd-sheet').hidden=true; fwdMsg=null; };
+$('fwd-sheet').onclick=e=>{ if(e.target===$('fwd-sheet')){ $('fwd-sheet').hidden=true; fwdMsg=null; } };
+// жалобы
+function openReport(ctx){ repCtx=ctx; $('rep-sheet').hidden=false; }
+$('act-report').onclick=()=>{ const m=target?.msg; $('sheet').hidden=true; if(!m||m.sender_id===me.id) return; openReport({userId:m.sender_id,msgId:m.id,convId:m.conversation_id,snap:(m.message_type&&m.message_type!=='text')?'['+m.message_type+']'+(m.content?' '+m.content:''):m.content}); };
+$('rep-close').onclick=()=>{ $('rep-sheet').hidden=true; repCtx=null; };
+$('rep-sheet').onclick=async e=>{
+  if(e.target===$('rep-sheet')){ $('rep-sheet').hidden=true; repCtx=null; return; }
+  const b=e.target.closest('[data-r]'); if(!b||!repCtx) return; const c=repCtx; repCtx=null; $('rep-sheet').hidden=true;
+  const row={target_user:c.userId,conversation_id:String(c.convId||''),reason:b.dataset.r}; if(c.msgId) row.message_id=String(c.msgId); if(c.snap) row.snapshot=String(c.snap).slice(0,500);
+  const {error}=await client.from('reports').insert(row); if(error) return toast(sqlErr(error));
+  if(c.userId&&confirm('Жалоба отправлена. Заблокировать этого пользователя?')){ const {error:be}=await client.from('blocks').insert({blocker_id:me.id,blocked_id:c.userId}); toast(be?(/duplicate/i.test(be.message)?'Уже заблокирован':be.message):'Пользователь заблокирован'); } else toast('Жалоба отправлена. Спасибо!');
+};
+// действия с чатом: долгое нажатие
+function openChatSheet(id){
+  const c=chats.find(x=>x.id===id); if(!c) return; chatTarget=c;
+  $('ch-title').textContent=c.title; $('ch-pin').textContent=c.pinned_at?'Открепить чат':'Закрепить чат'; $('ch-arch').textContent=c.archived?'Вернуть из архива':'В архив';
+  $('chat-sheet').hidden=false;
+}
+async function chatFlag(flag,val){
+  const c=chatTarget; if(!c) return; $('chat-sheet').hidden=true;
+  if(flag==='pinned'&&val&&chats.filter(x=>x.pinned_at).length>=5) return toast('Можно закрепить не больше 5 чатов');
+  const {error}=await client.rpc('set_chat_flag',{conv:String(c.id),flag,val}); if(error) return toast(sqlErr(error));
+  if(flag==='cleared'&&current?.id===c.id) closeRoom();
+  await loadChats().catch(()=>{});
+  toast(flag==='pinned'?(val?'Чат закреплён':'Чат откреплён'):flag==='archived'?(val?'Чат в архиве':'Чат возвращён'):'Чат удалён');
+}
+$('ch-pin').onclick=()=>chatFlag('pinned',!chatTarget?.pinned_at);
+$('ch-arch').onclick=()=>chatFlag('archived',!chatTarget?.archived);
+$('ch-del').onclick=()=>{ if(!chatTarget) return; if(!confirm('Удалить чат «'+chatTarget.title+'»? История исчезнет только у вас, у собеседника она сохранится.')) return; chatFlag('cleared',true); };
+$('ch-close').onclick=()=>$('chat-sheet').hidden=true;
+$('chat-sheet').onclick=e=>{ if(e.target===$('chat-sheet')) $('chat-sheet').hidden=true; };
+{ const L=$('chat-list');
+  const lpS=e=>{ const b=e.target.closest('[data-chat]'); if(!b) return; lpHit=false; clearTimeout(lpT); lpT=setTimeout(()=>{ lpHit=true; navigator.vibrate?.(20); openChatSheet(b.dataset.chat); },520); };
+  const lpE=()=>clearTimeout(lpT);
+  L.addEventListener('touchstart',lpS,{passive:true}); L.addEventListener('touchend',lpE); L.addEventListener('touchmove',lpE,{passive:true}); L.addEventListener('touchcancel',lpE);
+  L.addEventListener('contextmenu',e=>{ const b=e.target.closest('[data-chat]'); if(!b) return; e.preventDefault(); clearTimeout(lpT); lpHit=true; openChatSheet(b.dataset.chat); });
+}
+// админ: жалобы
+let reportsList=[];
+const RSN={spam:'Спам',abuse:'Оскорбления',scam:'Мошенничество',inappropriate:'Неприемлемое',other:'Другое'};
+async function loadReports(){
+  const {data,error}=await client.from('reports').select('*').order('created_at',{ascending:false}).limit(100); if(error) throw error;
+  const ids=[...new Set((data||[]).flatMap(x=>[x.reporter_id,x.target_user]).filter(Boolean))], names={};
+  if(ids.length){ const {data:ps}=await client.from('profiles').select('id,username,display_name').in('id',ids); (ps||[]).forEach(p=>names[p.id]=p); }
+  reportsList=(data||[]).map(x=>({...x,rp:names[x.reporter_id],tg:names[x.target_user]})); return reportsList;
+}
+function reportsHtml(){
+  if(!reportsList.length) return '<div class="card2">'+msg0('Жалоб пока нет.')+'</div>';
+  const nm=u=>u?('@'+esc(u.username)):'—';
+  return reportsList.map(r=>`<div class="card2 tk ${r.status==='done'?'done':''}"><div class="tkh"><span class="pill">${esc(RSN[r.reason]||r.reason)}</span><b>на ${nm(r.tg)}</b><span class="muted small">${dt(r.created_at)}</span></div><p class="muted small">от ${nm(r.rp)}</p>${r.snapshot?`<p>${esc(r.snapshot)}</p>`:''}<div class="tka">${r.target_user?`<button type="button" data-rp="chat" data-id="${r.target_user}" data-name="${esc(r.tg?(r.tg.display_name||r.tg.username):'')}">Открыть чат</button>`:''}<button type="button" data-rp="done" data-id="${r.id}">${r.status==='done'?'Вернуть':'Готово'}</button><button type="button" data-rp="del" data-id="${r.id}">Удалить</button></div></div>`).join('');
+}
+async function reportAct(a,id,name){
+  try{
+    if(a==='chat'){ closeAllPages(); return startDirectChat(id,name); }
+    if(a==='done'){ const r=reportsList.find(x=>String(x.id)===String(id)); const {error}=await client.from('reports').update({status:r?.status==='done'?'new':'done'}).eq('id',id); if(error) throw error; }
+    if(a==='del'){ if(!confirm('Удалить жалобу?')) return; const {error}=await client.from('reports').delete().eq('id',id); if(error) throw error; }
+    await loadReports(); renderPage();
+  }catch(e){ toast('Жалоба: '+(e.message||e)); }
+}
 function handleNativeIntent(){
   let s=''; try{ s=window.KotakNative?.takeIntent?.()||''; }catch(e){} if(!s||!me) return; let it; try{ it=JSON.parse(s); }catch(e){ return; }
   if(it.type==='call'){ nativeCall=it; setTimeout(()=>{ if(nativeCall===it) nativeCall=null; },30000); if(call&&call.id===it.cid&&call.state==='ringing'){ nativeCall=null; if(it.action==='accept') acceptCall(); else if(it.action==='decline') endCall('declined',true); } }
@@ -967,7 +1076,7 @@ async function togglePush(){
     toast('Уведомления включены'); updatePushBtn();
   }catch(e){ toast('Уведомления: '+(e.message||e)); }
 }
-const APP_VERSION='30';
+const APP_VERSION='31';
 async function runDiag(){
   const out=[]; const t=async(name,fn)=>{ try{ const r=await fn(); out.push((r&&r.error?'❌ ':'✅ ')+name+(r&&r.error?': '+r.error.message:'')); }catch(e){ out.push('❌ '+name+': '+(e.message||e)); } };
   await t('messages.reply_to_id',()=>client.from('messages').select('id,reply_to_id').limit(1));
@@ -1101,6 +1210,7 @@ $('sp-body').onclick=async e=>{
   const ub=e.target.closest('[data-unblock]'); if(ub) return unblock(ub.dataset.unblock);
   const bk=e.target.closest('[data-block]'); if(bk) return blockUser(bk.dataset.block,bk);
   const tk=e.target.closest('[data-tk]'); if(tk) return ticketAct(tk.dataset.tk,tk.dataset.id,tk.dataset.name);
+  const rpb=e.target.closest('[data-rp]'); if(rpb) return reportAct(rpb.dataset.rp,rpb.dataset.id,rpb.dataset.name);
   const b=e.target.closest('.srow'); if(!b) return;
   if(b.dataset.soon) return toast('Эта функция скоро появится');
   if(b.dataset.url) return window.open(b.dataset.url,'_blank','noopener');
@@ -1152,12 +1262,13 @@ SETTINGS.push(
  {id:'blockuser',t:'Блокировка пользователей',parent:'privacy',hidden:1,custom:()=>'<p class="tiny muted" style="padding:0 6px">Заблокированный не сможет писать тебе в личку, а ты ему, пока не разблокируешь. В группах блок не действует.</p><label class="fld"><span>Username</span><input id="bl-q" placeholder="@username" autocomplete="off" autocapitalize="off" spellcheck="false"></label><div class="card2" id="bl-res">'+msg0('Введи минимум 2 символа.')+'</div>'},
  {id:'policy',t:'Политика конфиденциальности',parent:'about',hidden:1,custom:()=>'<p class="tiny muted" style="padding:0 6px">Обновлено: 28 ноября 2026</p><div class="card2 pol">'+POLICY.map(([h,t])=>`<h4>${h}</h4><p>${t}</p>`).join('')+'</div>'},
  {id:'support',t:'Поддержка',parent:'about',hidden:1,rows:[{t:'Написать владельцу в KotakApp',i:'chat',act:'owner-chat'},{t:'Telegram-канал KotakApp',i:'help',url:'https://t.me/kotak_app'},{t:'Telegram @parabellumkz',i:'help',url:'https://t.me/parabellumkz'},{t:'Сообщить об ошибке',i:'info',go:'fb-bug'},{t:'Предложить улучшение',i:'info',go:'fb-idea'}]},
- {id:'admin',t:'Админ-панель',i:'shield',admin:1,rows:[{t:'Пользователи',i:'user',go:'adm-users'},{t:'Онлайн и лог',i:'info',go:'adm-live'},{t:'Обращения в поддержку',i:'help',go:'adm-tickets',vf:()=>{ const n=tickets.filter(t=>t.status!=='done').length; return n?'Новых: '+n:''; }},{t:'SQL Editor (Supabase)',i:'db',url:sbUrl('/sql/new')},{t:'Table Editor',i:'db',url:sbUrl('/editor')},{t:'Auth → Users',i:'db',url:sbUrl('/auth/users')},{t:'Проект Supabase',i:'db',url:sbUrl('')}]},
+ {id:'admin',t:'Админ-панель',i:'shield',admin:1,rows:[{t:'Пользователи',i:'user',go:'adm-users'},{t:'Онлайн и лог',i:'info',go:'adm-live'},{t:'Жалобы',i:'shield',go:'adm-reports',vf:()=>{ const n=reportsList.filter(t=>t.status!=='done').length; return n?'Новых: '+n:''; }},{t:'Обращения в поддержку',i:'help',go:'adm-tickets',vf:()=>{ const n=tickets.filter(t=>t.status!=='done').length; return n?'Новых: '+n:''; }},{t:'SQL Editor (Supabase)',i:'db',url:sbUrl('/sql/new')},{t:'Table Editor',i:'db',url:sbUrl('/editor')},{t:'Auth → Users',i:'db',url:sbUrl('/auth/users')},{t:'Проект Supabase',i:'db',url:sbUrl('')}]},
  {id:'adm-users',t:'Пользователи',parent:'admin',hidden:1,custom:()=>'<p class="tiny muted" style="padding:0 6px">Пароли в Supabase хранятся только в виде необратимого хеша: посмотреть их нельзя, приложение их не получает. Сбросить пароль можно в Supabase → Authentication → Users.</p><div class="card2" id="adm-box">'+msg0('Загружаю…')+'</div>',after:async()=>{
    let err=''; try{ await loadAdmUsers(); }catch(e){ err=e.message||String(e); } const b=$('adm-box'); if(!b||curPage!=='adm-users') return;
    b.innerHTML=err?msg0('Ошибка: '+esc(err)+'. Выполнены ли SQL и добавлен ли owner в app_admins?'):`<div class="srow"><span class="tx">Всего аккаунтов</span><span class="val">${admUsers.length}</span></div>`+admUsers.map(u=>`<div class="srow"><span class="tx">${esc(u.display_name||u.username)} ${online.has(u.id)?'<i class="ond"></i>':''}<small class="muted">@${esc(u.username)} · рег. ${dt(u.created_at)} · вход ${dt(u.last_sign_in_at)}</small></span></div>`).join('');
  }},
  {id:'adm-live',t:'Онлайн и лог',parent:'admin',hidden:1,custom:()=>`<div class="card2"><div class="srow"><span class="tx">Сейчас онлайн</span><span class="val">${online.size}</span></div>`+[...online].map(id=>`<div class="srow"><span class="tx">${esc(nameById(id))}</span><i class="ond"></i></div>`).join('')+'</div><p class="tiny muted" style="padding:0 6px">Лог за текущий сеанс: входы и выходы, регистрации, обращения. Текст переписок не показывается.</p><div class="card2">'+(adminLog.map(l=>`<div class="srow"><span class="tx">${esc(l.text)}<small class="muted">${new Date(l.t).toLocaleTimeString(LC)}</small></span></div>`).join('')||msg0('Пока пусто.'))+'</div>'},
+ {id:'adm-reports',t:'Жалобы',parent:'admin',hidden:1,custom:()=>'<div id="rp-box">'+reportsHtml()+'</div>',after:async()=>{ try{ await loadReports(); }catch(e){ const b=$('rp-box'); if(b) b.innerHTML='<div class="card2">'+msg0('Ошибка: '+esc(sqlErr(e)))+'</div>'; return; } const b=$('rp-box'); if(b&&curPage==='adm-reports') b.innerHTML=reportsHtml(); }},
  {id:'adm-tickets',t:'Обращения',parent:'admin',hidden:1,custom:()=>'<div id="tk-box">'+ticketsHtml()+'</div>',after:async()=>{ try{ await loadTickets(); }catch(e){ const b=$('tk-box'); if(b) b.innerHTML='<div class="card2">'+msg0('Ошибка: '+esc(e.message||e))+'</div>'; return; } const b=$('tk-box'); if(b&&curPage==='adm-tickets') b.innerHTML=ticketsHtml(); }}
 );
 function ticketsHtml(){

@@ -13,12 +13,12 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=30">
+<link rel="stylesheet" href="styles.css?v=31">
 </head>
 <body>
 <script>
 (function(){try{
-  var V='30',k='kotak_ver';
+  var V='31',k='kotak_ver';
   if(localStorage.getItem(k)!==V){
     localStorage.setItem(k,V);
     var jobs=[];
@@ -50,7 +50,7 @@
     </header>
     <div class="pane" id="pane-chats">
       <div class="stick"><div class="search"><input id="q" type="search" placeholder="Поиск чатов" autocomplete="off"></div>
-      <div class="chips" id="chips"><button type="button" data-f="all" class="on">Все <i id="cnt" hidden></i></button><button type="button" data-f="direct">Личные</button><button type="button" data-f="group">Группы</button><button type="button" data-f="unread">Непрочитанные</button></div></div>
+      <div class="chips" id="chips"><button type="button" data-f="all" class="on">Все <i id="cnt" hidden></i></button><button type="button" data-f="direct">Личные</button><button type="button" data-f="group">Группы</button><button type="button" data-f="unread">Непрочитанные</button><button type="button" data-f="archive">Архив <i id="acnt" hidden></i></button></div></div>
       <ul class="list" id="chat-list"></ul>
     </div>
     <div class="pane" id="pane-contacts" hidden>
@@ -91,6 +91,7 @@
     <div class="empty" id="empty"><img src="logo-mark.png" alt="" width="120" height="116"><p>Выберите чат, чтобы начать</p></div>
     <section class="room" id="room" hidden>
       <header class="room-head" id="room-head"><button class="back" id="back" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div class="avatar" id="room-av"></div><div><div class="title" id="room-title"></div><div class="muted small" id="room-sub">KotakApp</div></div></header>
+      <div class="pin-bar" id="pin-bar" hidden></div>
       <div class="msgs" id="msgs"></div>
       <div class="reply-bar" id="reply-bar" hidden><span id="reply-text"></span><button id="reply-x" aria-label="Отменить ответ">×</button></div>
       <form class="composer" id="composer" autocomplete="off"><button type="button" class="attach" id="attach" aria-label="Прикрепить фото или видео"><svg viewBox="0 0 24 24"><path d="M20 11.500l-8 8a5 5 0 0 1-7-7l8.500-8.500a3.300 3.300 0 0 1 4.700 4.700l-8.500 8.500a1.700 1.700 0 0 1-2.400-2.400L15 7"/></svg></button><input type="file" id="media-file" accept="image/*,video/*" hidden><textarea id="text" name="kotak-msg" rows="1" placeholder="Сообщение" autocomplete="off" maxlength="5000" enterkeyhint="send" data-lpignore="true" data-form-type="other"></textarea><div class="recbar" id="recbar" hidden><button type="button" id="rec-cancel" aria-label="Отменить запись">✕</button><span class="recdot"></span><span id="rec-time">0:00</span></div><button type="button" class="mic" id="mic" aria-label="Записать голосовое"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button class="send" id="send-btn" aria-label="Отправить" hidden><svg viewBox="0 0 24 24"><path d="M12 19V5M5.500 11.500L12 5l6.500 6.500"/></svg></button></form>
@@ -98,7 +99,7 @@
 <section class="card" id="card" hidden>
       <div class="card-top"><button type="button" class="round" id="card-back" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button></div>
       <div class="card-in"><div class="avatar huge" id="card-av"></div><h2 id="card-name"></h2><p class="muted" id="card-status"></p>
-        <div class="actions" id="card-actions"><button type="button" data-act="chat"><svg viewBox="0 0 24 24"><path d="M12 4C7.600 4 4 7 4 10.800c0 1.900.9 3.600 2.400 4.800-.1 1.400-.7 2.500-1.500 3.300 1.900-.1 3.400-.8 4.400-1.700.9.200 1.800.3 2.700.3 4.400 0 8-3 8-6.700S16.400 4 12 4z"/></svg><span>Чат</span></button><button type="button" data-act="snd" class="soon"><svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.500 2h-15zM10 21h4"/></svg><span>Звук</span></button><button type="button" data-act="call"><svg viewBox="0 0 24 24"><path d="M5 4h4l1.500 4-2 1.500a11 11 0 0 0 6 6L16 13.500l4 1.500v4a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg><span>Звонок</span></button><button type="button" data-act="vid"><svg viewBox="0 0 24 24"><rect x="3" y="6.500" width="12.500" height="11" rx="3"/><path d="M15.500 11l5-3v8l-5-3"/></svg><span>Видео</span></button></div>
+        <div class="actions" id="card-actions"><button type="button" data-act="chat"><svg viewBox="0 0 24 24"><path d="M12 4C7.600 4 4 7 4 10.800c0 1.900.9 3.600 2.400 4.800-.1 1.400-.7 2.500-1.500 3.300 1.900-.1 3.400-.8 4.400-1.700.9.200 1.800.3 2.700.3 4.400 0 8-3 8-6.700S16.400 4 12 4z"/></svg><span>Чат</span></button><button type="button" data-act="report"><svg viewBox="0 0 24 24"><path d="M6 21V4m0 1h11l-2 4 2 4H6"/></svg><span>Жалоба</span></button><button type="button" data-act="call"><svg viewBox="0 0 24 24"><path d="M5 4h4l1.500 4-2 1.500a11 11 0 0 0 6 6L16 13.500l4 1.500v4a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg><span>Звонок</span></button><button type="button" data-act="vid"><svg viewBox="0 0 24 24"><rect x="3" y="6.500" width="12.500" height="11" rx="3"/><path d="M15.500 11l5-3v8l-5-3"/></svg><span>Видео</span></button></div>
         <div class="info" id="card-info"></div>
         <div class="seg" id="card-seg"><button type="button" data-s="media" class="on">Медиа</button><button type="button" data-s="links">Ссылки</button><button type="button" data-s="voice">Voice</button></div>
         <div class="cbody" id="card-body"></div></div>
@@ -123,10 +124,13 @@
   <div class="c-ctrl"><button type="button" class="cbtn" id="c-mic" aria-label="Микрофон"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button type="button" class="cbtn" id="c-cam" aria-label="Камера"><svg viewBox="0 0 24 24"><rect x="3" y="6.500" width="12.500" height="11" rx="3"/><path d="M15.500 11l5-3v8l-5-3"/></svg></button><button type="button" class="cbtn red" id="c-end" aria-label="Завершить"><svg viewBox="0 0 24 24"><path d="M5 4h4l1.500 4-2 1.500a11 11 0 0 0 6 6L16 13.500l4 1.500v4a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg></button><button type="button" class="cbtn green" id="c-acc" aria-label="Принять"><svg viewBox="0 0 24 24"><path d="M5 4h4l1.500 4-2 1.500a11 11 0 0 0 6 6L16 13.500l4 1.500v4a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg></button></div>
 </div>
 <div class="toast" id="toast" role="status"></div>
-<div class="sheet" id="sheet" hidden><div class="sheet-body"><div class="react-row" id="react-row"></div><button id="act-reply">Ответить</button><button id="act-edit">Изменить</button><button id="act-del-me">Удалить у меня</button><button id="act-del-all">Удалить у всех</button><button id="act-close" class="muted">Закрыть</button></div></div>
+<div class="sheet" id="sheet" hidden><div class="sheet-body"><div class="react-row" id="react-row"></div><button id="act-reply">Ответить</button><button id="act-fwd">Переслать</button><button id="act-pin">Закрепить</button><button id="act-edit">Изменить</button><button id="act-del-me">Удалить у меня</button><button id="act-report">Пожаловаться</button><button id="act-del-all">Удалить у всех</button><button id="act-close" class="muted">Закрыть</button></div></div>
+<div class="sheet" id="chat-sheet" hidden><div class="sheet-body"><h4 id="ch-title"></h4><button id="ch-pin">Закрепить чат</button><button id="ch-arch">В архив</button><button id="ch-del">Удалить чат</button><button id="ch-close" class="muted">Закрыть</button></div></div>
+<div class="sheet" id="fwd-sheet" hidden><div class="sheet-body"><h4>Переслать в чат</h4><div class="fl" id="fwd-list"></div><button id="fwd-close" class="muted">Отмена</button></div></div>
+<div class="sheet" id="rep-sheet" hidden><div class="sheet-body"><h4>Пожаловаться</h4><p class="sub">Выберите причину. Жалоба уйдёт владельцу приложения.</p><button data-r="spam">Спам</button><button data-r="abuse">Оскорбления или травля</button><button data-r="scam">Мошенничество</button><button data-r="inappropriate">Неприемлемый контент</button><button data-r="other">Другое</button><button id="rep-close" class="muted">Отмена</button></div></div>
 <script>
 (function(){
-  var V='30', st={ok:{},err:[]};
+  var V='31', st={ok:{},err:[]};
   addEventListener('error',function(e){ st.err.push(e.message||'error'); });
   addEventListener('unhandledrejection',function(e){ st.err.push(String((e.reason&&e.reason.message)||e.reason)); });
   function load(src,ms){ return new Promise(function(res){

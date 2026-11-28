@@ -380,6 +380,37 @@ Username|Username|Username
 Получать уведомления|Хабарландыру алу|Get notifications
 Telegram-канал KotakApp|KotakApp Telegram-арнасы|KotakApp Telegram channel
 Подписаться на канал новостей|Жаңалықтар арнасына жазылу|Subscribe to the news channel
+Архив пуст. Чтобы убрать чат в архив, удерживайте его в списке.|Архив бос. Чатты архивке жіберу үшін оны тізімде басып тұрыңыз.|The archive is empty. To archive a chat, press and hold it in the list.
+Закрепить чат|Чатты бекіту|Pin chat
+Открепить чат|Чатты босату|Unpin chat
+В архив|Архивке|Archive
+Вернуть из архива|Архивтен қайтару|Unarchive
+Удалить чат|Чатты жою|Delete chat
+Закрепить|Бекіту|Pin
+Открепить|Босату|Unpin
+Переслать|Жіберу|Forward
+Переслать в чат|Чатқа жіберу|Forward to chat
+Пожаловаться|Шағымдану|Report
+Жалоба|Шағым|Report
+Выберите причину. Жалоба уйдёт владельцу приложения.|Себепті таңдаңыз. Шағым қолданба иесіне барады.|Choose a reason. The report goes to the app owner.
+Спам|Спам|Spam
+Оскорбления или травля|Қорлау немесе қудалау|Abuse or harassment
+Мошенничество|Алаяқтық|Scam
+Неприемлемый контент|Қолайсыз мазмұн|Inappropriate content
+Другое|Басқа|Other
+Закреплённое сообщение|Бекітілген хабарлама|Pinned message
+Переслано|Жіберілді|Forwarded
+Сообщение закреплено|Хабарлама бекітілді|Message pinned
+Сообщение откреплено|Хабарлама босатылды|Message unpinned
+Чат закреплён|Чат бекітілді|Chat pinned
+Чат откреплён|Чат босатылды|Chat unpinned
+Чат в архиве|Чат архивте|Chat archived
+Чат возвращён|Чат қайтарылды|Chat restored
+Чат удалён|Чат жойылды|Chat deleted
+Жалоба отправлена. Спасибо!|Шағым жіберілді. Рахмет!|Report sent. Thank you!
+Можно закрепить не больше 5 чатов|5 чаттан артық бекітуге болмайды|You can pin up to 5 chats
+Пока можно пересылать только текстовые сообщения|Әзірге тек мәтіндік хабарламаны жіберуге болады|Only text messages can be forwarded for now
+Жалобы|Шағымдар|Reports
 `;
 const D={};
 DATA.split('\n').forEach(l=>{ if(!l) return; const p=l.split('|'); if(p.length<3) return; D[p[0]]=L==='kk'?p[1]:p[2]; });

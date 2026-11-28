@@ -594,3 +594,43 @@ html.light .skm,html.light .skc i,html.light .skc b,html.light .skc u{background
 #sd b{position:absolute;top:-6px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#2a9bff;color:#fff;font:700 12px/20px var(--f);text-align:center}#sd b[hidden]{display:none}
 .dsep.unr{align-self:stretch;border-radius:10px;background:#2a9bff22;color:#2a9bff}
 .m a{color:inherit;text-decoration:underline;word-break:break-all}
+
+/* ---- v0.38: компактная прозрачная панель ввода ---- */
+.room{background:var(--wp,none)}
+.msgs{background:none!important}
+.composer{background:transparent;gap:8px;align-items:center;padding:6px 10px calc(8px + env(safe-area-inset-bottom))}
+.composer textarea{min-height:42px;padding:10px 16px;font-size:15px;line-height:1.3;border-radius:21px;background:#0a0f1c8c;box-shadow:inset 0 0 0 1px #ffffff26;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.attach{width:42px;height:42px;border-radius:50%;background:#0a0f1c8c;box-shadow:inset 0 0 0 1px #ffffff26;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff}.attach svg{width:22px;height:22px}
+.send,.mic{width:42px;height:42px}.send svg{width:22px;height:22px}.mic svg{width:21px;height:21px}
+.mic{background:#0a0f1c8c;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.recbar{height:42px;background:#0a0f1c8c}
+.reply-bar{background:#0a0f1c8c;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+html.light .composer textarea,html.light .attach,html.light .mic,html.light .recbar{background:#ffffffb3;box-shadow:inset 0 0 0 1px #0000001f}
+html.light .attach{color:var(--tx)}
+html.kb-open .composer{padding-bottom:8px}
+/* ---- v0.38: розовый аккаунт ---- */
+.vbadge.pink{filter:drop-shadow(0 0 7px #ff5fa8cc)}
+.pink .vb-bg,.vbadge.pink .vb-bg{fill:#ff5fa8}.pink .vb-ck,.vbadge.pink .vb-ck{stroke:#fff}
+.avatar.owner.pink{box-shadow:0 0 0 2px var(--bg),0 0 0 4px #ff5fa8,0 0 22px #ff5fa8aa;animation:pkGlow 2.8s ease-in-out infinite}
+.avatar.owner.pink.huge,.avatar.owner.pink.big{box-shadow:0 0 0 3px var(--bg),0 0 0 6px #ff5fa8,0 0 42px #ff5fa8cc}
+.avatar.owner.pink.tav{box-shadow:0 0 0 1.5px #ff5fa8}
+@keyframes pkGlow{50%{filter:drop-shadow(0 0 10px #ff5fa8)}}
+.item.owner-item.pink{background:linear-gradient(100deg,#ff5fa826,#c04bff14 70%,transparent);box-shadow:inset 0 0 0 1px #ff5fa84d,0 0 18px #ff5fa81f}
+.item.owner-item.pink .name{background:linear-gradient(90deg,#ffc2e0,#ff5fa8,#d77bff);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.item.owner-item.pink .name .vbadge{-webkit-text-fill-color:initial}
+.own-card.pink{border-color:#ff5fa88c;box-shadow:0 0 48px #ff5fa84d,inset 0 0 40px #ff5fa814;background:linear-gradient(160deg,#2a1230,var(--s2) 60%)}
+.own-card.pink h3{color:#ff7cb8;text-shadow:0 0 16px #ff5fa899}
+.own-card.pink .own-ic{filter:drop-shadow(0 0 16px #ff5fa8cc)}
+.own-x{margin-top:4px;padding:11px;border-radius:14px;background:#ff5fa826;color:#ffb3d6;font-weight:600;box-shadow:inset 0 0 0 1px #ff5fa855}
+#room-title .vbadge.pink,#card-name .vbadge.pink{animation:pkGlow 2.8s ease-in-out infinite}
+
+/* ---- v0.38: плавающая верхняя панель ---- */
+.room-head,html.light .room-head{background:transparent!important;box-shadow:none!important;backdrop-filter:none;-webkit-backdrop-filter:none;gap:8px;padding:8px 10px;position:relative;z-index:3}
+.rh-pill{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:4px 16px 4px 5px;border-radius:30px;background:#0a0f1c99;box-shadow:inset 0 0 0 1px #ffffff1f;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.rh-t{min-width:0}.rh-t .title,.rh-t .small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.room-head .avatar{width:40px;height:40px;font-size:16px}
+.room-head .back,.room-head .rsearch{width:44px;height:44px;margin:0;flex:none;border-radius:50%;place-items:center;background:#0a0f1c99;box-shadow:inset 0 0 0 1px #ffffff1f;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:#fff}
+.room-head .rsearch{display:grid}
+.room-head .rsearch svg{width:22px;height:22px}
+html.light .rh-pill,html.light .room-head .back,html.light .room-head .rsearch{background:#ffffffb3;box-shadow:inset 0 0 0 1px #0000001f;color:var(--tx)}
+@media (min-width:761px){.room-head .back{display:none}}

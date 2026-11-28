@@ -12,15 +12,15 @@
 <link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preload" href="config.js?v=0.37" as="script"><link rel="preload" href="i18n.js?v=0.37" as="script"><link rel="preload" href="app.js?v=0.37" as="script">
+<link rel="preload" href="config.js?v=0.38" as="script"><link rel="preload" href="i18n.js?v=0.38" as="script"><link rel="preload" href="app.js?v=0.38" as="script">
 <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="styles.css?v=0.37">
+<link rel="stylesheet" href="styles.css?v=0.38">
 </head>
 <body>
 <script>
 (function(){try{
   try{ if(localStorage.getItem('kotak_theme')==='light') document.documentElement.classList.add('light'); }catch(e){}
-  var V='0.37',k='kotak_ver';
+  var V='0.38',k='kotak_ver';
   if(localStorage.getItem(k)!==V){
     localStorage.setItem(k,V);
     var jobs=[];
@@ -92,7 +92,7 @@
   <main class="chat">
     <div class="empty" id="empty"><img src="logo-mark.png" alt="" width="120" height="116"><p>Выберите чат, чтобы начать</p></div>
     <section class="room" id="room" hidden>
-      <header class="room-head" id="room-head"><button class="back" id="back" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div class="avatar" id="room-av"></div><div><div class="title" id="room-title"></div><div class="muted small" id="room-sub">KotakApp</div></div><button type="button" class="rsearch" id="rs-btn" aria-label="Поиск по чату"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button></header>
+      <header class="room-head" id="room-head"><button class="back" id="back" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div class="rh-pill"><div class="avatar" id="room-av"></div><div class="rh-t"><div class="title" id="room-title"></div><div class="muted small" id="room-sub">KotakApp</div></div></div><button type="button" class="rsearch" id="rs-btn" aria-label="Поиск по чату"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button></header>
       <div class="pin-bar" id="pin-bar" hidden></div>
       <div class="rs-bar" id="rs-bar" hidden><input id="rs-in" type="search" placeholder="Поиск по чату" autocomplete="off" maxlength="60"><button type="button" id="rs-x" aria-label="Закрыть">✕</button><div class="rs-res" id="rs-res"></div></div>
       <div class="msgs" id="msgs"></div>
@@ -133,7 +133,7 @@
 <div class="sheet" id="rep-sheet" hidden><div class="sheet-body"><h4>Пожаловаться</h4><p class="sub">Выберите причину. Жалоба уйдёт владельцу приложения.</p><button data-r="spam">Спам</button><button data-r="abuse">Оскорбления или травля</button><button data-r="scam">Мошенничество</button><button data-r="inappropriate">Неприемлемый контент</button><button data-r="other">Другое</button><button id="rep-close" class="muted">Отмена</button></div></div>
 <script>
 (function(){
-  var V='0.37', st={ok:{},err:[]};
+  var V='0.38', st={ok:{},err:[]};
   addEventListener('error',function(e){ st.err.push(e.message||'error'); });
   addEventListener('unhandledrejection',function(e){ st.err.push(String((e.reason&&e.reason.message)||e.reason)); });
   function load(src,ms){ return new Promise(function(res){

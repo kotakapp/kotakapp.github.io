@@ -879,6 +879,42 @@ $('c-acc').onclick=acceptCall;
 $('c-mic').onclick=()=>{ const t=call?.local?.getAudioTracks()[0]; if(!t) return; t.enabled=!t.enabled; $('c-mic').classList.toggle('off',!t.enabled); };
 $('c-cam').onclick=()=>{ const t=call?.local?.getVideoTracks()[0]; if(!t) return; t.enabled=!t.enabled; $('c-cam').classList.toggle('off',!t.enabled); };
 
+
+// ---- v29: окно «скачай приложение» (сайт) и приветствие после установки (APK) ----
+const TG_URL='https://t.me/kotak_app', APK_URL='https://t.me/kotak_app/3';
+function appPromo(mode){
+  if(document.getElementById('promo')) return;
+  const web=mode==='web';
+  const h=document.createElement('div'); h.id='promo'; h.className='promo'; h.setAttribute('role','dialog'); h.setAttribute('aria-modal','true');
+  const body=web
+    ?`<h2>Официальное приложение KotakApp</h2><p>Для получения уведомлений нужно скачать официальное приложение KotakApp.</p><p class="sub">Звонки и сообщения будут приходить, даже когда приложение закрыто.</p>`
+     +(isIOS?`<p class="sub">Приложение пока доступно только для Android.</p>`:'')
+    :`<h2>Добро пожаловать в KotakApp</h2><p>Чтобы не пропускать сообщения и звонки, включите уведомления:</p><ol class="steps"><li>Откройте «Настройки» → «Уведомления»</li><li>Нажмите «Получать уведомления» и разрешите доступ</li></ol>`;
+  const btns=web
+    ?(isIOS?'':`<button type="button" class="pbtn main" data-p="apk">Скачать для Android</button>`)+`<button type="button" class="pbtn ghost" data-p="tg">Наш Telegram-канал</button><button type="button" class="pbtn link" data-p="close">Позже</button>`
+    :`<button type="button" class="pbtn main" data-p="settings">Открыть настройки</button><button type="button" class="pbtn ghost" data-p="tg">Подписаться на канал новостей</button><button type="button" class="pbtn link" data-p="close">Позже</button>`;
+  h.innerHTML=`<div class="pcard"><img src="logo-mark.png" alt="" width="84" height="81">${body}<div class="pbtns">${btns}</div></div>`;
+  const close=()=>{ h.classList.add('out'); setTimeout(()=>h.remove(),200); };
+  h.onclick=e=>{
+    if(e.target===h) return close();
+    const b=e.target.closest('[data-p]'); if(!b) return; const k=b.dataset.p;
+    if(k==='apk') window.open(APK_URL,'_blank','noopener');
+    else if(k==='tg') window.open(TG_URL,'_blank','noopener');
+    else if(k==='settings'){ close(); try{ openSettings('notif'); }catch(err){} }
+    else close();
+    if(!web&&(k==='settings'||k==='close')) setPref('onb','1');
+    if(web&&k==='close') { try{ localStorage.setItem('kotak_gate',String(Date.now())); }catch(err){} }
+  };
+  document.body.appendChild(h);
+}
+function promoCheck(){
+  try{
+    if(!me||document.getElementById('promo')||!$('boot').hidden) return;
+    if(IS_NATIVE){ if(!pushOn&&pref('onb','0')!=='1') appPromo('native'); return; }
+    const t=Number(localStorage.getItem('kotak_gate')||0);
+    if(Date.now()-t>3*864e5) appPromo('web');
+  }catch(e){}
+}
 function handleNativeIntent(){
   let s=''; try{ s=window.KotakNative?.takeIntent?.()||''; }catch(e){} if(!s||!me) return; let it; try{ it=JSON.parse(s); }catch(e){ return; }
   if(it.type==='call'){ nativeCall=it; setTimeout(()=>{ if(nativeCall===it) nativeCall=null; },30000); if(call&&call.id===it.cid&&call.state==='ringing'){ nativeCall=null; if(it.action==='accept') acceptCall(); else if(it.action==='decline') endCall('declined',true); } }
@@ -931,7 +967,7 @@ async function togglePush(){
     toast('Уведомления включены'); updatePushBtn();
   }catch(e){ toast('Уведомления: '+(e.message||e)); }
 }
-const APP_VERSION='29';
+const APP_VERSION='30';
 async function runDiag(){
   const out=[]; const t=async(name,fn)=>{ try{ const r=await fn(); out.push((r&&r.error?'❌ ':'✅ ')+name+(r&&r.error?': '+r.error.message:'')); }catch(e){ out.push('❌ '+name+': '+(e.message||e)); } };
   await t('messages.reply_to_id',()=>client.from('messages').select('id,reply_to_id').limit(1));
@@ -1000,11 +1036,11 @@ const POLICY=[
 const SETTINGS=[
   {id:'account',t:'Аккаунт',i:'user',rows:[{t:'Управление профилем',i:'user',go:'edit'},{t:'Выйти из аккаунта',i:'out',act:'logout',danger:1}]},
   {id:'privacy',t:'Конфиденциальность',i:'lock',rows:[{t:'Видимость статуса',vf:()=>PVL.privacy_status[me?.privacy_status||'all']||'Все',go:'pv-status'},{t:'Кто может писать',vf:()=>PVL.privacy_write[me?.privacy_write||'all']||'Все',go:'pv-write'},{t:'Видимость профиля',v:'Все',soon:1},{t:'Чёрный список',go:'blocklist'},{t:'Блокировка пользователей',go:'blockuser'}]},
-  {id:'notif',t:'Уведомления',i:'bell',rows:[{t:'Новые сообщения',sw:1,act:'push'},{t:'Звук сообщений',sw:1,act:'snd'},{t:'Предпросмотр текста',sw:1,act:'prev'},{t:'Вибрация',sw:1,act:'vib'},{t:'Уведомления отдельных чатов',go:'mute'}]},
+  {id:'notif',t:'Уведомления',i:'bell',rows:[{t:'Получать уведомления',sw:1,act:'push'},{t:'Звук сообщений',sw:1,act:'snd'},{t:'Предпросмотр текста',sw:1,act:'prev'},{t:'Вибрация',sw:1,act:'vib'},{t:'Уведомления отдельных чатов',go:'mute'}]},
   {id:'chats',t:'Настройки чатов',i:'chat',rows:[{t:'Размер текста',seg:'fs'},{t:'Обои',go:'wp'},{t:'Тема',seg:'theme'},{t:'Автовоспроизведение видео',sw:1,act:'autoplay'},{t:'Автозагрузка медиа',sw:1,act:'autoload'},{t:'Отображение времени сообщений',sw:1,act:'time'}]},
   {id:'data',t:'Данные и память',i:'db',rows:[{t:'Мои файлы в чатах',go:'files'}]},
   {id:'lang',t:'Язык',i:'globe',rows:[{t:'Русский',lg:'ru'},{t:'Қазақша',lg:'kk'},{t:'English',lg:'en'}]},
-  {id:'about',t:'О приложении',i:'info',about:1,rows:[{t:'Поддержка',go:'support'},{t:'Политика конфиденциальности',go:'policy'}]},
+  {id:'about',t:'О приложении',i:'info',about:1,rows:[{t:'Telegram-канал KotakApp',i:'chat',url:'https://t.me/kotak_app'},{t:'Поддержка',go:'support'},{t:'Политика конфиденциальности',go:'policy'}]},
   {id:'help',t:'Помощь',i:'help',rows:[{t:'Разработчик',go:'support'},{t:'FAQ',go:'faq'},{t:'Сообщить об ошибке',go:'fb-bug'},{t:'Предложить улучшение',go:'fb-idea'},{t:'Проверить базу данных',act:'diag',chev:1}]}
 ];
 const SWD={snd:'1',prev:'1',vib:'1',autoplay:'0',autoload:'1',time:'1'};
@@ -1073,7 +1109,7 @@ $('sp-body').onclick=async e=>{
   if(g==='edit') return openEdit();
   if(g) return openSettings(g);
   if(a==='logout'){ if(!confirm('Выйти из аккаунта?')) return; document.querySelectorAll('.page').forEach(p=>p.hidden=true); pageDepth=0; return logout(); }
-  if(a==='push'){ if(!pushAvail) return toast('Уведомления недоступны в этом браузере'); return togglePush(); }
+  if(a==='push'){ if(!IS_NATIVE&&!pushOn) return appPromo('web'); if(!pushAvail) return toast('Уведомления недоступны в этом браузере'); return togglePush(); }
   if(a in SWD){ setPref(a,pref(a,SWD[a])==='1'?'0':'1'); if(a==='vib'&&pref('vib','1')==='1') navigator.vibrate?.(60); if(a==='snd'&&pref('snd','1')==='1') beep(); applyPrefs(); return renderPage(); }
   if(a==='diag') return runDiag();
   if(a&&a.startsWith('lang:')) return setLang(a.slice(5));
@@ -1115,7 +1151,7 @@ SETTINGS.push(
  }},
  {id:'blockuser',t:'Блокировка пользователей',parent:'privacy',hidden:1,custom:()=>'<p class="tiny muted" style="padding:0 6px">Заблокированный не сможет писать тебе в личку, а ты ему, пока не разблокируешь. В группах блок не действует.</p><label class="fld"><span>Username</span><input id="bl-q" placeholder="@username" autocomplete="off" autocapitalize="off" spellcheck="false"></label><div class="card2" id="bl-res">'+msg0('Введи минимум 2 символа.')+'</div>'},
  {id:'policy',t:'Политика конфиденциальности',parent:'about',hidden:1,custom:()=>'<p class="tiny muted" style="padding:0 6px">Обновлено: 28 ноября 2026</p><div class="card2 pol">'+POLICY.map(([h,t])=>`<h4>${h}</h4><p>${t}</p>`).join('')+'</div>'},
- {id:'support',t:'Поддержка',parent:'about',hidden:1,rows:[{t:'Написать владельцу в KotakApp',i:'chat',act:'owner-chat'},{t:'Telegram @parabellumkz',i:'help',url:'https://t.me/parabellumkz'},{t:'Сообщить об ошибке',i:'info',go:'fb-bug'},{t:'Предложить улучшение',i:'info',go:'fb-idea'}]},
+ {id:'support',t:'Поддержка',parent:'about',hidden:1,rows:[{t:'Написать владельцу в KotakApp',i:'chat',act:'owner-chat'},{t:'Telegram-канал KotakApp',i:'help',url:'https://t.me/kotak_app'},{t:'Telegram @parabellumkz',i:'help',url:'https://t.me/parabellumkz'},{t:'Сообщить об ошибке',i:'info',go:'fb-bug'},{t:'Предложить улучшение',i:'info',go:'fb-idea'}]},
  {id:'admin',t:'Админ-панель',i:'shield',admin:1,rows:[{t:'Пользователи',i:'user',go:'adm-users'},{t:'Онлайн и лог',i:'info',go:'adm-live'},{t:'Обращения в поддержку',i:'help',go:'adm-tickets',vf:()=>{ const n=tickets.filter(t=>t.status!=='done').length; return n?'Новых: '+n:''; }},{t:'SQL Editor (Supabase)',i:'db',url:sbUrl('/sql/new')},{t:'Table Editor',i:'db',url:sbUrl('/editor')},{t:'Auth → Users',i:'db',url:sbUrl('/auth/users')},{t:'Проект Supabase',i:'db',url:sbUrl('')}]},
  {id:'adm-users',t:'Пользователи',parent:'admin',hidden:1,custom:()=>'<p class="tiny muted" style="padding:0 6px">Пароли в Supabase хранятся только в виде необратимого хеша: посмотреть их нельзя, приложение их не получает. Сбросить пароль можно в Supabase → Authentication → Users.</p><div class="card2" id="adm-box">'+msg0('Загружаю…')+'</div>',after:async()=>{
    let err=''; try{ await loadAdmUsers(); }catch(e){ err=e.message||String(e); } const b=$('adm-box'); if(!b||curPage!=='adm-users') return;
@@ -1340,8 +1376,8 @@ document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&stView) closeStory
 (async()=>{
   try {
   if(!client) { $('auth-error').textContent='Supabase не загрузился. Проверь интернет-соединение.'; return; }
-  try { await loadSession(); updatePushBtn().catch(()=>{}); handleNativeIntent(); } catch(error) { toast(error.message||'Ошибка загрузки аккаунта'); }
-  client.auth.onAuthStateChange((_event)=>{ if(_event==='SIGNED_OUT'){ $('app').hidden=true; $('auth-wrap').hidden=false; } });
+  try { await loadSession(); updatePushBtn().catch(()=>{}).then(()=>setTimeout(promoCheck,900)); handleNativeIntent(); } catch(error) { toast(error.message||'Ошибка загрузки аккаунта'); }
+  client.auth.onAuthStateChange((_event)=>{ if(_event==='SIGNED_OUT'){ $('app').hidden=true; $('auth-wrap').hidden=false; } else if(_event==='SIGNED_IN') setTimeout(promoCheck,2500); });
   if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
   } finally { $('boot').hidden=true; }
 })();

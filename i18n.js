@@ -365,6 +365,21 @@ Username|Username|Username
 Всего аккаунтов|Барлық аккаунттар|Total accounts
 . Разреши его для сайта в настройках браузера.|. Браузер баптауларында сайтқа рұқсат бер.|. Allow it for this site in browser settings.
  (выполни SQL из чата в Supabase)| (чаттағы SQL-ді Supabase-те орында)| (run the SQL from the chat in Supabase)
+Официальное приложение KotakApp|Ресми KotakApp қолданбасы|Official KotakApp app
+Для получения уведомлений нужно скачать официальное приложение KotakApp.|Хабарландыру алу үшін ресми KotakApp қолданбасын жүктеп алу керек.|To get notifications, download the official KotakApp app.
+Звонки и сообщения будут приходить, даже когда приложение закрыто.|Қоңыраулар мен хабарламалар қолданба жабық болса да келеді.|Calls and messages will arrive even when the app is closed.
+Приложение пока доступно только для Android.|Қолданба әзірге тек Android үшін қолжетімді.|The app is currently available for Android only.
+Скачать для Android|Android үшін жүктеу|Download for Android
+Наш Telegram-канал|Біздің Telegram-арна|Our Telegram channel
+Позже|Кейінірек|Later
+Добро пожаловать в KotakApp|KotakApp-қа қош келдіңіз|Welcome to KotakApp
+Чтобы не пропускать сообщения и звонки, включите уведомления:|Хабарлама мен қоңырауды жібермеу үшін хабарландыруды қосыңыз:|To never miss messages and calls, turn on notifications:
+Откройте «Настройки» → «Уведомления»|«Баптаулар» → «Хабарландырулар» ашыңыз|Open Settings → Notifications
+Нажмите «Получать уведомления» и разрешите доступ|«Хабарландыру алу» түймесін басып, рұқсат беріңіз|Tap "Get notifications" and allow access
+Открыть настройки|Баптауларды ашу|Open settings
+Получать уведомления|Хабарландыру алу|Get notifications
+Telegram-канал KotakApp|KotakApp Telegram-арнасы|KotakApp Telegram channel
+Подписаться на канал новостей|Жаңалықтар арнасына жазылу|Subscribe to the news channel
 `;
 const D={};
 DATA.split('\n').forEach(l=>{ if(!l) return; const p=l.split('|'); if(p.length<3) return; D[p[0]]=L==='kk'?p[1]:p[2]; });

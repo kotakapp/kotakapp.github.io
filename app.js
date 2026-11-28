@@ -1076,7 +1076,7 @@ async function togglePush(){
     toast('Уведомления включены'); updatePushBtn();
   }catch(e){ toast('Уведомления: '+(e.message||e)); }
 }
-const APP_VERSION='31';
+const APP_VERSION='0.31';
 async function runDiag(){
   const out=[]; const t=async(name,fn)=>{ try{ const r=await fn(); out.push((r&&r.error?'❌ ':'✅ ')+name+(r&&r.error?': '+r.error.message:'')); }catch(e){ out.push('❌ '+name+': '+(e.message||e)); } };
   await t('messages.reply_to_id',()=>client.from('messages').select('id,reply_to_id').limit(1));
@@ -1093,9 +1093,26 @@ const setPref=(k,v)=>{ try{ localStorage.setItem('kotak_'+k,v); }catch(e){} };
 function applyPrefs(){
   document.documentElement.style.setProperty('--msg-fs',({s:'14px',m:'16px',l:'18px'})[pref('fs','m')]||'16px');
   document.body.classList.toggle('hide-time',pref('time','1')==='0');
-  const w=WALLS.find(x=>x[0]===pref('wp','none')); document.documentElement.style.setProperty('--wp',w&&w[2]?w[2]:'none');
-  const am=pref('theme','dark')==='amoled'; document.documentElement.classList.toggle('amoled',am);
-  document.querySelector('meta[name=theme-color]')?.setAttribute('content',am?'#000000':'#050914');
+  const th=pref('theme','dark'), lt=th==='light', am=th==='amoled', de=document.documentElement;
+  de.classList.toggle('amoled',am); de.classList.toggle('light',lt);
+  const wid=pref(lt?'wpl':'wp','none'); let bg='none';
+  if(wid==='custom'){ const im=pref('wpimg',''); if(im){ const d=(+pref('wpdim','0'))/100, v=lt?'255,255,255':'0,0,0'; bg=(d?`linear-gradient(rgba(${v},${d}),rgba(${v},${d})),`:'')+`url("${im}") center/cover no-repeat`; } }
+  else{ const w=(lt?WALLS_L:WALLS).find(x=>x[0]===wid); if(w&&w[2]) bg=w[2]; }
+  de.style.setProperty('--wp',bg);
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content',lt?'#f2f2f7':am?'#000000':'#050914');
+  document.querySelector('meta[name=color-scheme]')?.setAttribute('content',lt?'light':'dark');
+}
+function pickWallpaper(){
+  const inp=document.createElement('input'); inp.type='file'; inp.accept='image/*';
+  inp.onchange=()=>{ const f=inp.files&&inp.files[0]; if(!f) return; const u=URL.createObjectURL(f), img=new Image();
+    img.onload=()=>{ try{
+      const r=Math.min(1,1280/Math.max(img.width,img.height)), c=document.createElement('canvas'); c.width=Math.round(img.width*r); c.height=Math.round(img.height*r);
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+      localStorage.setItem('kotak_wpimg',c.toDataURL('image/jpeg',.8));
+      setPref(pref('theme','dark')==='light'?'wpl':'wp','custom'); applyPrefs(); renderPage();
+    }catch(e){ toast('Не удалось сохранить фото'); } URL.revokeObjectURL(u); };
+    img.onerror=()=>{ URL.revokeObjectURL(u); toast('Не удалось открыть фото'); }; img.src=u; };
+  inp.click();
 }
 let actx=null;
 function beep(){ try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); actx.resume?.(); const t=actx.currentTime,o=actx.createOscillator(),g=actx.createGain(); o.type='sine'; o.frequency.setValueAtTime(880,t); o.frequency.exponentialRampToValueAtTime(1320,t+.08); g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(.18,t+.02); g.gain.exponentialRampToValueAtTime(.0001,t+.25); o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t+.26); }catch(e){} }
@@ -1153,15 +1170,21 @@ const SETTINGS=[
   {id:'help',t:'Помощь',i:'help',rows:[{t:'Разработчик',go:'support'},{t:'FAQ',go:'faq'},{t:'Сообщить об ошибке',go:'fb-bug'},{t:'Предложить улучшение',go:'fb-idea'},{t:'Проверить базу данных',act:'diag',chev:1}]}
 ];
 const SWD={snd:'1',prev:'1',vib:'1',autoplay:'0',autoload:'1',time:'1'};
-const SEGS={fs:[['s','Мелкий'],['m','Обычный'],['l','Крупный']],theme:[['dark','Синяя'],['amoled','Чёрная']]};
-const SEGD={fs:'m',theme:'dark'};
+const SEGS={fs:[['s','Мелкий'],['m','Обычный'],['l','Крупный']],theme:[['dark','Синяя'],['amoled','Чёрная'],['light','Белая']],wpdim:[['0','Нет'],['25','Слабо'],['50','Сильно']]};
+const SEGD={fs:'m',theme:'dark',wpdim:'0'};
+const WALLS_L=[['none','Без обоев',''],['paper','Бумага','#f7f5f0'],['mist','Туман','#e8edf3'],['mint','Мята','#e4f0e8'],['sky','Небо','#dfeaf7'],['rose','Роза','#f5e6e9'],['sand','Песок','#efe6d8'],['stone','Камень','#dcdce1']];
 const WALLS=[['none','Без обоев',''],['aurora','Аврора','radial-gradient(600px 400px at 15% 10%,#168bff40,transparent 60%),radial-gradient(500px 400px at 90% 95%,#00bfff2a,transparent 60%)'],['night','Ночь','linear-gradient(180deg,#050914,#0c1d44)'],['violet','Фиолет','linear-gradient(160deg,#0a0a1f,#1d1450 60%,#0b1a3a)'],['teal','Бирюза','linear-gradient(160deg,#04141a,#08404f)'],['graphite','Графит','#0b0d13']];
 const mutedSet=()=>{ try{ return new Set(JSON.parse(pref('muted','[]'))); }catch(e){ return new Set(); } };
 const FAQ=[['Как найти человека?','Вкладка «Контакты» → поиск по @username → кнопка «Написать».'],['Как создать группу?','В шапке списка чатов нажми ⋮ → «Новая группа», выбери участников по username.'],['Сколько хранятся фото и видео?','Файлы из чатов удаляются автоматически через 15 дней, текст остаётся.'],['Как сменить фото профиля?','Профиль → нажми на аватар → «Изменить фото».'],['Не приходят уведомления','Настройки → Уведомления → «Новые сообщения». На iPhone сначала добавь сайт на экран «Домой» (Поделиться → На экран Домой) и открой оттуда.'],['Можно ли восстановить пароль?','Пока нет: вход только по username и паролю. Запомни пароль.']];
 const fbBox=k=>`<div class="card2" style="padding:14px"><label class="fld"><span>${k==='bug'?'Что пошло не так?':'Что улучшить или добавить?'}</span><textarea id="fb-text" rows="6" maxlength="1500" placeholder="Опиши подробнее"></textarea></label></div><button type="button" class="primary" id="fb-send" data-kind="${k}">Отправить</button>`;
 SETTINGS.push(
  {id:'mute',t:'Уведомления чатов',parent:'notif',hidden:1,custom:()=>{ const m=mutedSet(); return '<p class="tiny muted" style="padding:0 6px">Работает только в открытом приложении на этом устройстве: без звука, вибрации и всплывающих подсказок. Push-уведомления сервера это не отключает.</p><div class="card2">'+(chats.map(c=>`<button type="button" class="srow" data-mute="${c.id}"><span class="tx">${esc(c.title)}</span><span class="sw ${m.has(c.id)?'':'on'}"></span></button>`).join('')||'<p class="muted" style="padding:18px">Чатов пока нет.</p>')+'</div>'; }},
- {id:'wp',t:'Обои',parent:'chats',hidden:1,custom:()=>{ const w=pref('wp','none'); return '<div class="wps">'+WALLS.map(([k,n,bg])=>`<button type="button" class="wp ${w===k?'on':''}" data-wp="${k}" style="background:${bg||'#0b1428'}"><span>${n}</span></button>`).join('')+'</div>'; }},
+ {id:'wp',t:'Обои',parent:'chats',hidden:1,custom:()=>{ const lt=pref('theme','dark')==='light', w=pref(lt?'wpl':'wp','none'), im=pref('wpimg',''), ph=lt?'#f2f2f7':'#0b1428';
+    const up='<button type="button" class="wp wp-up" data-wpup="1"><b>＋</b><span>Своё фото</span></button>';
+    const cu=im?`<button type="button" class="wp ${w==='custom'?'on':''}" data-wp="custom" style="background:url('${im}') center/cover no-repeat"><span>Моё фото</span></button>`:'';
+    const list=(lt?WALLS_L:WALLS).map(([k,n,bg])=>`<button type="button" class="wp ${w===k?'on':''}" data-wp="${k}" style="background:${bg||ph}"><span>${n}</span></button>`).join('');
+    const extra=im?'<div class="card2" style="margin-top:14px">'+(w==='custom'?rowHtml({t:'Притушить фото',seg:'wpdim'}):'')+'<button type="button" class="srow danger" data-wpdel="1"><span class="tx">Удалить своё фото</span></button></div>':'';
+    return '<div class="wps">'+up+cu+list+'</div>'+extra; }},
  {id:'files',t:'Мои файлы в чатах',parent:'data',hidden:1,custom:()=>'<p class="tiny muted" style="padding:0 6px">Файлы, которые ты отправил и которые ещё хранятся. Через 15 дней после отправки они удаляются автоматически.</p><div class="card2" id="files-box"><p class="muted" style="padding:18px">Считаю…</p></div>',after:async()=>{
    const T=[['image','Фото'],['video','Видео'],['voice','Голосовые']];
    const r=await Promise.all(T.map(([t])=>client.from('messages').select('id',{count:'exact',head:true}).eq('sender_id',me.id).eq('message_type',t).is('media_deleted_at',null).not('media_path','is',null)));
@@ -1203,7 +1226,9 @@ renderSettingsMain();
 $('settings-main').onclick=e=>{ const b=e.target.closest('[data-open]'); if(b) openSettings(b.dataset.open); };
 $('sp-body').onclick=async e=>{
   const sg=e.target.closest('[data-seg]'); if(sg){ setPref(sg.dataset.seg,sg.dataset.v); applyPrefs(); return renderPage(); }
-  const wp=e.target.closest('[data-wp]'); if(wp){ setPref('wp',wp.dataset.wp); applyPrefs(); return renderPage(); }
+  const wu=e.target.closest('[data-wpup]'); if(wu) return pickWallpaper();
+  const wd=e.target.closest('[data-wpdel]'); if(wd){ try{ localStorage.removeItem('kotak_wpimg'); }catch(_){} ['wp','wpl'].forEach(k=>{ if(pref(k,'')==='custom') setPref(k,'none'); }); applyPrefs(); return renderPage(); }
+  const wp=e.target.closest('[data-wp]'); if(wp){ setPref(pref('theme','dark')==='light'?'wpl':'wp',wp.dataset.wp); applyPrefs(); return renderPage(); }
   const mu=e.target.closest('[data-mute]'); if(mu){ const s=mutedSet(), id=mu.dataset.mute; s.has(id)?s.delete(id):s.add(id); setPref('muted',JSON.stringify([...s])); return renderPage(); }
   const fb=e.target.closest('#fb-send'); if(fb){ return sendFeedback(fb); }
   const pv=e.target.closest('[data-pv]'); if(pv) return setPrivacy(pv.dataset.pv,pv.dataset.v);

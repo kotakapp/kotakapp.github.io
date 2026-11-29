@@ -725,7 +725,7 @@ $('text').addEventListener('input',()=>{ noteTyping(); syncBtns(); saveDraft(); 
 $('text').addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.shiftKey&&!matchMedia('(pointer:coarse)').matches){ e.preventDefault(); $('composer').requestSubmit(); } });
 $('h-theme').onclick=()=>{ setPref('theme',pref('theme','dark')==='light'?'dark':'light'); applyPrefs(); renderPageIf(); };
 $('m-calls').onclick=()=>{ $('menu').hidden=true; openCalls(); };
-$('cp-back').onclick=closePage;
+$('cp-back').onclick=()=>closePage();
 $('cp-body').onclick=e=>{ const r=e.target.closest('[data-cc]'); if(!r) return; const c=chats.find(x=>x.id===r.dataset.cc); if(!c) return; closePage(); setTimeout(()=>{ setTab('chats'); openChat(c); },60); };
 $('p-view').onclick=openProfilePreview;
 $('h-menu').onclick=e=>{ e.stopPropagation(); $('menu').hidden=!$('menu').hidden; };
@@ -1419,7 +1419,7 @@ async function togglePush(){
     toast('Уведомления включены'); updatePushBtn();
   }catch(e){ toast('Уведомления: '+(e.message||e)); }
 }
-const APP_VERSION='0.48';
+const APP_VERSION='0.48.1';
 async function runDiag(){
   const out=[]; const t=async(name,fn)=>{ try{ const r=await fn(); out.push((r&&r.error?'[FAIL] ':'[OK] ')+name+(r&&r.error?': '+r.error.message:'')); }catch(e){ out.push('[FAIL] '+name+': '+(e.message||e)); } };
   await t('messages.reply_to_id',()=>client.from('messages').select('id,reply_to_id').limit(1));

@@ -899,7 +899,7 @@ button.irow{width:100%;text-align:left;display:block;transition:background .15s}
 .frm{position:absolute;inset:0;touch-action:none;z-index:1}
 .frm canvas{position:absolute;inset:0;width:100%;height:100%}
 .frm-hole{position:absolute;box-shadow:0 0 0 9999px #000b;border:1.5px solid #fff9;pointer-events:none}
-.frm-hole.round{border-radius:50%}.frm-hole.wall{border-radius:14px}
+.frm-hole.circ{border-radius:50%}.frm-hole.wall{border-radius:14px}
 .fr-b{position:absolute;max-width:72%;padding:9px 13px;border-radius:16px;font-size:15px;line-height:1.25;color:#fff}
 .fr-b.l{left:10px;bottom:118px;background:#1c1c1eee}.fr-b.r{right:10px;bottom:70px;background:#2f6fe4}
 .fr-pill{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);pointer-events:auto;display:flex;gap:8px;align-items:center;padding:10px 16px;border-radius:20px;background:#000a;color:#fff;font-weight:600;font-size:15px}

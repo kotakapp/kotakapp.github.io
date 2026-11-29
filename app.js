@@ -1419,7 +1419,7 @@ async function togglePush(){
     toast('Уведомления включены'); updatePushBtn();
   }catch(e){ toast('Уведомления: '+(e.message||e)); }
 }
-const APP_VERSION='0.48.1';
+const APP_VERSION='0.48.2';
 async function runDiag(){
   const out=[]; const t=async(name,fn)=>{ try{ const r=await fn(); out.push((r&&r.error?'[FAIL] ':'[OK] ')+name+(r&&r.error?': '+r.error.message:'')); }catch(e){ out.push('[FAIL] '+name+': '+(e.message||e)); } };
   await t('messages.reply_to_id',()=>client.from('messages').select('id,reply_to_id').limit(1));
@@ -2056,7 +2056,7 @@ async function edImage(f,opt){
   function frZoomAt(px,py,k){ const r=stage.getBoundingClientRect(), H=E.fh, qx=px-r.left-(H.x+H.w/2), qy=py-r.top-(H.y+H.h/2), nz=Math.max(1,Math.min(8,E.fr.z*k)), k2=nz/E.fr.z; E.fr.x=qx+(E.fr.x-qx)*k2; E.fr.y=qy+(E.fr.y-qy)*k2; E.fr.z=nz; }
   function showFrame(on){ let F=$('frm'); mw.style.display=on?'none':''; if(!on){ if(F) F.hidden=true; return; } bake();
     if(!F){ F=document.createElement('div'); F.id='frm'; F.className='frm'; const w=opt.mode==='wall';
-      F.innerHTML=`<canvas id="fcv"></canvas><div class="frm-hole ${w?'wall':'round'}" id="fh">${w?'<div class="fr-b l">Иногда обои выглядят лучше с эффектом размытия.</div><div class="fr-b r">Отличная идея.</div><button type="button" class="fr-pill" data-t="blur"><i></i>Размытие</button>':''}</div>`;
+      F.innerHTML=`<canvas id="fcv"></canvas><div class="frm-hole ${w?'wall':'circ'}" id="fh">${w?'<div class="fr-b l">Иногда обои выглядят лучше с эффектом размытия.</div><div class="fr-b r">Отличная идея.</div><button type="button" class="fr-pill" data-t="blur"><i></i>Размытие</button>':''}</div>`;
       stage.appendChild(F); fcv=$('fcv'); filt();
       const pts=new Map(); let pd=0, pc=null;
       F.addEventListener('pointerdown',e=>{ if(e.target.closest('.fr-pill')) return; F.setPointerCapture(e.pointerId); pts.set(e.pointerId,[e.clientX,e.clientY]); pd=0; pc=null; e.preventDefault(); });

@@ -356,6 +356,7 @@ function fillMessage(div,m){
     return;
   }
   const body=(m.once&&['image','video','voice'].includes(m.message_type))?onceHtml(m,mine)
+    :(m.message_type==='file')?fileHtml(m)
     :(m.message_type==='voice'&&m.media_path)
     ? `<div class="vm tg"><button type="button" class="vplay tg" data-mid="${esc(m.id)}" data-path="${esc(m.media_path)}" data-ms="${Number(m.media_duration_ms)||0}" aria-label="Воспроизвести">${PLAY_SVG}</button><div class="vw"><div class="wave">${wfHtml(wfOf(m))}</div><div class="vinfo"><span class="vdur">${fmtDur(m.media_duration_ms)}</span>${(mine||vpl().has(m.id))?'':'<i class="vun"></i>'}</div></div></div>`
     : (m.message_type==='image'||m.message_type==='video')
@@ -664,7 +665,13 @@ document.querySelector('.vn-wrap').addEventListener('click',()=>{ if(rec?.locked
 $('vn-flip').onclick=flipCam;
 const rObs=window.IntersectionObserver?new IntersectionObserver(es=>es.forEach(en=>{ const b=en.target,v=b.querySelector('video'); b._vis=en.isIntersecting; if(!v||b.dataset.mode==='sound') return; if(en.isIntersecting){ v.muted=true; v.loop=true; v.play().catch(()=>{}); } else v.pause(); }),{threshold:.55}):null;
 function roundReset(b){ const v=b.querySelector('video'); if(!v) return; clearInterval(v._t); b.dataset.mode=''; b.classList.remove('snd','playing','pz'); v.muted=true; v.loop=true; b.querySelector('.rdur b').textContent=fmtDur(b.dataset.ms); updateRing(b,0); try{ v.currentTime=0; }catch(_){} if(b._vis!==false) v.play().catch(()=>{}); }
-let lastScrub=0, scrub=null;
+let lastScrub=0, scrub=null, lpFired=0, cLpT=0;
+(()=>{ const ms=$('msgs'); let sx=0,sy=0; const cancel=()=>clearTimeout(cLpT);
+  ms.addEventListener('pointerdown',e=>{ const rd=e.target.closest('.media.round'); if(!rd) return; sx=e.clientX; sy=e.clientY; cancel();
+    cLpT=setTimeout(()=>{ if(scrub) return; lpFired=Date.now(); navigator.vibrate?.(15); rd.closest('.m')?.dispatchEvent(new MouseEvent('click',{bubbles:true})); },480); },true);
+  ms.addEventListener('pointermove',e=>{ if(Math.hypot(e.clientX-sx,e.clientY-sy)>10) cancel(); },true);
+  ['pointerup','pointercancel','scroll'].forEach(t=>ms.addEventListener(t,cancel,true));
+  ms.addEventListener('contextmenu',e=>{ if(e.target.closest('.media.round')) e.preventDefault(); }); })();
 function ringStart(b,v){ clearInterval(v._t); const tot=Number(b.dataset.ms)/1000||v.duration||1; v._t=setInterval(()=>{ if(!scrub) updateRing(b,v.currentTime/tot); },33); }
 function updateRing(b,p){ p=Math.max(0,Math.min(1,p||0)); const rp=b.querySelector('.rp'), th=b.querySelector('.rt'), du=b.querySelector('.rdur b'), tot=Number(b.dataset.ms)/1000||b.querySelector('video')?.duration||1;
   if(rp) rp.style.strokeDashoffset=String(304.7*(1-p)); if(th){ const an=p*2*Math.PI-Math.PI/2; th.setAttribute('cx',(50+48.5*Math.cos(an)).toFixed(2)); th.setAttribute('cy',(50+48.5*Math.sin(an)).toFixed(2)); }
@@ -677,7 +684,7 @@ msgsEl.addEventListener('pointerdown',e=>{ const b=e.target.closest('.media.roun
 msgsEl.addEventListener('pointermove',e=>{ if(scrub){ e.preventDefault(); scrubTo(e); } },true);
 const scrubEnd=()=>{ if(scrub){ scrub.b.classList.remove('scrub'); scrub=null; lastScrub=Date.now(); } };
 ['pointerup','pointercancel'].forEach(t=>window.addEventListener(t,scrubEnd,true));
-$('msgs').addEventListener('click',e=>{ if(Date.now()-lastScrub<400){ e.stopPropagation(); return; } const b=e.target.closest('.media.round.ok'); if(!b) return; const v=b.querySelector('video'); if(!v) return;
+$('msgs').addEventListener('click',e=>{ if(Date.now()-lastScrub<400||Date.now()-lpFired<700){ e.stopPropagation(); return; } const b=e.target.closest('.media.round.ok'); if(!b) return; const v=b.querySelector('video'); if(!v) return;
   if(b.dataset.mode!=='sound'){ document.querySelectorAll('.media.round[data-mode=sound]').forEach(o=>{ if(o!==b) roundReset(o); }); stopVoice(); b.dataset.mode='sound'; b.classList.add('snd','playing'); v.loop=false; v.muted=false; try{ v.currentTime=0; }catch(_){} v.play().catch(()=>{}); ringStart(b,v); updateRing(b,0); try{ b.scrollIntoView({block:'center',behavior:'smooth'}); }catch(_){} }
   else if(v.paused) v.play().catch(()=>{}); else v.pause(); },true);
 $('msgs').addEventListener('play',e=>{ const v=e.target, b=v.closest?.('.media.round'); if(!b||b.dataset.mode!=='sound') return; b.classList.add('playing'); b.classList.remove('pz'); clearInterval(v._t);
@@ -707,15 +714,15 @@ $('msgs').onclick=e=>{
   const pb=e.target.closest('.vplay'); if(pb){ toggleVoice(pb); return; }
   const chip=e.target.closest('.rxc'); if(chip){ toggleReaction(chip.dataset.mid,chip.dataset.e); return; }
   const q=e.target.closest('.q'); if(q){ const t=$('msgs').querySelector(`[data-id="${q.dataset.goto}"]`); if(t){ t.scrollIntoView({block:'center',behavior:'smooth'}); t.classList.add('flash'); setTimeout(()=>t.classList.remove('flash'),1200); } return; }
-  if(e.target.closest('video')||e.target.closest('a')) return;
+  if(e.target.closest('video')||e.target.closest('a')||e.target.closest('.media.round')) return;
   const im=e.target.closest('.media img'); if(im){ openLightbox('image',im.closest('.media').dataset.path); return; }
   const m=e.target.closest('.m'); if(!m) return;
   const msg=msgMap.get(m.dataset.id); target={id:m.dataset.id,msg};
   $('react-row').querySelectorAll('button').forEach(b=>b.classList.toggle('on',reactions.some(r=>r.message_id===target.id&&r.user_id===me.id&&r.emoji===b.dataset.e)));
   const mine=msg?.sender_id===me.id, del=!!msg?.deleted_at;
   $('react-row').hidden=del; $('act-reply').hidden=del; $('act-copy').hidden=del||!msg?.content||msg.message_type==='voice'||!!currentChat()?.secure; if(currentChat()?.secure||msg?.once) $('act-fwd').hidden=true;
-  $('act-fwd').hidden=del; $('act-pin').hidden=del; $('act-pin').textContent=pinnedId&&String(pinnedId)===String(target.id)?'Открепить':'Закрепить'; $('act-report').hidden=mine||del;
-  $('act-edit').hidden=!(mine&&!del&&!['voice','image','video'].includes(msg.message_type)); $('act-del-all').hidden=!(mine&&!del);
+  $('act-fwd').hidden=del||!!currentChat()?.secure||!!msg?.once; $('act-pin').hidden=del; $('act-pin').textContent=pinnedId&&String(pinnedId)===String(target.id)?'Открепить':'Закрепить'; $('act-report').hidden=mine||del;
+  $('act-edit').hidden=!(mine&&!del&&!['voice','image','video','file'].includes(msg.message_type)); $('act-del-all').hidden=!(mine&&!del);
   $('sheet').hidden=false;
 };
 $('react-row').onclick=e=>{ const b=e.target.closest('[data-e]'); if(!b||!target) return; $('sheet').hidden=true; toggleReaction(target.id,b.dataset.e); };
@@ -1299,7 +1306,7 @@ async function togglePush(){
     toast('Уведомления включены'); updatePushBtn();
   }catch(e){ toast('Уведомления: '+(e.message||e)); }
 }
-const APP_VERSION='0.44';
+const APP_VERSION='0.45';
 async function runDiag(){
   const out=[]; const t=async(name,fn)=>{ try{ const r=await fn(); out.push((r&&r.error?'[FAIL] ':'[OK] ')+name+(r&&r.error?': '+r.error.message:'')); }catch(e){ out.push('[FAIL] '+name+': '+(e.message||e)); } };
   await t('messages.reply_to_id',()=>client.from('messages').select('id,reply_to_id').limit(1));
@@ -1819,4 +1826,187 @@ function showOnce(m,url,bucket,path){
   const au=d.querySelector('audio'); if(au){ au.ontimeupdate=()=>{ const t=Number.isFinite(au.duration)?au.duration:Number(m.media_duration_ms)/1000||1; d.querySelector('.ov-bar i').style.width=Math.min(100,au.currentTime/t*100)+'%'; }; au.onended=()=>setTimeout(close,700); }
   const vd=d.querySelector('video'); if(vd) vd.onended=()=>setTimeout(close,500);
   document.body.appendChild(d);
+}
+
+/* ---- v0.45: вложения как в Telegram, редактор фото/видео, файлы ---- */
+const SVGI=(p,c='')=>`<svg class="ic2 ${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const P={gal:'<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-9 9"/>',file:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>',geo:'<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',art:'<path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/>',con:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',cam:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',crop:'<path d="M7 3v14h14M3 7h14v14"/>',pen:'<path d="M14.5 4.5l5 5L9 20H4v-5z"/>',adj:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',rot:'<path d="M4 12a8 8 0 1 0 3-6.2M4 4v5h5"/>',flip:'<path d="M12 3v18M8 7L3 12l5 5zM16 7l5 5-5 5z"/>',send:'<path d="M21 3L3 11l7 2 2 7zM21 3L10 13"/>',undo:'<path d="M9 14L4 9l5-5M4 9h9a6 6 0 0 1 0 12h-3"/>',cut:'<circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M8 7.5L20 18M8 16.5L20 6"/>',ok:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',back:'<path d="M15 5l-7 7 7 7"/>',dl:'<path d="M12 4v12M7 11l5 5 5-5M5 20h14"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',txt:'<path d="M5 6V4h14v2M12 4v16M9 20h6"/>',eraser:'<path d="M4 16l9-11 7 6-7 9H8zM9 20h11"/>',mark:'<path d="M5 19l3-1 9-9-3-3-9 9zM14 6l3 3M4 21h6"/>',vol:'<path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>',mute:'<path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4zM16 9l5 6M21 9l-5 6"/>',once:'<circle cx="12" cy="12" r="9" stroke-dasharray="3.2 3"/><path d="M10.2 9.6L12.6 8v8"/>',timer:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5M9 2h6"/>',play:'<path d="M8 5.5v13l11-6.5z" fill="currentColor"/>',pause:'<path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/>',poll:'<path d="M5 20V10M12 20V4M19 20v-7"/>'};
+const fmtSize=b=>b<1024?b+' Б':b<1048576?Math.round(b/1024)+' КБ':(b/1048576).toFixed(1)+' МБ';
+function fileHtml(m){ if(m.media_deleted_at) return `<div class="del">${icn('clock')}Файл удалён (срок хранения истёк)</div>`;
+  const ext=((m.content||'').split('.').pop()||'').slice(0,4).toUpperCase();
+  return `<button type="button" class="fcard" data-file="${esc(m.id)}"><span class="fi">${SVGI(P.file)}<b>${esc(ext)}</b></span><span class="fm"><b>${esc(m.content||'Файл')}</b><small>${fmtSize(Number(m.media_duration_ms)||0)}</small></span><span class="fd">${SVGI(P.dl)}</span></button>`; }
+$('msgs').addEventListener('click',async e=>{ const b=e.target.closest('[data-file]'); if(!b) return; e.stopPropagation(); e.preventDefault();
+  const m=msgMap.get(b.dataset.file); if(!m) return; if(currentChat()?.secure) return toast('Скачивание отключено в защищённом чате');
+  const {data,error}=await client.storage.from('media').createSignedUrl(m.media_path,300,{download:m.content||true}); if(error) return toast(error.message);
+  const a=document.createElement('a'); a.href=data.signedUrl; a.download=m.content||''; document.body.appendChild(a); a.click(); a.remove(); },true);
+
+/* --- отправка подготовленного файла --- */
+async function sendPrepared({blob,type,ext,kind,caption,tm,size}){
+  if(!blob||!current||!me) return; if(editing) return toast('Сначала закончите изменение сообщения');
+  const convId=current.id, rid=replyTo?.id||null; toast('Отправляю…');
+  try{
+    const path=`${convId}/${me.id}/${Date.now()}.${ext}`;
+    const up=await client.storage.from('media').upload(path,blob,{contentType:type}); if(up.error) throw up.error;
+    const row={conversation_id:convId,sender_id:me.id,content:caption||'',message_type:kind,media_path:path}; if(kind==='file') row.media_duration_ms=size||blob.size;
+    stampRow(row,convId); if(tm?.once&&kind!=='file') row.once=true; if(tm?.ttl>0) row.expires_at=new Date(Date.now()+tm.ttl*1000).toISOString(); if(rid) row.reply_to_id=rid;
+    const {data,error}=await client.from('messages').insert(row).select().single();
+    if(error){ client.storage.from('media').remove([path]).catch(()=>{}); throw error; }
+    $('text').value=''; $('text').style.height='auto'; stopTyping(); syncBtns(); saveDraft(); replyTo=null; $('reply-bar').hidden=true;
+    appendMessage(data); loadChats().catch(()=>{}); toast('Отправлено');
+  }catch(e){ toast('Вложение не отправлено: '+(e.message||e)); }
+}
+async function sendDoc(f){ if(f.size>50*1024*1024) return toast('Файл больше 50 МБ'); const ext=((f.name||'').split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,8)||'bin';
+  await sendPrepared({blob:f,type:f.type||'application/octet-stream',ext,kind:'file',caption:f.name||'Файл',size:f.size}); }
+
+/* --- шторка вложений --- */
+const mkIn=(id,acc,extra)=>{ let i=document.getElementById(id); if(!i){ i=document.createElement('input'); i.type='file'; i.id=id; i.hidden=true; i.accept=acc; if(extra==='cam') i.setAttribute('capture','environment'); if(extra==='multi') i.multiple=true; document.body.appendChild(i); } return i; };
+$('media-file').multiple=true;
+const camIn=mkIn('cam-file','image/*,video/*','cam'), docIn=mkIn('doc-file','*/*','multi');
+$('media-file').onchange=e=>{ const fs=[...e.target.files]; e.target.value=''; medOpen(fs); };
+camIn.onchange=e=>{ const fs=[...e.target.files]; e.target.value=''; medOpen(fs); };
+docIn.onchange=async e=>{ const fs=[...e.target.files]; e.target.value=''; for(const f of fs) await sendDoc(f); };
+let attTab='gal';
+function closeAtt(){ const d=document.getElementById('att'); if(!d) return; d.classList.add('out'); setTimeout(()=>d.remove(),240); }
+function attPaint(){ const d=document.getElementById('att'); if(!d) return;
+  d.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===attTab));
+  const T={gal:`<button type="button" class="att-tile big" data-a="photo">${SVGI(P.gal)}<b>Фото и видео</b><small>Из галереи, можно несколько</small></button><button type="button" class="att-tile big" data-a="cam">${SVGI(P.cam)}<b>Камера</b><small>Снять фото или видео</small></button>`,
+    file:`<button type="button" class="att-tile big" data-a="doc">${SVGI(P.file)}<b>Выбрать файл</b><small>Любой документ до 50 МБ</small></button>`};
+  const S={geo:['Геопозиция','Отправка места на карте'],art:['Статья','Красивое оформление длинного текста'],con:['Контакт','Отправка контакта из телефонной книги']};
+  $('att-panel').innerHTML=T[attTab]||`<div class="att-stub">${SVGI(P[attTab],'big')}<b>${S[attTab][0]}</b><small>${S[attTab][1]}</small><span>Скоро</span></div>`; }
+function openAttach(){ if(!current) return; document.getElementById('att')?.remove();
+  const d=document.createElement('div'); d.id='att'; d.className='att-ov';
+  d.innerHTML=`<div class="att-body"><i class="att-h"></i><div class="att-panel" id="att-panel"></div><nav class="att-tabs">${[['gal','Галерея'],['file','Файл'],['geo','Геопозиция'],['art','Статья'],['con','Контакт']].map(t=>`<button type="button" data-t="${t[0]}">${SVGI(P[t[0]])}<span>${t[1]}</span></button>`).join('')}</nav></div>`;
+  d.onclick=e=>{ if(e.target===d) return closeAtt(); const t=e.target.closest('[data-t]'); if(t){ attTab=t.dataset.t; return attPaint(); }
+    const a=e.target.closest('[data-a]'); if(!a) return; if(a.dataset.a==='photo'){ closeAtt(); $('media-file').click(); } else if(a.dataset.a==='cam'){ closeAtt(); camIn.click(); } else if(a.dataset.a==='doc'){ closeAtt(); docIn.click(); } };
+  document.body.appendChild(d); attPaint(); }
+$('attach').onclick=openAttach;
+
+/* --- редактор: оболочка --- */
+let medQ=[], medTotal=0;
+function medOpen(files){ medQ=files.filter(f=>/^(image|video)\//.test(f.type)); medTotal=medQ.length; if(!medQ.length) return toast('Можно отправлять только фото и видео'); medNext(); }
+function medNext(){ const f=medQ.shift(); if(!f) return; if(f.type.startsWith('image/')) edImage(f); else edVideo(f); }
+const TM_OPTS=[[0,0,'Без таймера'],[1,0,'Одноразовое'],[0,10,'Исчезнет через 10 секунд'],[0,60,'Через 1 минуту'],[0,3600,'Через 1 час'],[0,86400,'Через 1 день']];
+function medShell(f,kind){
+  document.getElementById('med')?.remove();
+  const d=document.createElement('div'); d.id='med'; d.className='med';
+  const idx=medTotal-medQ.length;
+  d.innerHTML=`<div class="med-top"><button type="button" class="med-ib" data-m="back" aria-label="Назад">${SVGI(P.back)}</button><b class="med-title">${esc(current?.title||'')}</b><span class="med-cnt">${medTotal>1?idx+'/'+medTotal:''}</span><span class="med-tl"></span></div><div class="med-stage" id="med-stage"></div><div class="med-sub" id="med-sub" hidden></div><div class="med-cap"><textarea id="med-cap" rows="1" maxlength="1000" placeholder="Добавить подпись…"></textarea><button type="button" class="med-tm" id="med-tm" aria-label="Таймер">${SVGI(P.once)}</button></div><div class="med-bar" id="med-bar"></div><div class="med-menu" id="med-menu" hidden></div>`;
+  document.body.appendChild(d); $('med-cap').value=$('text').value;
+  const st={tm:{once:false,ttl:0}};
+  const paintTm=()=>{ const b=$('med-tm'); b.classList.toggle('on',st.tm.once||st.tm.ttl>0); b.innerHTML=st.tm.ttl>0?SVGI(P.timer):SVGI(P.once); };
+  $('med-tm').onclick=()=>{ const m=$('med-menu'); if(!m.hidden){ m.hidden=true; return; }
+    m.innerHTML=TM_OPTS.filter(o=>!(o[0]&&kind!=='image'&&kind!=='video')).map(o=>`<button type="button" data-o="${o[0]}:${o[1]}" class="${(st.tm.once?1:0)===o[0]&&st.tm.ttl===o[1]?'cur':''}">${o[2]}</button>`).join(''); m.hidden=false; };
+  $('med-menu').onclick=e=>{ const b=e.target.closest('[data-o]'); if(!b) return; const [o,t]=b.dataset.o.split(':').map(Number); st.tm={once:!!o,ttl:t}; $('med-menu').hidden=true; paintTm(); };
+  st.close=()=>{ d.classList.add('out'); setTimeout(()=>d.remove(),240); };
+  st.root=d; return st;
+}
+
+/* --- редактор фото --- */
+function drawStroke(c,s){ c.save();
+  if(s.t){ c.font=`700 ${s.sz}px sans-serif`; c.fillStyle=s.color; c.textAlign='center'; c.textBaseline='middle'; c.shadowColor='#0009'; c.shadowBlur=s.sz/6; c.fillText(s.t,s.x,s.y); c.restore(); return; }
+  c.lineCap='round'; c.lineJoin='round'; c.lineWidth=s.w; c.strokeStyle=s.color; if(s.m==='mark'){ c.globalAlpha=.4; c.lineCap='butt'; } if(s.m==='erase') c.globalCompositeOperation='destination-out';
+  c.beginPath(); s.p.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1])); if(s.p.length===1) c.lineTo(s.p[0][0]+.1,s.p[0][1]); c.stroke(); c.restore(); }
+const COLORS=['#ff453a','#ff9f0a','#ffd60a','#32d74b','#0a84ff','#bf5af2','#ffffff','#000000'];
+async function edImage(f){
+  const bmp=await createImageBitmap(f).catch(()=>null); if(!bmp) return toast('Не удалось открыть фото');
+  const k=Math.min(1,2048/Math.max(bmp.width,bmp.height));
+  const E=medShell(f,'image'); E.bc=document.createElement('canvas'); E.bc.width=Math.round(bmp.width*k); E.bc.height=Math.round(bmp.height*k); E.bc.getContext('2d').drawImage(bmp,0,0,E.bc.width,E.bc.height);
+  Object.assign(E,{strokes:[],adj:{b:0,c:0,s:0},hd:false,tool:'',color:COLORS[0],size:6,mode:'pen',sub:'draw',mark:0});
+  const stage=$('med-stage'); stage.innerHTML='<div class="med-wrap" id="mw"><canvas id="mbc"></canvas><canvas id="mdc"></canvas><div class="crop" id="crop" hidden><i data-c="tl"></i><i data-c="tr"></i><i data-c="bl"></i><i data-c="br"></i></div></div>';
+  const mw=$('mw'), mbc=$('mbc'), mdc=$('mdc'); E.dc=mdc;
+  const fit=()=>{ const r=stage.getBoundingClientRect(), s=Math.min(r.width/E.bc.width,r.height/E.bc.height); mw.style.width=Math.floor(E.bc.width*s)+'px'; mw.style.height=Math.floor(E.bc.height*s)+'px'; };
+  const filt=()=>{ mbc.style.filter=`brightness(${1+E.adj.b/100}) contrast(${1+E.adj.c/100}) saturate(${1+E.adj.s/100})`; };
+  const render=()=>{ mbc.width=mdc.width=E.bc.width; mbc.height=mdc.height=E.bc.height; mbc.getContext('2d').drawImage(E.bc,0,0); const c=mdc.getContext('2d'); c.clearRect(0,0,mdc.width,mdc.height); E.strokes.forEach(s=>drawStroke(c,s)); fit(); filt(); };
+  const redraw=()=>{ const c=mdc.getContext('2d'); c.clearRect(0,0,mdc.width,mdc.height); E.strokes.forEach(s=>drawStroke(c,s)); };
+  const bake=()=>{ if(!E.strokes.length) return; const c=E.bc.getContext('2d'); c.drawImage(mdc,0,0); E.strokes=[]; };
+  const bar=$('med-bar'), sub=$('med-sub'), tl=E.root.querySelector('.med-tl');
+  const main=()=>{ E.tool=''; sub.hidden=true; tl.innerHTML=''; $('crop').hidden=true; bar.innerHTML=`<div class="med-tools"><button type="button" data-t="crop">${SVGI(P.crop)}</button><button type="button" data-t="draw">${SVGI(P.pen)}</button><button type="button" data-t="q" class="q">${E.hd?'HD':'SD'}</button><button type="button" data-t="adj">${SVGI(P.adj)}</button></div><button type="button" class="med-send" data-t="send" aria-label="Отправить">${SVGI(P.send)}</button>`; };
+  const subBar=(html,apply,cancel)=>{ sub.hidden=false; sub.innerHTML=html; bar.innerHTML=`<button type="button" class="med-tx" data-t="cancel">${SVGI(P.x)}</button><span class="med-hint"></span><button type="button" class="med-tx ok" data-t="apply">${SVGI(P.ok)}</button>`; E.apply=apply; E.cancel=cancel; };
+  const setCrop=()=>{ const r=E.crop, el=$('crop'); el.style.left=r.x*100+'%'; el.style.top=r.y*100+'%'; el.style.width=r.w*100+'%'; el.style.height=r.h*100+'%'; };
+  const doCrop=()=>{ bake(); const r=E.crop, nw=Math.max(8,Math.round(r.w*E.bc.width)), nh=Math.max(8,Math.round(r.h*E.bc.height)), n=document.createElement('canvas'); n.width=nw; n.height=nh; n.getContext('2d').drawImage(E.bc,Math.round(r.x*E.bc.width),Math.round(r.y*E.bc.height),nw,nh,0,0,nw,nh); E.bc=n; render(); };
+  const xform=fn=>{ bake(); const o=E.bc, n=document.createElement('canvas'); fn(o,n); E.bc=n; E.crop={x:0,y:0,w:1,h:1}; render(); setCrop(); };
+  const toolCrop=()=>{ E.tool='crop'; bake(); E.crop={x:0,y:0,w:1,h:1}; $('crop').hidden=false; setCrop(); subBar(`<div class="med-row"><button type="button" data-s="flip">${SVGI(P.flip)}</button><button type="button" data-s="rot">${SVGI(P.rot)}</button><button type="button" data-s="reset" class="txt">Сбросить</button></div>`,()=>{ doCrop(); main(); },()=>{ main(); }); };
+  const toolDraw=()=>{ E.tool='draw'; E.mark=E.strokes.length; tl.innerHTML=`<button type="button" class="med-ib" data-t="undo">${SVGI(P.undo)}</button><button type="button" class="med-ib txt" data-t="clear">Очистить</button>`;
+    const paint=()=>{ sub.innerHTML=`<div class="med-seg"><button type="button" data-s="tab:draw" class="${E.sub==='draw'?'on':''}">РИСУНОК</button><button type="button" data-s="tab:text" class="${E.sub==='text'?'on':''}">ТЕКСТ</button></div><div class="med-row">${COLORS.map(c=>`<button type="button" class="swc ${c===E.color?'on':''}" data-s="col:${c}" style="--c:${c}"></button>`).join('')}</div>${E.sub==='draw'?`<div class="med-row">${[['pen','pen'],['mark','mark'],['erase','eraser']].map(t=>`<button type="button" class="${E.mode===t[0]?'on':''}" data-s="mode:${t[0]}">${SVGI(P[t[1]])}</button>`).join('')}<input type="range" min="2" max="28" value="${E.size}" id="med-sz"></div>`:'<div class="med-hint2">Нажми на фото, чтобы добавить текст</div>'}`; $('med-sz')?.addEventListener('input',e=>{ E.size=+e.target.value; }); };
+    subBar('',()=>{ bake(); main(); },()=>{ E.strokes.length=E.mark; redraw(); main(); }); E.paintDraw=paint; paint(); };
+  const toolAdj=()=>{ E.tool='adj'; const sv={...E.adj}; const rows=[['b','Яркость'],['c','Контраст'],['s','Насыщенность']];
+    subBar(`<div class="med-adj">${rows.map(r=>`<label><span>${r[1]}</span><input type="range" min="-50" max="50" value="${E.adj[r[0]]}" data-adj="${r[0]}"></label>`).join('')}</div>`,()=>main(),()=>{ E.adj=sv; filt(); main(); }); };
+  main();
+  const askText=(x,y)=>{ const w=document.createElement('div'); w.className='med-txt'; w.innerHTML='<input maxlength="60" placeholder="Текст"><button type="button">OK</button>'; E.root.appendChild(w); const i=w.querySelector('input'); i.focus();
+    const done=()=>{ const t=i.value.trim(); w.remove(); if(t){ E.strokes.push({t,x,y,color:E.color,sz:Math.round(E.size*3.4*(E.bc.width/mw.getBoundingClientRect().width))+14}); redraw(); } }; w.querySelector('button').onclick=done; i.onkeydown=e=>{ if(e.key==='Enter') done(); }; };
+  let cur=null; const pos=e=>{ const r=mdc.getBoundingClientRect(); return [(e.clientX-r.left)*mdc.width/r.width,(e.clientY-r.top)*mdc.width/r.width]; };
+  mdc.addEventListener('pointerdown',e=>{ if(E.tool!=='draw') return; e.preventDefault(); const p=pos(e);
+    if(E.sub==='text'){ askText(p[0],p[1]); return; }
+    cur={p:[p],color:E.color,m:E.mode,w:E.size*(mdc.width/mdc.getBoundingClientRect().width)*(E.mode==='mark'?2.2:1)}; E.strokes.push(cur); mdc.setPointerCapture(e.pointerId); redraw(); });
+  mdc.addEventListener('pointermove',e=>{ if(!cur) return; cur.p.push(pos(e)); redraw(); });
+  ['pointerup','pointercancel'].forEach(t=>mdc.addEventListener(t,()=>{ cur=null; }));
+  // crop drag
+  let cd=null; $('crop').addEventListener('pointerdown',e=>{ const c=e.target.dataset.c||'mv', r=mw.getBoundingClientRect(); cd={c,x:e.clientX,y:e.clientY,r0:{...E.crop},w:r.width,h:r.height}; $('crop').setPointerCapture(e.pointerId); e.preventDefault(); });
+  $('crop').addEventListener('pointermove',e=>{ if(!cd) return; const dx=(e.clientX-cd.x)/cd.w, dy=(e.clientY-cd.y)/cd.h, o=cd.r0, m=.1; let {x,y,w,h}=o;
+    if(cd.c==='mv'){ x=Math.max(0,Math.min(1-w,o.x+dx)); y=Math.max(0,Math.min(1-h,o.y+dy)); }
+    else{ if(cd.c.includes('l')){ const nx=Math.max(0,Math.min(o.x+o.w-m,o.x+dx)); w=o.x+o.w-nx; x=nx; } if(cd.c.includes('r')) w=Math.max(m,Math.min(1-o.x,o.w+dx)); if(cd.c[0]==='t'){ const ny=Math.max(0,Math.min(o.y+o.h-m,o.y+dy)); h=o.y+o.h-ny; y=ny; } if(cd.c[0]==='b') h=Math.max(m,Math.min(1-o.y,o.h+dy)); }
+    E.crop={x,y,w,h}; setCrop(); });
+  ['pointerup','pointercancel'].forEach(t=>$('crop').addEventListener(t,()=>{ cd=null; }));
+  E.root.addEventListener('input',e=>{ const a=e.target.dataset?.adj; if(a){ E.adj[a]=+e.target.value; filt(); } });
+  E.root.addEventListener('click',async e=>{ const m=e.target.closest('[data-m]'); if(m){ if(E.tool&&E.cancel) E.cancel(); E.close(); medQ=[]; return; }
+    const t=e.target.closest('[data-t]')?.dataset.t, s=e.target.closest('[data-s]')?.dataset.s;
+    if(t==='crop') toolCrop(); else if(t==='draw'){ toolDraw(); } else if(t==='adj') toolAdj();
+    else if(t==='q'){ E.hd=!E.hd; main(); toast(E.hd?'Высокое качество (HD)':'Обычное качество (SD)'); }
+    else if(t==='cancel') E.cancel?.(); else if(t==='apply') E.apply?.();
+    else if(t==='undo'){ E.strokes.pop(); redraw(); } else if(t==='clear'){ E.strokes.length=0; redraw(); }
+    else if(t==='send'){ E.close(); const cap=$('med-cap')?.value||''; const blob=await edExport(E); await sendPrepared({blob,type:'image/jpeg',ext:'jpg',kind:'image',caption:cap,tm:E.tm}); medNext(); }
+    if(s){ const [k,v]=s.split(':');
+      if(k==='flip') xform((o,n)=>{ n.width=o.width; n.height=o.height; const c=n.getContext('2d'); c.translate(o.width,0); c.scale(-1,1); c.drawImage(o,0,0); });
+      else if(k==='rot') xform((o,n)=>{ n.width=o.height; n.height=o.width; const c=n.getContext('2d'); c.translate(o.height,0); c.rotate(Math.PI/2); c.drawImage(o,0,0); });
+      else if(k==='reset'){ E.crop={x:0,y:0,w:1,h:1}; setCrop(); }
+      else if(k==='tab'){ E.sub=v; E.paintDraw(); } else if(k==='col'){ E.color=v; E.paintDraw(); } else if(k==='mode'){ E.mode=v; E.paintDraw(); } } });
+  window.addEventListener('resize',fit); render();
+}
+async function edExport(E){ const max=E.hd?2048:1280, k=Math.min(1,max/Math.max(E.bc.width,E.bc.height)), o=document.createElement('canvas'); o.width=Math.round(E.bc.width*k); o.height=Math.round(E.bc.height*k);
+  const c=o.getContext('2d'); try{ c.filter=`brightness(${1+E.adj.b/100}) contrast(${1+E.adj.c/100}) saturate(${1+E.adj.s/100})`; }catch(e){} c.drawImage(E.bc,0,0,o.width,o.height); c.filter='none'; c.drawImage(E.dc,0,0,o.width,o.height);
+  return new Promise(r=>o.toBlob(r,'image/jpeg',E.hd?.92:.8)); }
+
+/* --- редактор видео: обрезка по времени --- */
+async function trimVideo(file,start,end,mute,onProg){
+  const v=document.createElement('video'); v.src=URL.createObjectURL(file); v.playsInline=true; v.preload='auto';
+  await new Promise((res,rej)=>{ v.onloadedmetadata=res; v.onerror=()=>rej(new Error('video')); });
+  if(!v.captureStream) throw new Error('nocapture');
+  v.currentTime=start; await new Promise(r=>{ v.onseeked=r; });
+  const AC=window.AudioContext||window.webkitAudioContext, ac=new AC(); await ac.resume().catch(()=>{});
+  const dest=ac.createMediaStreamDestination(); if(!mute) ac.createMediaElementSource(v).connect(dest);
+  const vs=v.captureStream(), tracks=[...vs.getVideoTracks(),...(mute?[]:dest.stream.getAudioTracks())];
+  const mime=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))||'';
+  const rec=new MediaRecorder(new MediaStream(tracks),mime?{mimeType:mime,videoBitsPerSecond:2500000,audioBitsPerSecond:96000}:{}); const ch=[]; rec.ondataavailable=e=>{ if(e.data.size) ch.push(e.data); };
+  const done=new Promise(r=>{ rec.onstop=r; }); rec.start(250); await v.play();
+  await new Promise(res=>{ const iv=setInterval(()=>{ onProg?.(Math.min(1,(v.currentTime-start)/(end-start))); if(v.currentTime>=end||v.ended){ clearInterval(iv); res(); } },100); });
+  v.pause(); rec.stop(); await done; ac.close().catch(()=>{}); URL.revokeObjectURL(v.src);
+  return new Blob(ch,{type:'video/webm'}); }
+function edVideo(f){
+  if(f.size>50*1024*1024){ toast('Видео больше 50 МБ. Выберите покороче.'); return medNext(); }
+  const V=medShell(f,'video'), url=URL.createObjectURL(f), stage=$('med-stage');
+  Object.assign(V,{start:0,end:0,dur:0,mute:false});
+  stage.innerHTML=`<video id="mv" src="${url}" playsinline preload="auto"></video><button type="button" class="med-play" id="mpl">${SVGI(P.play)}</button>`;
+  $('med-bar').innerHTML=`<div class="med-tools"><button type="button" data-t="mute" id="mmute">${SVGI(P.vol)}</button><span class="med-trimlbl" id="mlbl"></span></div><button type="button" class="med-send" data-t="send" aria-label="Отправить">${SVGI(P.send)}</button>`;
+  const sub=$('med-sub'); sub.hidden=false; sub.innerHTML=`<div class="trim" id="trim"><div class="tstrip" id="tstrip"></div><div class="tshade l" id="tsl"></div><div class="tshade r" id="tsr"></div><div class="th l" id="thl"></div><div class="th r" id="thr"></div><div class="tph" id="tph"></div></div>`;
+  const v=$('mv'), trim=$('trim'), pl=$('mpl');
+  const lbl=()=>{ $('mlbl').textContent=`${fmtDur(V.start*1000)} — ${fmtDur(V.end*1000)} · ${fmtDur((V.end-V.start)*1000)}`; };
+  const lay=()=>{ const a=V.start/V.dur*100, b=V.end/V.dur*100; $('thl').style.left=a+'%'; $('thr').style.left=b+'%'; $('tsl').style.width=a+'%'; $('tsr').style.width=(100-b)+'%'; lbl(); };
+  v.onloadedmetadata=async()=>{ V.dur=v.duration||1; V.end=V.dur; lay(); const sv=document.createElement('video'); sv.src=url; sv.muted=true; await new Promise(r=>{ sv.onloadeddata=r; sv.onerror=r; }); const n=8, c=document.createElement('canvas'); 
+    for(let i=0;i<n;i++){ try{ sv.currentTime=Math.min(V.dur-.05,V.dur*(i+.5)/n); await new Promise(r=>{ sv.onseeked=r; setTimeout(r,800); }); const cv=document.createElement('canvas'); cv.width=72; cv.height=96; const k=Math.max(72/sv.videoWidth,96/sv.videoHeight); cv.getContext('2d').drawImage(sv,(72-sv.videoWidth*k)/2,(96-sv.videoHeight*k)/2,sv.videoWidth*k,sv.videoHeight*k); $('tstrip').appendChild(cv); }catch(e){} } };
+  let drag=null; const frac=e=>{ const r=trim.getBoundingClientRect(); return Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)); };
+  ['thl','thr'].forEach(id=>{ const el=$(id); el.addEventListener('pointerdown',e=>{ drag=id; el.setPointerCapture(e.pointerId); v.pause(); pl.hidden=false; e.preventDefault(); });
+    el.addEventListener('pointermove',e=>{ if(drag!==id) return; const t=frac(e)*V.dur; if(id==='thl'){ V.start=Math.max(0,Math.min(V.end-1,t)); v.currentTime=V.start; } else { V.end=Math.min(V.dur,Math.max(V.start+1,t)); v.currentTime=Math.max(V.start,V.end-.05); } lay(); });
+    ['pointerup','pointercancel'].forEach(t=>el.addEventListener(t,()=>{ drag=null; })); });
+  const tick=()=>{ if(!v.paused&&v.currentTime>=V.end){ v.currentTime=V.start; } if(V.dur) $('tph').style.left=(v.currentTime/V.dur*100)+'%'; V.raf=requestAnimationFrame(tick); }; tick();
+  const toggle=()=>{ if(v.paused){ if(v.currentTime<V.start||v.currentTime>=V.end) v.currentTime=V.start; v.muted=V.mute; v.play().catch(()=>{}); pl.hidden=true; } else{ v.pause(); pl.hidden=false; } };
+  v.onclick=toggle; pl.onclick=toggle;
+  const end=()=>{ cancelAnimationFrame(V.raf); URL.revokeObjectURL(url); };
+  V.root.addEventListener('click',async e=>{ if(e.target.closest('[data-m]')){ end(); V.close(); medQ=[]; return; }
+    const t=e.target.closest('[data-t]')?.dataset.t; if(t==='mute'){ V.mute=!V.mute; v.muted=V.mute; $('mmute').innerHTML=V.mute?SVGI(P.mute):SVGI(P.vol); return; }
+    if(t!=='send') return; const cap=$('med-cap').value; v.pause(); end();
+    const full=V.start<.15&&V.end>V.dur-.15&&!V.mute; let blob=f, type=f.type, ext=((f.name||'').split('.').pop()||'mp4').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,5)||'mp4';
+    if(!full){ const ov=document.createElement('div'); ov.className='med-busy'; ov.innerHTML='<div><b>Обработка видео</b><i><u id="mbp"></u></i><small>Не закрывай приложение</small></div>'; V.root.appendChild(ov);
+      try{ blob=await trimVideo(f,V.start,V.end,V.mute,p=>{ const u=document.getElementById('mbp'); if(u) u.style.width=Math.round(p*100)+'%'; }); type='video/webm'; ext='webm'; }
+      catch(err){ if(err.message==='nocapture') toast('Обрезка не поддерживается в этом браузере, отправляю целиком'); else{ toast('Не удалось обрезать видео'); V.close(); return medNext(); } } }
+    V.close(); await sendPrepared({blob,type,ext,kind:'video',caption:cap,tm:V.tm}); medNext(); });
 }

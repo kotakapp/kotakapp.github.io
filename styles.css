@@ -823,3 +823,13 @@ button.irow{width:100%;text-align:left;display:block;transition:background .15s}
 .media.round.snd.playing{transform:scale(1.2)}
 .media.round .rdur{top:auto!important;bottom:10px;left:10px}
 .media.round .rp{transition:none}
+
+/* ---- v0.44: панель записи не вылезает за экран ---- */
+.recbar{min-width:0;overflow:hidden;gap:8px}
+.recbar #rec-cancel{padding:0 8px;flex:none}
+.recbar #rec-time{flex:none;min-width:38px;font-variant-numeric:tabular-nums}
+.recbar .rec-wave{flex:1 1 0;min-width:0;overflow:hidden;padding-right:0}
+.recbar .rec-wave i{min-width:0;max-width:3px}
+.recbar .rec-once{margin-right:0}
+.recbar{padding-right:8px}
+.composer #send-btn{flex:none}

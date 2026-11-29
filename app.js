@@ -488,7 +488,7 @@ async function sendMessage(event) {
 }
 const fmtDur=ms=>{ const s=Math.round((Number(ms)||0)/1000); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); };
 function syncBtns(){ if(rec) return; const has=$('text').value.trim().length>0; $('mic').hidden=has; $('send-btn').hidden=!has; }
-function setRecUI(on,locked){ $('text').hidden=on; $('attach').hidden=on; $('once-btn').hidden=on; $('rec-once').hidden=!(on&&locked); $('recbar').hidden=!on;
+function setRecUI(on,locked){ $('text').hidden=on; $('attach').hidden=on; $('rec-once').hidden=!(on&&locked); $('recbar').hidden=!on;
   if(on){ $('mic').hidden=!!locked; $('send-btn').hidden=!locked; $('mic').classList.toggle('hold',!locked); $('rec-hint').hidden=!!locked; $('rec-wave').hidden=!locked; $('rec-cancel').hidden=!locked; }
   else{ const m=$('mic'); m.classList.remove('hold'); ['--tx','--ty','--lv'].forEach(k=>m.style.removeProperty(k)); $('recbar').style.removeProperty('--cp'); syncBtns(); } }
 
@@ -498,7 +498,7 @@ const camC=f=>({audio:{echoCancellation:true,noiseSuppression:true,autoGainContr
 const getStream=kind=>navigator.mediaDevices.getUserMedia(kind==='video'?camC('user'):{audio:true});
 let recStarting=false;
 async function startRecording(kind='voice',pre){
-  if(!current||rec||recStarting) return; recStarting=true; clearTimeout(vnT);
+  if(!current||rec||recStarting) return; recStarting=true; clearTimeout(vnT); setOnce(false,true);
   if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder) return toast('Запись голоса не поддерживается в этом браузере.');
   const video=kind==='video';
   try{
@@ -665,6 +665,7 @@ $('vn-flip').onclick=flipCam;
 const rObs=window.IntersectionObserver?new IntersectionObserver(es=>es.forEach(en=>{ const b=en.target,v=b.querySelector('video'); b._vis=en.isIntersecting; if(!v||b.dataset.mode==='sound') return; if(en.isIntersecting){ v.muted=true; v.loop=true; v.play().catch(()=>{}); } else v.pause(); }),{threshold:.55}):null;
 function roundReset(b){ const v=b.querySelector('video'); if(!v) return; clearInterval(v._t); b.dataset.mode=''; b.classList.remove('snd','playing','pz'); v.muted=true; v.loop=true; b.querySelector('.rdur b').textContent=fmtDur(b.dataset.ms); updateRing(b,0); try{ v.currentTime=0; }catch(_){} if(b._vis!==false) v.play().catch(()=>{}); }
 let lastScrub=0, scrub=null;
+function ringStart(b,v){ clearInterval(v._t); const tot=Number(b.dataset.ms)/1000||v.duration||1; v._t=setInterval(()=>{ if(!scrub) updateRing(b,v.currentTime/tot); },33); }
 function updateRing(b,p){ p=Math.max(0,Math.min(1,p||0)); const rp=b.querySelector('.rp'), th=b.querySelector('.rt'), du=b.querySelector('.rdur b'), tot=Number(b.dataset.ms)/1000||b.querySelector('video')?.duration||1;
   if(rp) rp.style.strokeDashoffset=String(304.7*(1-p)); if(th){ const an=p*2*Math.PI-Math.PI/2; th.setAttribute('cx',(50+48.5*Math.cos(an)).toFixed(2)); th.setAttribute('cy',(50+48.5*Math.sin(an)).toFixed(2)); }
   if(du&&b.dataset.mode==='sound') du.textContent=fmtDur(p*tot*1000); }
@@ -677,11 +678,10 @@ msgsEl.addEventListener('pointermove',e=>{ if(scrub){ e.preventDefault(); scrubT
 const scrubEnd=()=>{ if(scrub){ scrub.b.classList.remove('scrub'); scrub=null; lastScrub=Date.now(); } };
 ['pointerup','pointercancel'].forEach(t=>window.addEventListener(t,scrubEnd,true));
 $('msgs').addEventListener('click',e=>{ if(Date.now()-lastScrub<400){ e.stopPropagation(); return; } const b=e.target.closest('.media.round.ok'); if(!b) return; const v=b.querySelector('video'); if(!v) return;
-  if(b.dataset.mode!=='sound'){ document.querySelectorAll('.media.round[data-mode=sound]').forEach(o=>{ if(o!==b) roundReset(o); }); stopVoice(); b.dataset.mode='sound'; b.classList.add('snd','playing'); v.loop=false; v.muted=false; try{ v.currentTime=0; }catch(_){} v.play().catch(()=>{}); }
+  if(b.dataset.mode!=='sound'){ document.querySelectorAll('.media.round[data-mode=sound]').forEach(o=>{ if(o!==b) roundReset(o); }); stopVoice(); b.dataset.mode='sound'; b.classList.add('snd','playing'); v.loop=false; v.muted=false; try{ v.currentTime=0; }catch(_){} v.play().catch(()=>{}); ringStart(b,v); updateRing(b,0); try{ b.scrollIntoView({block:'center',behavior:'smooth'}); }catch(_){} }
   else if(v.paused) v.play().catch(()=>{}); else v.pause(); },true);
 $('msgs').addEventListener('play',e=>{ const v=e.target, b=v.closest?.('.media.round'); if(!b||b.dataset.mode!=='sound') return; b.classList.add('playing'); b.classList.remove('pz'); clearInterval(v._t);
-  const tot=Number(b.dataset.ms)/1000||v.duration||1;
-  v._t=setInterval(()=>{ if(!scrub) updateRing(b,v.currentTime/tot); },33); },true);
+  ringStart(b,v); },true);
 $('msgs').addEventListener('pause',e=>{ const v=e.target, b=v.closest?.('.media.round'); if(!b||b.dataset.mode!=='sound'||v.ended) return; b.classList.remove('playing'); b.classList.add('pz'); clearInterval(v._t); },true);
 $('msgs').addEventListener('ended',e=>{ const b=e.target.closest?.('.media.round'); if(b) roundReset(b); },true);
 $('rec-cancel').onclick=()=>stopRecording(false);
@@ -1299,7 +1299,7 @@ async function togglePush(){
     toast('Уведомления включены'); updatePushBtn();
   }catch(e){ toast('Уведомления: '+(e.message||e)); }
 }
-const APP_VERSION='0.43';
+const APP_VERSION='0.44';
 async function runDiag(){
   const out=[]; const t=async(name,fn)=>{ try{ const r=await fn(); out.push((r&&r.error?'[FAIL] ':'[OK] ')+name+(r&&r.error?': '+r.error.message:'')); }catch(e){ out.push('[FAIL] '+name+': '+(e.message||e)); } };
   await t('messages.reply_to_id',()=>client.from('messages').select('id,reply_to_id').limit(1));
@@ -1795,7 +1795,6 @@ async function purgeExpired(){ if(!me||Date.now()-purgeT<8000) return; purgeT=Da
     const m=data.filter(x=>x.mtype!=='voice').map(x=>x.path), v=data.filter(x=>x.mtype==='voice').map(x=>x.path);
     if(m.length) await client.storage.from('media').remove(m); if(v.length) await client.storage.from('voice').remove(v);
   }catch(e){} }
-$('once-btn').onclick=()=>setOnce(!onceOn);
 $('rec-once').onclick=()=>setOnce(!onceOn,true);
 $('msgs').addEventListener('click',e=>{ const b=e.target.closest('[data-once]'); if(b){ e.stopPropagation(); e.preventDefault(); openOnce(b.dataset.once); } },true);
 async function openOnce(id){

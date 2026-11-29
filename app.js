@@ -542,10 +542,10 @@ const getStream=kind=>navigator.mediaDevices.getUserMedia(kind==='video'?camC('u
 let recStarting=false;
 async function startRecording(kind='voice',pre){
   if(!current||rec||recStarting) return; recStarting=true; clearTimeout(vnT); setOnce(false,true);
-  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder) return toast('Запись голоса не поддерживается в этом браузере.');
-  const video=kind==='video';
+  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder) { recStarting=false; return toast('Запись голоса не поддерживается в этом браузере.'); }
+  const video=kind==='video'; let stream0=null;
   try{
-    let stream=pre?await pre.catch(()=>null):null; if(!stream||!stream.active) stream=await getStream(kind);
+    let stream=pre?await pre.catch(()=>null):null; if(!stream||!stream.active) stream=await getStream(kind); stream0=stream;
     let rs=stream, cv=null, pv=null;
     const r={stream,chunks:[],start:Date.now(),ms:0,cancelled:false,convId:current.id,kind,front:true,locked:false,extra:[]};
     if(video){
@@ -568,7 +568,7 @@ async function startRecording(kind='voice',pre){
     $('vn-lock').hidden=false; $('vn-lock').style.removeProperty('--lk'); buildWave();
     if(video){ showVn(); $('vn-flip').hidden=true; r.draw(); }
     r.timer=setInterval(()=>{ const ms=Date.now()-r.start; $('rec-time').textContent=fmtDur(ms); if(ms>(video?VN_MAX:600000)) stopRecording(true); },250);
-  }catch(e){ toast(video?'Нет доступа к камере или микрофону. Разреши их для сайта.':'Нет доступа к микрофону. Разреши его для сайта в настройках Chrome.'); }
+  }catch(e){ if(!rec){ try{ stream0?.getTracks().forEach(t=>t.stop()); }catch(_){} } toast(video?'Нет доступа к камере или микрофону. Разреши их для сайта.':'Нет доступа к микрофону. Разреши его для сайта в настройках Chrome.'); }
   recStarting=false;
 }
 let vnT=0;
@@ -629,19 +629,20 @@ async function finishRecording(r){
   }catch(e){ toast((video?'Кружок':'Голосовое')+' не отправлено: '+(e.message||e)); }
 }
 
-let voiceAudio=null, voiceBtn=null;
+let voiceAudio=null, voiceBtn=null, voiceTok=null, voiceWant=null;
 const vIcon=(btn,st)=>{ if(btn.classList.contains('tg')) btn.innerHTML=st==='play'?PLAY_SVG:st==='pause'?PAUSE_SVG:LOAD_SVG; else btn.innerHTML=st==='play'?PLAY_SVG:st==='pause'?PAUSE_SVG:LOAD_SVG; btn.classList.toggle('on',st==='pause'); };
 function vProg(btn,p){ const vm=btn.parentElement, w=vm.querySelector('.wave'); if(w){ const bars=w.children, n=Math.round(bars.length*p); for(let k=0;k<bars.length;k++) bars[k].classList.toggle('on',k<n); } else { const i=vm.querySelector('.vbar i'); if(i) i.style.width=(p*100)+'%'; } }
 function stopVoice(){
-  if(voiceAudio){ voiceAudio.pause(); voiceAudio=null; }
+  if(voiceAudio){ const a0=voiceAudio; voiceAudio=null; a0.pause(); a0.removeAttribute('src'); try{ a0.load(); }catch(_){} }
   if(voiceBtn){ vIcon(voiceBtn,'play'); vProg(voiceBtn,0); const d=voiceBtn.parentElement.querySelector('.vdur'); if(d&&voiceBtn.classList.contains('tg')) d.textContent=fmtDur(voiceBtn.dataset.ms); voiceBtn=null; }
 }
 async function toggleVoice(btn){
   if(voiceBtn===btn&&voiceAudio){ voiceAudio.paused?voiceAudio.play():voiceAudio.pause(); return; }
   stopVoice(); document.querySelectorAll('.media.round[data-mode=sound]').forEach(roundReset); vIcon(btn,'load');
   try{
-    const {data,error}=await client.storage.from('voice').createSignedUrl(btn.dataset.path,3600);
+    const tok=voiceTok=Symbol(); voiceWant=btn; const {data,error}=await client.storage.from('voice').createSignedUrl(btn.dataset.path,3600);
     if(error) throw error;
+    if(voiceTok!==tok){ if(voiceWant!==btn) vIcon(btn,'play'); return; }
     const a=new Audio(data.signedUrl); voiceAudio=a; voiceBtn=btn;
     const dur=btn.parentElement.querySelector('.vdur'), tg=btn.classList.contains('tg');
     a.ontimeupdate=()=>{ const total=Number.isFinite(a.duration)?a.duration:(Number(btn.dataset.ms)/1000); if(total>0) vProg(btn,Math.min(1,a.currentTime/total)); if(tg&&dur) dur.textContent=fmtDur(a.currentTime*1000); };
@@ -1435,7 +1436,7 @@ async function togglePush(){
     toast('Уведомления включены'); updatePushBtn();
   }catch(e){ toast('Уведомления: '+(e.message||e)); }
 }
-const APP_VERSION='0.48.3';
+const APP_VERSION='0.48.4';
 async function runDiag(){
   const out=[]; const t=async(name,fn)=>{ try{ const r=await fn(); out.push((r&&r.error?'[FAIL] ':'[OK] ')+name+(r&&r.error?': '+r.error.message:'')); }catch(e){ out.push('[FAIL] '+name+': '+(e.message||e)); } };
   await t('messages.reply_to_id',()=>client.from('messages').select('id,reply_to_id').limit(1));

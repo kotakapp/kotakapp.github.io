@@ -12,15 +12,15 @@
 <link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preload" href="config.js?v=0.39" as="script"><link rel="preload" href="i18n.js?v=0.39" as="script"><link rel="preload" href="app.js?v=0.39" as="script">
+<link rel="preload" href="config.js?v=0.41" as="script"><link rel="preload" href="i18n.js?v=0.41" as="script"><link rel="preload" href="app.js?v=0.41" as="script">
 <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="styles.css?v=0.39">
+<link rel="stylesheet" href="styles.css?v=0.41">
 </head>
 <body>
 <script>
 (function(){try{
   try{ if(localStorage.getItem('kotak_theme')==='light') document.documentElement.classList.add('light'); }catch(e){}
-  var V='0.39',k='kotak_ver';
+  var V='0.41',k='kotak_ver';
   if(localStorage.getItem(k)!==V){
     localStorage.setItem(k,V);
     var jobs=[];
@@ -93,11 +93,11 @@
     <div class="empty" id="empty"><img src="logo-mark.png" alt="" width="120" height="116"><p>Выберите чат, чтобы начать</p></div>
     <section class="room" id="room" hidden>
       <header class="room-head" id="room-head"><button class="back" id="back" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div class="rh-pill"><div class="avatar" id="room-av"></div><div class="rh-t"><div class="title" id="room-title"></div><div class="muted small" id="room-sub">KotakApp</div></div></div><button type="button" class="rsearch" id="rs-btn" aria-label="Поиск по чату"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button></header>
-      <div class="pin-bar" id="pin-bar" hidden></div>
+      <div class="flag-chip" id="flag-chip" hidden></div><div class="pin-bar" id="pin-bar" hidden></div>
       <div class="rs-bar" id="rs-bar" hidden><input id="rs-in" type="search" placeholder="Поиск по чату" autocomplete="off" maxlength="60"><button type="button" id="rs-x" aria-label="Закрыть"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="rs-res" id="rs-res"></div></div>
       <div class="msgs" id="msgs"></div>
       <div class="reply-bar" id="reply-bar" hidden><span id="reply-text"></span><button id="reply-x" aria-label="Отменить ответ">×</button></div>
-      <div class="vn-ov" id="vn-ov" hidden><div class="vn-wrap"><video id="vn-v" muted playsinline autoplay></video><svg class="vn-ring" viewBox="0 0 100 100"><defs><linearGradient id="vng" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7fd0ff"/><stop offset="1" stop-color="#b48bff"/></linearGradient></defs><circle class="vn-bg" cx="50" cy="50" r="48.5"/><circle id="vn-p" class="vn-pg" cx="50" cy="50" r="48.5" transform="rotate(-90 50 50)"/></svg></div><button type="button" class="vn-flip" id="vn-flip" hidden aria-label="Сменить камеру"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.7L3 16M3 21v-5h5"/></svg></button></div><div class="vn-lock" id="vn-lock" hidden><svg class="lk" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="3"/><path class="lks" d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><svg class="up" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></div><form class="composer" id="composer" autocomplete="off"><button type="button" class="attach" id="attach" aria-label="Прикрепить фото или видео"><svg viewBox="0 0 24 24"><path d="M20 11.500l-8 8a5 5 0 0 1-7-7l8.500-8.500a3.300 3.300 0 0 1 4.700 4.700l-8.500 8.500a1.700 1.700 0 0 1-2.400-2.400L15 7"/></svg></button><input type="file" id="media-file" accept="image/*,video/*" hidden><textarea id="text" name="kotak-msg" rows="1" placeholder="Сообщение" autocomplete="off" maxlength="5000" enterkeyhint="send" data-lpignore="true" data-form-type="other"></textarea><div class="recbar" id="recbar" hidden><button type="button" id="rec-cancel" aria-label="Отменить запись"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><span class="recdot"></span><span id="rec-time">0:00</span><div class="rec-wave" id="rec-wave" hidden></div><span class="rec-hint" id="rec-hint"><svg class="chev" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span>Влево — отмена</span></span></div><button type="button" class="mic" id="mic" aria-label="Записать голосовое"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button class="send" id="send-btn" aria-label="Отправить" hidden><svg viewBox="0 0 24 24"><path d="M12 19V5M5.500 11.500L12 5l6.500 6.500"/></svg></button></form>
+      <div class="vn-ov" id="vn-ov" hidden><div class="vn-wrap"><video id="vn-v" muted playsinline autoplay></video><svg class="vn-ring" viewBox="0 0 100 100"><defs><linearGradient id="vng" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7fd0ff"/><stop offset="1" stop-color="#b48bff"/></linearGradient></defs><circle class="vn-bg" cx="50" cy="50" r="48.5"/><circle id="vn-p" class="vn-pg" cx="50" cy="50" r="48.5" transform="rotate(-90 50 50)"/></svg></div><button type="button" class="vn-flip" id="vn-flip" hidden aria-label="Сменить камеру"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.7L3 16M3 21v-5h5"/></svg></button></div><div class="vn-lock" id="vn-lock" hidden><svg class="lk" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="3"/><path class="lks" d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><svg class="up" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></div><form class="composer" id="composer" autocomplete="off"><button type="button" class="attach" id="attach" aria-label="Прикрепить фото или видео"><svg viewBox="0 0 24 24"><path d="M20 11.500l-8 8a5 5 0 0 1-7-7l8.500-8.500a3.300 3.300 0 0 1 4.700 4.700l-8.500 8.500a1.700 1.700 0 0 1-2.400-2.400L15 7"/></svg></button><button type="button" class="attach once" id="once-btn" aria-label="Одноразовое"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" stroke-dasharray="3.2 3"/><path d="M10.2 9.6L12.6 8v8"/></svg></button><input type="file" id="media-file" accept="image/*,video/*" hidden><textarea id="text" name="kotak-msg" rows="1" placeholder="Сообщение" autocomplete="off" maxlength="5000" enterkeyhint="send" data-lpignore="true" data-form-type="other"></textarea><div class="recbar" id="recbar" hidden><button type="button" id="rec-cancel" aria-label="Отменить запись"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><span class="recdot"></span><span id="rec-time">0:00</span><div class="rec-wave" id="rec-wave" hidden></div><span class="rec-hint" id="rec-hint"><svg class="chev" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span>Влево — отмена</span></span></div><button type="button" class="mic" id="mic" aria-label="Записать голосовое"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button class="send" id="send-btn" aria-label="Отправить" hidden><svg viewBox="0 0 24 24"><path d="M12 19V5M5.500 11.500L12 5l6.500 6.500"/></svg></button></form>
     </section>
 <section class="card" id="card" hidden>
       <div class="card-top"><button type="button" class="round" id="card-back" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button></div>
@@ -109,7 +109,7 @@
     </section>
   </main>
 </div>
-<div class="sheet" id="group-sheet" hidden><div class="sheet-body gbody">
+<div id="sec-wm" hidden></div><div id="sec-cover" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg><span>Защищённый чат</span></div><div class="sheet" id="group-sheet" hidden><div class="sheet-body gbody">
   <h3>Новая группа</h3>
   <input id="g-title" maxlength="60" placeholder="Название группы" autocomplete="off">
   <input id="g-search" type="search" placeholder="Найти участника по username" autocomplete="off">
@@ -133,7 +133,7 @@
 <div class="sheet" id="rep-sheet" hidden><div class="sheet-body"><h4>Пожаловаться</h4><p class="sub">Выберите причину. Жалоба уйдёт владельцу приложения.</p><button data-r="spam">Спам</button><button data-r="abuse">Оскорбления или травля</button><button data-r="scam">Мошенничество</button><button data-r="inappropriate">Неприемлемый контент</button><button data-r="other">Другое</button><button id="rep-close" class="muted">Отмена</button></div></div>
 <script>
 (function(){
-  var V='0.39', st={ok:{},err:[]};
+  var V='0.41', st={ok:{},err:[]};
   addEventListener('error',function(e){ st.err.push(e.message||'error'); });
   addEventListener('unhandledrejection',function(e){ st.err.push(String((e.reason&&e.reason.message)||e.reason)); });
   function load(src,ms){ return new Promise(function(res){

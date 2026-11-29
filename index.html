@@ -12,15 +12,15 @@
 <link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preload" href="config.js?v=0.45" as="script"><link rel="preload" href="i18n.js?v=0.45" as="script"><link rel="preload" href="app.js?v=0.45" as="script">
+<link rel="preload" href="config.js?v=0.48" as="script"><link rel="preload" href="i18n.js?v=0.48" as="script"><link rel="preload" href="app.js?v=0.48" as="script">
 <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="styles.css?v=0.45">
+<link rel="stylesheet" href="styles.css?v=0.48">
 </head>
 <body>
 <script>
 (function(){try{
   try{ if(localStorage.getItem('kotak_theme')==='light') document.documentElement.classList.add('light'); }catch(e){}
-  var V='0.45',k='kotak_ver';
+  var V='0.48',k='kotak_ver';
   if(localStorage.getItem(k)!==V){
     localStorage.setItem(k,V);
     var jobs=[];
@@ -47,12 +47,13 @@
 <div class="app" id="app" data-view="list" hidden>
   <aside class="side" id="side" data-tab="chats">
     <header class="side-head"><div class="logo"><img class="logo-img" src="logo-mark.png" alt="" width="46" height="44"><span class="wm">Kotak<b>App</b></span></div><span class="head-title">Профиль</span>
-      <div class="head-btns"><button type="button" class="round" id="h-search" aria-label="Поиск"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></button><button type="button" class="round" id="h-menu" aria-label="Меню"><svg viewBox="0 0 24 24" class="fill"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg></button></div>
-      <div class="menu" id="menu" hidden><button type="button" id="m-group">Новая группа</button><button type="button" id="m-settings">Настройки</button></div>
+      <div class="head-btns"><button type="button" class="round" id="h-theme" aria-label="Тема"></button><button type="button" class="round" id="h-menu" aria-label="Меню"><svg viewBox="0 0 24 24" class="fill"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg></button></div>
+      <div class="menu" id="menu" hidden><button type="button" id="m-group">Новая группа</button><button type="button" id="m-calls">История звонков</button><button type="button" id="m-settings">Настройки</button></div>
     </header>
     <div class="pane" id="pane-chats">
       <div class="stick"><div class="search"><input id="q" type="search" placeholder="Поиск чатов" autocomplete="off"></div>
-      <div class="chips" id="chips"><button type="button" data-f="all" class="on">Все <i id="cnt" hidden></i></button><button type="button" data-f="direct">Личные</button><button type="button" data-f="group">Группы</button><button type="button" data-f="unread">Непрочитанные</button><button type="button" data-f="archive">Архив <i id="acnt" hidden></i></button></div></div>
+      <div class="chips" id="chips"></div></div>
+      <div class="arch-pull" id="arch-pull"><button type="button" id="arch-open"><svg viewBox="0 0 24 24"><path d="M3 5h18v4H3zM5 9v10h14V9M10 13h4"/></svg><span>Архив чатов</span><i id="acnt" hidden></i></button></div>
       <ul class="list" id="chat-list"></ul>
     </div>
     <div class="pane" id="pane-contacts" hidden>
@@ -71,6 +72,7 @@
         <p class="bio-line" id="me-bio"></p>
         <input type="file" id="av-file" accept="image/*" hidden>
         <button type="button" class="primary pedit" id="p-edit">Изменить</button>
+        <button type="button" class="pview" id="p-view"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-6.500 10-6.500S22 12 22 12s-3.500 6.500-10 6.500S2 12 2 12z"/><circle cx="12" cy="12" r="2.800"/></svg>Как видят другие</button>
         <div class="ptabs" id="ptabs"><button type="button" data-p="pub" class="on">История</button><button type="button" data-p="arc">Архив</button></div>
         <div class="pempty"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.800"/><path d="M4 18l5-5 4 4 3-3 4 4"/></svg><b id="pe-t">Нет активной истории</b><span id="pe-s">История видна друзьям 24 часа, потом попадает в архив</span><button type="button" class="addpub" id="p-add">+ Добавить историю</button></div>
         <div class="stgrid" id="st-grid"></div>
@@ -80,6 +82,7 @@
       <button data-tab="chats" class="on"><svg viewBox="0 0 24 24" class="fill"><path d="M9.5 3.5C5.4 3.5 2 6.4 2 10c0 1.7.8 3.3 2.100 4.400-.1 1.300-.6 2.300-1.300 3.100 1.800-.1 3.200-.8 4.200-1.600.8.2 1.600.3 2.500.3 4.100 0 7.500-2.900 7.500-6.500S13.600 3.500 9.500 3.500z"/><path d="M17.800 9.300c2.300.8 4.200 2.600 4.200 5 0 1.500-.8 2.800-2 3.800.1 1 .5 1.800 1 2.400-1.400-.1-2.500-.6-3.300-1.300-.6.200-1.300.3-2 .3-2.200 0-4.100-.9-5.200-2.300 5.300-.3 8.500-3.700 7.300-7.900z" opacity=".75"/></svg><span>Чаты</span></button><button data-tab="contacts"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.500"/><circle cx="12" cy="10" r="3.200"/><path d="M5.800 18.500c1.300-2.400 3.500-3.500 6.200-3.500s4.900 1.100 6.200 3.500"/></svg><span>Контакты</span></button><button data-tab="settings"><svg viewBox="0 0 24 24"><path d="M10.300 3h3.400l.5 2.300c.6.200 1.100.5 1.600.9l2.200-.8 1.700 3-1.700 1.500c.1.600.1 1.200 0 1.800l1.700 1.500-1.700 3-2.200-.8c-.5.400-1 .7-1.600.9l-.5 2.300h-3.400l-.5-2.300c-.6-.2-1.100-.5-1.600-.9l-2.200.8-1.700-3 1.700-1.500c-.1-.6-.1-1.200 0-1.800L4.300 8.400l1.700-3 2.200.8c.5-.4 1-.7 1.600-.9z"/><circle cx="12" cy="12" r="3"/></svg><span>Настройки</span></button><button data-tab="profile"><span class="avatar tav" id="tab-av"></span><span>Профиль</span></button>
     </nav>
     <button type="button" class="fab" id="fab" aria-label="Новое сообщение"><svg viewBox="0 0 24 24"><path d="M4 20l1-4.200L16.800 4a2 2 0 0 1 2.800 0l.4.400a2 2 0 0 1 0 2.800L8.200 19z"/><path d="M14.500 6.500l3 3"/></svg></button>
+    <section class="page" id="cpage" hidden><header class="page-head"><button type="button" class="round" id="cp-back" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>История звонков</h2></header><div class="page-body" id="cp-body"></div></section>
     <section class="page" id="spage" hidden><header class="page-head"><button type="button" class="round" id="sp-back" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="sp-title"></h2></header><div class="page-body" id="sp-body"></div></section>
     <section class="page" id="epage" hidden><header class="page-head"><button type="button" class="round" id="ep-back" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Изменить профиль</h2></header><div class="page-body">
       <label class="fld"><span>Имя</span><input id="ed-name" maxlength="40" autocomplete="off" placeholder="Как вас называть"></label>
@@ -133,7 +136,7 @@
 <div class="sheet" id="rep-sheet" hidden><div class="sheet-body"><h4>Пожаловаться</h4><p class="sub">Выберите причину. Жалоба уйдёт владельцу приложения.</p><button data-r="spam">Спам</button><button data-r="abuse">Оскорбления или травля</button><button data-r="scam">Мошенничество</button><button data-r="inappropriate">Неприемлемый контент</button><button data-r="other">Другое</button><button id="rep-close" class="muted">Отмена</button></div></div>
 <script>
 (function(){
-  var V='0.45', st={ok:{},err:[]};
+  var V='0.48', st={ok:{},err:[]};
   addEventListener('error',function(e){ st.err.push(e.message||'error'); });
   addEventListener('unhandledrejection',function(e){ st.err.push(String((e.reason&&e.reason.message)||e.reason)); });
   function load(src,ms){ return new Promise(function(res){

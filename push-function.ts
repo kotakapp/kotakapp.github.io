@@ -61,7 +61,7 @@ Deno.serve(async (req) => {
         if (u.user_id === m.sender_id || (u as any).muted || (await blocked(u.user_id, m.sender_id))) continue;
         sent += await toUser(u.user_id, (l) => {
           const t = tr(l); const k = m.message_type;
-          const text = k === 'image' ? t.image : k === 'video' ? t.video : k === 'voice' ? t.voice : m.content ? String(m.content).slice(0, 120) : t.file;
+          const text = k === 'image' ? t.image : k === 'video' ? t.video : k === 'voice' ? t.voice : m.content ? (String(m.content).startsWith('[[call:') ? '📞 Звонок' : String(m.content).slice(0, 120)) : t.file;
           return { type: 'msg', conv: String(m.conversation_id), from: String(m.sender_id), sender: who, chat: cv?.type === 'group' ? String(cv.title || '') : '', avatar: me?.avatar_url || '', title: cv?.type === 'group' ? `${cv.title}: ${who}` : who, body: text };
         }, '86400s');
       }

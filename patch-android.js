@@ -22,6 +22,7 @@ public class MainActivity extends BridgeActivity {
     super.onCreate(b);
     getBridge().getWebView().addJavascriptInterface(new Object() {
       @JavascriptInterface public String takeIntent() { String s = pending; pending = ""; return s; }
+      @JavascriptInterface public void openAppSettings() { MainActivity.this.runOnUiThread(new Runnable() { public void run() { try { Intent it = new Intent("android.settings.APPLICATION_DETAILS_SETTINGS", Uri.parse("package:" + MainActivity.this.getPackageName())); MainActivity.this.startActivity(it); } catch (Throwable t) { /* ignore */ } } }); }
       @JavascriptInterface public void secure(final boolean on) { MainActivity.this.runOnUiThread(new Runnable() { public void run() { if (on) MainActivity.this.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE); else MainActivity.this.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE); } }); }
     }, "KotakNative");
     if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {

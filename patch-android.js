@@ -245,7 +245,7 @@ public class KotakMessagingService extends FirebaseMessagingService {
 // Правит сгенерированный android/: разрешения, версия, иконки, цвета системных панелей, Firebase (если есть).
 const fs=require('fs'),path=require('path'),cp=require('child_process');
 const root=__dirname,A=path.join(root,'android','app');
-const ver=(fs.readFileSync(path.join(root,'app.js'),'utf8').match(/APP_VERSION='(\d+)'/)||[])[1]||'1';
+const vm=fs.readFileSync(path.join(root,'app.js'),'utf8').match(/APP_VERSION='(\d+)(?:\.(\d+))?(?:\.(\d+))?'/)||[]; const ver=String((+vm[1]||0)*10000+(+vm[2]||0)*100+(+vm[3]||0)||1);
 // манифест
 const mp=path.join(A,'src/main/AndroidManifest.xml'); let m=fs.readFileSync(mp,'utf8');
 const perms=['INTERNET','ACCESS_NETWORK_STATE','CAMERA','RECORD_AUDIO','MODIFY_AUDIO_SETTINGS','POST_NOTIFICATIONS','VIBRATE','WAKE_LOCK'];
@@ -281,6 +281,7 @@ let m2=fs.readFileSync(mp,'utf8');
 if(!m2.includes('xmlns:tools')) m2=m2.replace('<manifest ','<manifest xmlns:tools="http://schemas.android.com/tools" ');
 if(!m2.includes('USE_FULL_SCREEN_INTENT')) m2=m2.replace('</manifest>','    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />\n</manifest>');
 if(!m2.includes('KotakMessagingService')) m2=m2.replace('</application>','    <service android:name=".KotakMessagingService" android:exported="false"><intent-filter android:priority="100"><action android:name="com.google.firebase.MESSAGING_EVENT" /></intent-filter></service>\n    <service android:name="com.capacitorjs.plugins.pushnotifications.MessagingService" tools:node="remove" />\n</application>');
+m2=m2.replace(/android:allowBackup="true"/,'android:allowBackup="false"'); if(!/android:allowBackup=/.test(m2)) m2=m2.replace('<application','<application android:allowBackup="false"');
 fs.writeFileSync(mp,m2);
 let g2=fs.readFileSync(gp,'utf8');
 if(!g2.includes('firebase-messaging')) g2=g2.replace(/dependencies\s*\{/,"dependencies {\n    implementation 'com.google.firebase:firebase-messaging:23.4.1'"); fs.writeFileSync(gp,g2);

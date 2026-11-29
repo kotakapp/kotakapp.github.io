@@ -1193,9 +1193,12 @@ async function acceptCall(){
   }catch(e){ endCall('error',true,e); }
 }
 function closeCallNote(){ navigator.serviceWorker?.ready.then(r=>r.getNotifications({tag:'kotak-call'}).then(l=>l.forEach(n=>n.close()))).catch(()=>{}); }
+const isContact=id=>chats.some(c=>c.type==='direct'&&c.otherId===id);
+async function knownCaller(id){ if(typeof id!=='string') return false; if(isContact(id)) return true; try{ await loadChats(); }catch(e){} return isContact(id); }
 async function onSignal(p){
   if(!p||!me) return;
   if(p.type==='invite'){
+    if(!(await knownCaller(p.from))) return;
     if(call&&call.id===p.cid) return; if(endedCalls.has(p.cid)) return;
     if(call){ sendSig(p.from,{type:'busy',cid:p.cid}); return; }
     call={id:p.cid,peerId:p.from,kind:p.kind==='video'?'video':'audio',role:'in',name:p.name||'Звонок',avatar:p.avatar||'',offer:p.sdp,q:[],buf:[],state:'ringing'};
@@ -1206,7 +1209,7 @@ async function onSignal(p){
     if(!IS_NATIVE&&document.hidden&&'Notification' in window&&Notification.permission==='granted') navigator.serviceWorker?.ready.then(r=>r.showNotification('Входящий звонок',{body:call?.name||'',tag:'kotak-call',icon:'icon-192.png',requireInteraction:true})).catch(()=>{});
     return;
   }
-  if(!call||p.cid!==call.id) return;
+  if(!call||p.cid!==call.id||p.from!==call.peerId) return;
   if(p.type==='ringing'){ call.ack=true; clearTimeout(call.ackTimer); callStatus('Вызов…'); tone(true); }
   else if(p.type==='accept'&&call.role==='out'&&call.state==='calling'){
     call.state='connecting'; tone(false); callStatus('Соединяю…');

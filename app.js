@@ -211,7 +211,7 @@ async function loadChats() {
   if(!ids.length) { chats=[]; renderChats(); return; }
   const {data:allMembers,error:memberError}=await client.from('conversation_members').select('conversation_id,user_id,last_read_at,last_delivered_at,profiles(username,display_name,avatar_url,bio)').in('conversation_id',ids);
   if(memberError) throw memberError;
-  const {data:lm,error:msgError}=await client.from('messages').select('id,conversation_id,sender_id,content,created_at,message_type,deleted_at').in('conversation_id',ids).order('created_at',{ascending:false});
+  let lm=[],msgError=null,sumMap=null; { const sr=await client.rpc('chat_summaries'); if(!sr.error&&Array.isArray(sr.data)) sumMap=new Map(sr.data.map(x=>[x.conversation_id,x])); else ({data:lm,error:msgError}=await client.from('messages').select('id,conversation_id,sender_id,content,created_at,message_type,deleted_at').in('conversation_id',ids).order('created_at',{ascending:false})); }
   if(msgError) throw msgError;
   const lastMessages=(lm||[]).filter(m=>!hiddenIds.has(m.id));
   chats=(members||[]).filter(row=>row.conversations).map(row=>{
@@ -219,15 +219,16 @@ async function loadChats() {
     const other=participants.find(x=>x.user_id!==me.id)?.profiles;
     const title=c.type==='group'?(c.title||'Группа'):(other?.display_name||other?.username||'Новый чат');
     const clT=row.cleared_at?new Date(row.cleared_at).getTime():0;
-    const cm=(lastMessages||[]).filter(m=>m.conversation_id===c.id&&(!clT||new Date(m.created_at).getTime()>clT));
+    const sm=sumMap?sumMap.get(c.id):null; const cm=sumMap?(sm?[sm]:[]):(lastMessages||[]).filter(m=>m.conversation_id===c.id&&(!clT||new Date(m.created_at).getTime()>clT));
     const lastM=cm[0]||null, arT=row.archived_at?new Date(row.archived_at).getTime():0;
-    return {ttl:c.ttl_seconds||0,secure:!!c.secure,pinned_at:row.pinned_at||null,cleared_at:row.cleared_at||null,pinnedMsgId:c.pinned_message_id||null,gone:!!clT&&!lastM,archived:!!arT&&!(lastM&&new Date(lastM.created_at).getTime()>arT),id:c.id,type:c.type,title,otherId:participants.find(x=>x.user_id!==me.id)?.user_id,otherUsername:other?.username,otherAvatar:other?.avatar_url||'',participants,incoming:cm.filter(m=>m.sender_id!==me.id).map(m=>m.created_at),last:lastM};
+    return {ttl:c.ttl_seconds||0,secure:!!c.secure,pinned_at:row.pinned_at||null,cleared_at:row.cleared_at||null,pinnedMsgId:c.pinned_message_id||null,gone:!!clT&&!lastM,archived:!!arT&&!(lastM&&new Date(lastM.created_at).getTime()>arT),id:c.id,type:c.type,title,otherId:participants.find(x=>x.user_id!==me.id)?.user_id,otherUsername:other?.username,otherAvatar:other?.avatar_url||'',participants,incoming:sumMap?[]:cm.filter(m=>m.sender_id!==me.id).map(m=>m.created_at),unreadN:sumMap?(sm?Number(sm.unread)||0:0):undefined,unreadRef:participants.find(x=>x.user_id===me.id)?.last_read_at||null,last:lastM};
   }).sort((a,b)=>(a.pinned_at?1:0)!==(b.pinned_at?1:0)?(b.pinned_at?1:0)-(a.pinned_at?1:0):new Date(b.last?.created_at||0)-new Date(a.last?.created_at||0));
   renderChats(); loadStoriesMap().catch(()=>{}); if(current){ secRoom=!!currentChat()?.secure; applySecure(); updateFlagChip(); } purgeExpired();
 }
 function unreadOf(c){
   const mine=(c.participants||[]).find(x=>x.user_id===me.id); if(!mine?.last_read_at) return 0;
   const lr=new Date(mine.last_read_at).getTime();
+  if(c.unreadN!==undefined) return lr>new Date(c.unreadRef||0).getTime()?0:c.unreadN;
   return (c.incoming||[]).filter(t=>new Date(t).getTime()>lr).length;
 }
 function badge(c){ const n=unreadOf(c); return n?`<span class="badge">${n>99?'99+':n}</span>`:''; }
@@ -344,7 +345,9 @@ async function openChat(chat) {
   pinnedId=chat.pinnedMsgId||null; renderPinBar();
   { const mp=(chat.participants||[]).find(x=>x.user_id===me.id); unreadFrom=mp?.last_read_at?new Date(mp.last_read_at).getTime():0; unrDone=!(unreadFrom&&unreadOf(chat)>0); newCnt=0; sdUpd(); }
   { const ms=$('msgs'); ms.classList.add('init'); ms.innerHTML=SKM; }
+  msLimit=100; msMore=false;
   await loadMessages();
+  if(current?.id!==chat.id) return;
   renderChats();
   markRead(chat.id);
   try{ const {data:pc}=await client.from('conversations').select('pinned_message_id').eq('id',chat.id).maybeSingle(); if(pc&&current?.id===chat.id){ pinnedId=pc.pinned_message_id||null; renderPinBar(); } }catch(e){}
@@ -461,14 +464,16 @@ async function toggleReaction(mid,emoji){
   }catch(e){ reactions=before; renderReactions(mid); toast('Реакция: '+(e.message||e)); }
 }
 /* ---- v0.31: черновики и поиск по чату ---- */
-const getDraft=id=>{ try{ return localStorage.getItem('kotak_draft_'+id)||''; }catch(e){ return ''; } };
-function saveDraft(){ if(!current||editing) return; const v=$('text').value; try{ if(v.trim()) localStorage.setItem('kotak_draft_'+current.id,v); else localStorage.removeItem('kotak_draft_'+current.id); }catch(e){} }
+const dkey=id=>'kotak_draft_'+(me?.id||'0')+'_'+id;
+const getDraft=id=>{ try{ return localStorage.getItem(dkey(id))||''; }catch(e){ return ''; } };
+function saveDraft(){ if(!current||editing) return; const v=$('text').value; try{ if(v.trim()) localStorage.setItem(dkey(current.id),v); else localStorage.removeItem(dkey(current.id)); }catch(e){} }
+let msLimit=100,msMore=false,msBusy=false;
 let msAtBottom=true;
 { const ms=$('msgs'), stick=()=>{ if(msAtBottom) ms.scrollTop=ms.scrollHeight; };
   const sd=document.createElement('button'); sd.type='button'; sd.id='sd'; sd.hidden=true; sd.setAttribute('aria-label','Вниз'); sd.innerHTML='<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg><b></b>'; ms.parentElement.appendChild(sd);
   window.sdUpd=()=>{ const show=!msAtBottom&&!!current; sd.hidden=!show; const b=sd.querySelector('b'); b.textContent=newCnt>99?'99+':newCnt; b.hidden=!newCnt; };
   sd.onclick=()=>{ ms.scrollTo({top:ms.scrollHeight,behavior:'smooth'}); newCnt=0; };
-  ms.addEventListener('scroll',()=>{ msAtBottom=ms.scrollHeight-ms.scrollTop-ms.clientHeight<140; if(msAtBottom) newCnt=0; sdUpd(); },{passive:true});
+  ms.addEventListener('scroll',()=>{ msAtBottom=ms.scrollHeight-ms.scrollTop-ms.clientHeight<140; if(msAtBottom) newCnt=0; sdUpd(); if(ms.scrollTop<150&&msMore&&!msBusy&&current){ msBusy=true; msLimit+=100; loadMessages(true).catch(()=>{}).finally(()=>{ msBusy=false; }); } },{passive:true});
   ms.addEventListener('load',stick,true); ms.addEventListener('loadedmetadata',stick,true); }
 { const el=$('chat-list'), d=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML');
   Object.defineProperty(el,'innerHTML',{get(){ return d.get.call(this); },set(v){ if(d.get.call(this)===v) return; d.set.call(this,v); }}); }
@@ -490,13 +495,20 @@ async function rsRun(){
 $('rs-btn').onclick=rsOpen; $('rs-x').onclick=rsClose;
 $('rs-in').addEventListener('input',()=>{ clearTimeout(rsT); rsT=setTimeout(rsRun,300); });
 $('rs-res').onclick=e=>{ const b=e.target.closest('[data-id]'); if(!b) return; const t=$('msgs').querySelector(`[data-id="${b.dataset.id}"]`); rsClose(); if(t){ t.scrollIntoView({block:'center',behavior:'smooth'}); t.classList.add('flash'); setTimeout(()=>t.classList.remove('flash'),1200); } else toast('Сообщение выше в истории'); };
-async function loadMessages() {
-  let qy=client.from('messages').select('*').eq('conversation_id',current.id); const clAt=currentChat()?.cleared_at; if(clAt) qy=qy.gt('created_at',clAt);
-  const {data,error}=await qy.order('created_at',{ascending:false}).limit(200);
+async function loadMessages(keep) {
+  const cid=current.id; let qy=client.from('messages').select('*').eq('conversation_id',cid); const clAt=currentChat()?.cleared_at; if(clAt) qy=qy.gt('created_at',clAt);
+  const {data,error}=await qy.order('created_at',{ascending:false}).limit(msLimit);
+  if(current?.id!==cid) return;
   if(error) { toast(error.message); return; }
-  const ms=$('msgs'); ms.classList.add('init'); ms.innerHTML=''; lastDay=''; lastSnd=null; msgMap=new Map(); reactions=[]; msAtBottom=true; (data||[]).slice().reverse().filter(m=>!m.expires_at||Date.parse(m.expires_at)>Date.now()).forEach(m=>appendMessage(m,true)); unrDone=true; unreadFrom=0; const cid=current?.id,bt=()=>{ if(current?.id===cid&&msAtBottom) ms.scrollTop=ms.scrollHeight; }; bt(); requestAnimationFrame(()=>{ bt(); ms.classList.remove('init'); }); [80,250,600,1200].forEach(t=>setTimeout(bt,t));
+  msMore=(data||[]).length>=msLimit;
+  const ms=$('msgs'), ph=ms.scrollHeight, pt=ms.scrollTop; if(!keep) ms.classList.add('init');
+  ms.innerHTML=''; lastDay=''; lastSnd=null; msgMap=new Map(); reactions=[]; if(!keep) msAtBottom=true;
+  (data||[]).slice().reverse().filter(m=>!m.expires_at||Date.parse(m.expires_at)>Date.now()).forEach(m=>appendMessage(m,true)); unrDone=true; unreadFrom=0;
+  if(keep){ ms.scrollTop=ms.scrollHeight-ph+pt; }
+  else { const bt=()=>{ if(current?.id===cid&&msAtBottom) ms.scrollTop=ms.scrollHeight; }; bt(); requestAnimationFrame(()=>{ bt(); ms.classList.remove('init'); }); [80,250,600,1200].forEach(t=>setTimeout(bt,t)); }
   await loadReactions();
 }
+let lastFail=null;
 async function sendMessage(event) {
   event.preventDefault(); if(rec){ stopRecording(true); return; }
   const content=$('text').value.trim(); if(!content||!current) return;
@@ -511,9 +523,10 @@ async function sendMessage(event) {
   $('text').value=''; $('text').style.height='auto'; stopTyping(); syncBtns(); saveDraft();
   const rid=replyTo?.id||null;
   const row={conversation_id:current.id,sender_id:me.id,content,message_type:'text'}; if(rid) row.reply_to_id=rid; stampRow(row,current.id);
-  const {data,error}=await client.from('messages').insert(row).select().single();
-  if(error) { $('text').value=content; syncBtns(); toast(error.message); return; }
-  replyTo=null; $('reply-bar').hidden=true;
+  let dup=null; if(lastFail&&lastFail.cid===current.id&&lastFail.content===content&&Date.now()-lastFail.t<120000){ try{ const {data:ex}=await client.from('messages').select('*').eq('conversation_id',current.id).eq('sender_id',me.id).eq('content',content).gte('created_at',new Date(lastFail.t-15000).toISOString()).order('created_at',{ascending:false}).limit(1); dup=(ex&&ex[0])||null; }catch(e){} }
+  const {data,error}=dup?{data:dup,error:null}:await client.from('messages').insert(row).select().single();
+  if(error) { $('text').value=content; syncBtns(); lastFail={cid:current.id,content,t:Date.now()}; toast(error.message); return; }
+  lastFail=null; replyTo=null; $('reply-bar').hidden=true;
   appendMessage(data); loadChats().catch(()=>{});
 }
 const fmtDur=ms=>{ const s=Math.round((Number(ms)||0)/1000); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); };
@@ -1422,7 +1435,7 @@ async function togglePush(){
     toast('Уведомления включены'); updatePushBtn();
   }catch(e){ toast('Уведомления: '+(e.message||e)); }
 }
-const APP_VERSION='0.48.2';
+const APP_VERSION='0.48.3';
 async function runDiag(){
   const out=[]; const t=async(name,fn)=>{ try{ const r=await fn(); out.push((r&&r.error?'[FAIL] ':'[OK] ')+name+(r&&r.error?': '+r.error.message:'')); }catch(e){ out.push('[FAIL] '+name+': '+(e.message||e)); } };
   await t('messages.reply_to_id',()=>client.from('messages').select('id,reply_to_id').limit(1));

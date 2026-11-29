@@ -400,7 +400,7 @@ function fillMessage(div,m){
   div.innerHTML=`${who}${fwd}${quote}${body}<div class="t">${m.expires_at?`<span class="tmr-w">${icn('timer')}<span class="tmr"></span></span>`:''}${m.edited_at?'<span class="ed">изм.</span>':''}<span class="tm">${time(m.created_at)}</span>${mine?' <span class="tick"></span>':''}</div><div class="rx"></div>`;
   div.classList.toggle('hasrnd',!!div.querySelector('.media.round'));
   if(mine) paintTick(div.querySelector('.tick'),m.created_at);
-  div.querySelectorAll('.media').forEach(loadMedia);
+  div.querySelectorAll('.media').forEach(lazyMedia);
   if(m.reply_to_id) fillQuote(div,m.reply_to_id).catch(()=>{});
   renderReactions(m.id);
 }
@@ -957,11 +957,13 @@ $('card-actions').onclick=e=>{ const b=e.target.closest('[data-act]'); if(!b) re
 
 
 /* ---- фото и видео ---- */
+const mObs=window.IntersectionObserver?new IntersectionObserver(es=>es.forEach(en=>{ if(!en.isIntersecting) return; mObs.unobserve(en.target); loadMedia(en.target); }),{rootMargin:'600px 0px'}):null;
+const lazyMedia=b=>{ if(mObs) mObs.observe(b); else loadMedia(b); };
 const urlCache=new Map();
 async function mediaUrl(path){
   const c=urlCache.get(path); if(c&&c.exp>Date.now()) return c.url;
   const {data,error}=await client.storage.from('media').createSignedUrl(path,3600); if(error) throw error;
-  urlCache.set(path,{url:data.signedUrl,exp:Date.now()+3300000}); return data.signedUrl;
+  if(urlCache.size>400) urlCache.delete(urlCache.keys().next().value); urlCache.set(path,{url:data.signedUrl,exp:Date.now()+3300000}); return data.signedUrl;
 }
 async function loadMedia(box){
   if(box.dataset.done) return;
@@ -976,7 +978,7 @@ async function loadMedia(box){
       return;
     }
     if(box.dataset.kind==='image'){
-      box.innerHTML=`<img src="${esc(url)}" alt="Фото">`;
+      box.innerHTML=`<img src="${esc(url)}" alt="Фото" decoding="async">`;
       box.querySelector('img').addEventListener('load',()=>{ const ms=$('msgs'); if(box.closest('.m')===ms.lastElementChild) ms.scrollTop=1e9; });
     } else box.innerHTML=`<video src="${esc(url)}#t=0.1" controls playsinline preload="metadata" ${pref('autoplay','0')==='1'?'autoplay muted loop':''}></video>`;
   }catch(e){ box.innerHTML='<span class="muted small">Не удалось загрузить</span>'; }
@@ -1436,7 +1438,7 @@ async function togglePush(){
     toast('Уведомления включены'); updatePushBtn();
   }catch(e){ toast('Уведомления: '+(e.message||e)); }
 }
-const APP_VERSION='0.48.4';
+const APP_VERSION='0.48.5';
 async function runDiag(){
   const out=[]; const t=async(name,fn)=>{ try{ const r=await fn(); out.push((r&&r.error?'[FAIL] ':'[OK] ')+name+(r&&r.error?': '+r.error.message:'')); }catch(e){ out.push('[FAIL] '+name+': '+(e.message||e)); } };
   await t('messages.reply_to_id',()=>client.from('messages').select('id,reply_to_id').limit(1));
@@ -1923,7 +1925,7 @@ function sweepExpired(){ const now=Date.now(); let any=false;
   document.querySelectorAll('#msgs .m[data-exp]').forEach(d=>{ const t=Date.parse(d.dataset.exp); if(!t) return; const left=t-now, tm=d.querySelector('.tmr'); if(tm) tm.textContent=left>0&&left<90000?Math.ceil(left/1000)+' с':'';
     if(left<=0&&!d.classList.contains('vanish')){ d.classList.add('vanish'); any=true; setTimeout(()=>{ msgMap.delete(d.dataset.id); d.remove(); },750); } });
   if(any) purgeExpired(); }
-setInterval(sweepExpired,1000);
+setInterval(()=>{ if(!document.hidden) sweepExpired(); },1000);
 async function purgeExpired(){ if(!me||Date.now()-purgeT<8000) return; purgeT=Date.now();
   try{ const {data,error}=await client.rpc('purge_expired'); if(error||!data?.length) return;
     const m=data.filter(x=>x.mtype!=='voice').map(x=>x.path), v=data.filter(x=>x.mtype==='voice').map(x=>x.path);

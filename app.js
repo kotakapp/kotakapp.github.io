@@ -1135,8 +1135,9 @@ function tone(on){
   clearInterval(ringT); ringT=null; if(!on) return;
   try{
     ringCtx=ringCtx||new (window.AudioContext||window.webkitAudioContext)();
-    const beep=()=>{ if(!call) return; const o=ringCtx.createOscillator(), g=ringCtx.createGain(); o.frequency.value=call.role==='in'?880:440; g.gain.value=.07; o.connect(g); g.connect(ringCtx.destination); o.start(); o.stop(ringCtx.currentTime+.35); if(call.role==='in'&&navigator.vibrate) navigator.vibrate(300); };
-    beep(); ringT=setInterval(beep,1600);
+    const rt=sndSel(SND_RING,'snd_ring');
+    const beep=()=>{ if(!call) return; if(call.role==='in'){ playSeq(rt.s); if(navigator.vibrate) navigator.vibrate(300); return; } const o=ringCtx.createOscillator(), g=ringCtx.createGain(); o.frequency.value=440; g.gain.value=.07; o.connect(g); g.connect(ringCtx.destination); o.start(); o.stop(ringCtx.currentTime+.35); };
+    beep(); ringT=setInterval(beep,call.role==='in'?rt.gap:1600);
   }catch(e){}
 }
 const callStatus=t=>{ $('call-status').textContent=t; };
@@ -1438,7 +1439,7 @@ async function togglePush(){
     toast('Уведомления включены'); updatePushBtn();
   }catch(e){ toast('Уведомления: '+(e.message||e)); }
 }
-const APP_VERSION='0.48.10';
+const APP_VERSION='0.48.11';
 async function runDiag(){
   const out=[]; const t=async(name,fn)=>{ try{ const r=await fn(); out.push((r&&r.error?'[FAIL] ':'[OK] ')+name+(r&&r.error?': '+r.error.message:'')); }catch(e){ out.push('[FAIL] '+name+': '+(e.message||e)); } };
   await t('messages.reply_to_id',()=>client.from('messages').select('id,reply_to_id').limit(1));
@@ -1485,7 +1486,30 @@ function pickWallpaper(){
   inp.click();
 }
 let actx=null;
-function beep(){ try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); actx.resume?.(); const t=actx.currentTime,o=actx.createOscillator(),g=actx.createGain(); o.type='sine'; o.frequency.setValueAtTime(880,t); o.frequency.exponentialRampToValueAtTime(1320,t+.08); g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(.18,t+.02); g.gain.exponentialRampToValueAtTime(.0001,t+.25); o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t+.26); }catch(e){} }
+// Звуки (WebAudio, без файлов). Нота: [сдвиг с, частота от, частота до, длит. с, тип, громкость]
+const SND_MSG=[
+ {id:'classic',n:'Классика',s:[[0,880,1320,.25,'sine',.18]]},
+ {id:'drop',n:'Капля',s:[[0,1175,880,.18,'sine',.2],[.12,880,659,.22,'sine',.16]]},
+ {id:'chime',n:'Колокольчик',s:[[0,988,988,.3,'triangle',.14],[.1,1319,1319,.3,'triangle',.14],[.2,1760,1760,.45,'triangle',.12]]},
+ {id:'pop',n:'Пузырь',s:[[0,400,900,.12,'sine',.24]]},
+ {id:'knock',n:'Стук',s:[[0,220,160,.09,'square',.1],[.14,220,160,.09,'square',.1]]},
+ {id:'ping',n:'Звонкий',s:[[0,1568,1568,.5,'sine',.16],[0,3136,3136,.3,'sine',.04]]}
+];
+const SND_RING=[
+ {id:'classic',n:'Классика',gap:1600,s:[[0,880,880,.35,'sine',.07]]},
+ {id:'melody',n:'Мелодия',gap:2600,s:[[0,523,523,.22,'sine',.09],[.25,659,659,.22,'sine',.09],[.5,784,784,.22,'sine',.09],[.75,1047,1047,.4,'sine',.09]]},
+ {id:'digital',n:'Цифровой',gap:1800,s:[[0,1000,1000,.12,'square',.04],[.18,1000,1000,.12,'square',.04],[.36,1000,1000,.12,'square',.04]]},
+ {id:'soft',n:'Мягкий',gap:2200,s:[[0,660,660,.5,'sine',.08],[.5,523,523,.6,'sine',.08]]},
+ {id:'retro',n:'Ретро',gap:2000,s:[[0,880,880,.08,'square',.035],[.1,1100,1100,.08,'square',.035],[.2,880,880,.08,'square',.035],[.3,1100,1100,.08,'square',.035],[.4,880,880,.08,'square',.035],[.5,1100,1100,.08,'square',.035]]}
+];
+const sndSel=(list,key)=>list.find(x=>x.id===pref(key,''))||list[0];
+function playSeq(seq){ try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); actx.resume?.(); const t=actx.currentTime; for(const [o,f0,f1,d,ty,v] of seq){ const os=actx.createOscillator(), g=actx.createGain(), a=t+o; os.type=ty; os.frequency.setValueAtTime(f0,a); if(f1!==f0) os.frequency.exponentialRampToValueAtTime(f1,a+Math.min(d,.1)); g.gain.setValueAtTime(.0001,a); g.gain.exponentialRampToValueAtTime(v,a+.015); g.gain.exponentialRampToValueAtTime(.0001,a+d); os.connect(g); g.connect(actx.destination); os.start(a); os.stop(a+d+.02); } }catch(e){} }
+function beep(){ playSeq(sndSel(SND_MSG,'snd_msg').s); }
+function sndPage(){
+  const sec=(title,key,list)=>{ const cur=sndSel(list,key).id;
+    return `<p class="tiny muted" style="padding:0 6px">${title}</p><div class="card2">${list.map(x=>`<div class="srow" data-snds="${key}" data-v="${x.id}" style="cursor:pointer"><span class="tx">${x.n}</span>${cur===x.id?CHECK:''}<button type="button" class="go" data-sndp="${key}" data-v="${x.id}" aria-label="Прослушать">▶</button></div>`).join('')}</div>`; };
+  return curPage==='sndring'?sec('Входящий звонок','snd_ring',SND_RING):sec('Сообщения','snd_msg',SND_MSG);
+}
 function notifyIncoming(m){
   if(mutedSet().has(m.conversation_id)) return;
   if(current&&m.conversation_id===current.id&&document.visibilityState==='visible') return;
@@ -1532,7 +1556,7 @@ const POLICY=[
 const SETTINGS=[
   {id:'account',t:'Аккаунт',i:'user',rows:[{t:'Управление профилем',i:'user',go:'edit'},{t:'Выйти из аккаунта',i:'out',act:'logout',danger:1}]},
   {id:'privacy',t:'Конфиденциальность',i:'lock',rows:[{t:'Видимость статуса',vf:()=>PVL.privacy_status[me?.privacy_status||'all']||'Все',go:'pv-status'},{t:'Кто может писать',vf:()=>PVL.privacy_write[me?.privacy_write||'all']||'Все',go:'pv-write'},{t:'Видимость профиля',v:'Все',soon:1},{t:'Чёрный список',go:'blocklist'},{t:'Блокировка пользователей',go:'blockuser'}]},
-  {id:'notif',t:'Уведомления',i:'bell',extra:()=>batTip(),rows:[{t:'Получать уведомления',sw:1,act:'push'},{t:'Звук сообщений',sw:1,act:'snd'},{t:'Предпросмотр текста',sw:1,act:'prev'},{t:'Вибрация',sw:1,act:'vib'},{t:'Уведомления отдельных чатов',go:'mute'}]},
+  {id:'notif',t:'Уведомления',i:'bell',extra:()=>batTip(),rows:[{t:'Получать уведомления',sw:1,act:'push'},{t:'Звук сообщений',sw:1,act:'snd'},{t:'Звук уведомлений',go:'sndmsg',vf:()=>sndSel(SND_MSG,'snd_msg').n},{t:'Рингтон звонка',go:'sndring',vf:()=>sndSel(SND_RING,'snd_ring').n},{t:'Предпросмотр текста',sw:1,act:'prev'},{t:'Вибрация',sw:1,act:'vib'},{t:'Уведомления отдельных чатов',go:'mute'}]},
   {id:'chats',t:'Настройки чатов',i:'chat',rows:[{t:'Размер текста',seg:'fs'},{t:'Обои',go:'wp'},{t:'Цвет сообщений',go:'bubbles'},{t:'Тема',seg:'theme'},{t:'Автовоспроизведение видео',sw:1,act:'autoplay'},{t:'Автозагрузка медиа',sw:1,act:'autoload'},{t:'Отображение времени сообщений',sw:1,act:'time'}]},
   {id:'data',t:'Данные и память',i:'db',rows:[{t:'Мои файлы в чатах',go:'files'}]},
   {id:'lang',t:'Язык',i:'globe',rows:[{t:'Русский',lg:'ru'},{t:'Қазақша',lg:'kk'},{t:'English',lg:'en'}]},
@@ -1550,6 +1574,8 @@ const fbBox=k=>`<div class="card2" style="padding:14px"><label class="fld"><span
 SETTINGS.push(
  {id:'mute',t:'Уведомления чатов',parent:'notif',hidden:1,custom:()=>{ const m=mutedSet(); return '<p class="tiny muted" style="padding:0 6px">Без звука, вибрации и push-уведомлений для выбранных чатов.</p><div class="card2">'+(chats.map(c=>`<button type="button" class="srow" data-mute="${c.id}"><span class="tx">${esc(c.title)}</span><span class="sw ${m.has(c.id)?'':'on'}"></span></button>`).join('')||'<p class="muted" style="padding:18px">Чатов пока нет.</p>')+'</div>'; }},
  {id:'bubbles',t:'Цвет сообщений',parent:'chats',hidden:1,custom:bcPage},
+ {id:'sndmsg',t:'Звук уведомлений',parent:'notif',hidden:1,custom:sndPage},
+ {id:'sndring',t:'Рингтон звонка',parent:'notif',hidden:1,custom:sndPage},
  {id:'wp',t:'Обои',parent:'chats',hidden:1,custom:()=>{ const lt=pref('theme','dark')==='light', w=pref(lt?'wpl':'wp','none'), im=pref('wpimg',''), ph=lt?'#f2f2f7':'#0b1428';
     const up='<button type="button" class="wp wp-up" data-wpup="1"><b>＋</b><span>Своё фото</span></button>';
     const cu=im?`<button type="button" class="wp ${w==='custom'?'on':''}" data-wp="custom" style="background:url('${im}') center/cover no-repeat"><span>Моё фото</span></button>`:'';
@@ -1599,7 +1625,7 @@ function openSettings(id){
 let isAdm=false, admUsers=[], adminLog=[], tickets=[], admCh=null, admSeen=false;
 function renderSettingsMain(){ $('settings-main').innerHTML='<div class="card2">'+SETTINGS.filter(s=>!s.hidden&&(!s.admin||isAdm)).map(s=>`<button type="button" class="srow" data-open="${s.id}"><span class="ic">${ico(s.i)}</span><span class="tx">${s.t}</span>${s.id==='lang'?`<span class="val">${LANGS[LANG]}</span>`:''}${CHEV}</button>`).join('')+'</div>'; }
 renderSettingsMain();
-/* v0.48.10: сообщения идут под панелями чата — меряем высоту шапки и поля ввода */
+/* v0.48.11: сообщения идут под панелями чата — меряем высоту шапки и поля ввода */
 (function(){ const r=$('room'),h=$('room-head'),c=$('composer'),rb=$('reply-bar'); if(!r||!h||!c||!rb||!window.ResizeObserver) return;
   const upd=()=>{ r.style.setProperty('--hh',h.offsetHeight+'px'); r.style.setProperty('--ch',(c.offsetHeight+(rb.hidden?0:rb.offsetHeight))+'px'); };
   const ro=new ResizeObserver(upd); [h,c,rb].forEach(x=>ro.observe(x)); new MutationObserver(upd).observe(rb,{attributes:true,attributeFilter:['hidden']}); upd(); })();
@@ -1608,6 +1634,8 @@ $('sp-body').addEventListener('input',e=>{ const i=e.target.closest?.('[data-bci
 $('sp-body').addEventListener('change',e=>{ if(e.target.closest?.('[data-bcin]')) renderPage(); });
 $('sp-body').onclick=async e=>{
   const bc=e.target.closest('[data-bc]'); if(bc){ setPref(bc.dataset.bc,bc.dataset.v); applyBubbleColors(); return renderPage(); }
+  const sp=e.target.closest('[data-sndp]'); if(sp){ const L=sp.dataset.sndp==='snd_ring'?SND_RING:SND_MSG; const x=L.find(z=>z.id===sp.dataset.v); if(x) playSeq(x.s); return; }
+  const ss=e.target.closest('[data-snds]'); if(ss){ const L=ss.dataset.snds==='snd_ring'?SND_RING:SND_MSG; const x=L.find(z=>z.id===ss.dataset.v); setPref(ss.dataset.snds,ss.dataset.v); if(x) playSeq(x.s); return renderPage(); }
   const sg=e.target.closest('[data-seg]'); if(sg){ setPref(sg.dataset.seg,sg.dataset.v); applyPrefs(); return renderPage(); }
   const bt=e.target.closest('[data-bat]'); if(bt){ if(bt.dataset.bat==='hide'){ setPref('bathint','1'); return renderPage(); } try{ window.KotakNative.openAppSettings(); }catch(_){ toast('Открой Настройки → Приложения → KotakApp'); } return; }
   const wu=e.target.closest('[data-wpup]'); if(wu) return pickWallpaper();

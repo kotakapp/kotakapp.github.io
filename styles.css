@@ -946,11 +946,10 @@ button.irow{width:100%;text-align:left;display:block;transition:background .15s}
 .bat b{display:block;font-size:14px;font-weight:600}.bat p{margin:4px 0 0;font-size:13px;line-height:1.5;color:var(--mu)}
 .bat-b{display:flex;gap:8px;align-items:center}.bat-go{flex:1;padding:11px 0;border-radius:12px;background:var(--pr);color:#fff;font-size:13px;font-weight:600}.bat-x{padding:11px 14px;border-radius:12px;color:var(--mu);font-size:13px}
 html.light .bat{background:var(--sf);box-shadow:none}
-/* v0.48.7: стеклянные панели чата — сообщения видны сквозь них, но размыты (на телефонах блюр был выключен глобально) */
-.rh-pill,.room-head .back,.room-head .rsearch,.composer textarea,.attach,.mic,.recbar,.reply-bar{backdrop-filter:blur(16px) saturate(1.3)!important;-webkit-backdrop-filter:blur(16px) saturate(1.3)!important}
-.rh-pill,.room-head .back,.room-head .rsearch{background:#0a0f1ca6}
-.composer textarea,.attach,.mic,.recbar,.reply-bar{background:#0a0f1c99}
-html.light .composer textarea,html.light .attach,html.light .mic,html.light .recbar,html.light .reply-bar{background:#ffffffb8}
+/* v0.48.9: прозрачные стеклянные панели — сообщения видны сквозь них (лёгкий блюр, без насыщения) */
+.rh-pill,.room-head .back,.room-head .rsearch,.composer textarea,.attach,.mic,.recbar,.reply-bar{backdrop-filter:blur(5px)!important;-webkit-backdrop-filter:blur(5px)!important;background:#0a0f1c52;box-shadow:inset 0 0 0 1px #ffffff29}
+html.light .rh-pill,html.light .room-head .back,html.light .room-head .rsearch,html.light .composer textarea,html.light .attach,html.light .mic,html.light .recbar,html.light .reply-bar{background:#ffffff59;box-shadow:inset 0 0 0 1px #ffffff80;color:var(--tx)}
+html.light .rh-pill .small{color:var(--mu)}
 /* v0.48.8: пользовательский цвет сообщений (только пузыри, тема не меняется) */
 html.mo-c .m.me{background:var(--mo);color:var(--mot);box-shadow:0 4px 22px #0003}
 html.mi-c .m:not(.me){background:var(--mi);color:var(--mit)}
@@ -960,3 +959,8 @@ html.mi-c .m:not(.me){background:var(--mi);color:var(--mit)}
 .bcw.on{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--pr)}
 .bcd{background:transparent}
 .bcp input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+/* v0.48.10: список сообщений на всю высоту, шапка и поле ввода — стекло поверх него (цвета панелей не менялись) */
+.room-head{margin-bottom:calc(-1*var(--hh,60px))}
+.msgs{margin-bottom:calc(-1*var(--ch,64px));padding-top:calc(var(--hh,60px) + 8px);padding-bottom:calc(var(--ch,64px) + 8px)}
+.reply-bar{position:relative;z-index:40}
+.pin-bar{position:absolute;top:var(--hh,60px);left:0;right:0;z-index:3}

@@ -1438,7 +1438,7 @@ async function togglePush(){
     toast('Уведомления включены'); updatePushBtn();
   }catch(e){ toast('Уведомления: '+(e.message||e)); }
 }
-const APP_VERSION='0.48.8';
+const APP_VERSION='0.48.10';
 async function runDiag(){
   const out=[]; const t=async(name,fn)=>{ try{ const r=await fn(); out.push((r&&r.error?'[FAIL] ':'[OK] ')+name+(r&&r.error?': '+r.error.message:'')); }catch(e){ out.push('[FAIL] '+name+': '+(e.message||e)); } };
   await t('messages.reply_to_id',()=>client.from('messages').select('id,reply_to_id').limit(1));
@@ -1599,6 +1599,10 @@ function openSettings(id){
 let isAdm=false, admUsers=[], adminLog=[], tickets=[], admCh=null, admSeen=false;
 function renderSettingsMain(){ $('settings-main').innerHTML='<div class="card2">'+SETTINGS.filter(s=>!s.hidden&&(!s.admin||isAdm)).map(s=>`<button type="button" class="srow" data-open="${s.id}"><span class="ic">${ico(s.i)}</span><span class="tx">${s.t}</span>${s.id==='lang'?`<span class="val">${LANGS[LANG]}</span>`:''}${CHEV}</button>`).join('')+'</div>'; }
 renderSettingsMain();
+/* v0.48.10: сообщения идут под панелями чата — меряем высоту шапки и поля ввода */
+(function(){ const r=$('room'),h=$('room-head'),c=$('composer'),rb=$('reply-bar'); if(!r||!h||!c||!rb||!window.ResizeObserver) return;
+  const upd=()=>{ r.style.setProperty('--hh',h.offsetHeight+'px'); r.style.setProperty('--ch',(c.offsetHeight+(rb.hidden?0:rb.offsetHeight))+'px'); };
+  const ro=new ResizeObserver(upd); [h,c,rb].forEach(x=>ro.observe(x)); new MutationObserver(upd).observe(rb,{attributes:true,attributeFilter:['hidden']}); upd(); })();
 $('settings-main').onclick=e=>{ const b=e.target.closest('[data-open]'); if(b) openSettings(b.dataset.open); };
 $('sp-body').addEventListener('input',e=>{ const i=e.target.closest?.('[data-bcin]'); if(i){ setPref(i.dataset.bcin,i.value); applyBubbleColors(); } });
 $('sp-body').addEventListener('change',e=>{ if(e.target.closest?.('[data-bcin]')) renderPage(); });

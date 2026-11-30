@@ -552,7 +552,7 @@ async function startRecording(kind='voice',pre){
       pv=$('vn-v'); pv.srcObject=new MediaStream(stream.getVideoTracks()); pv.classList.add('mir'); await pv.play().catch(()=>{});
       cv=document.createElement('canvas'); cv.width=cv.height=VN_N; const cx=cv.getContext('2d');
       const ring=$('vn-p'); ring.style.strokeDashoffset='304.5';
-      const draw=()=>{ if(rec!==r&&!r.drawStop) return; const w=pv.videoWidth,h=pv.videoHeight; if(w&&h){ const s=Math.min(w,h); cx.drawImage(pv,(w-s)/2,(h-s)/2,s,s,0,0,VN_N,VN_N); }
+      const draw=()=>{ if(rec!==r&&!r.drawStop) return; const w=pv.videoWidth,h=pv.videoHeight; if(w&&h){ const s=Math.min(w,h); cx.save(); if(r.front){ cx.translate(VN_N,0); cx.scale(-1,1); } cx.drawImage(pv,(w-s)/2,(h-s)/2,s,s,0,0,VN_N,VN_N); cx.restore(); }
         ring.style.strokeDashoffset=String(304.5*(1-Math.min(1,(Date.now()-r.start)/VN_MAX))); $('vn-ov').classList.toggle('warn',Date.now()-r.start>50000); if(!r.drawStop) r.raf=requestAnimationFrame(draw); };
       r.draw=draw;
       rs=new MediaStream([...cv.captureStream(30).getVideoTracks(),...stream.getAudioTracks()]); r.extra=rs.getTracks();
@@ -1560,7 +1560,7 @@ async function togglePush(){
     toast('Уведомления включены'); updatePushBtn();
   }catch(e){ toast('Уведомления: '+(e.message||e)); }
 }
-const APP_VERSION='0.48.14';
+const APP_VERSION='0.48.15';
 async function runDiag(){
   const out=[]; const t=async(name,fn)=>{ try{ const r=await fn(); out.push((r&&r.error?'[FAIL] ':'[OK] ')+name+(r&&r.error?': '+r.error.message:'')); }catch(e){ out.push('[FAIL] '+name+': '+(e.message||e)); } };
   await t('messages.reply_to_id',()=>client.from('messages').select('id,reply_to_id').limit(1));

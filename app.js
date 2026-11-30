@@ -1438,7 +1438,7 @@ async function togglePush(){
     toast('Уведомления включены'); updatePushBtn();
   }catch(e){ toast('Уведомления: '+(e.message||e)); }
 }
-const APP_VERSION='0.48.6';
+const APP_VERSION='0.48.8';
 async function runDiag(){
   const out=[]; const t=async(name,fn)=>{ try{ const r=await fn(); out.push((r&&r.error?'[FAIL] ':'[OK] ')+name+(r&&r.error?': '+r.error.message:'')); }catch(e){ out.push('[FAIL] '+name+': '+(e.message||e)); } };
   await t('messages.reply_to_id',()=>client.from('messages').select('id,reply_to_id').limit(1));
@@ -1452,7 +1452,18 @@ async function runDiag(){
 let pageDepth=0, pushOn=false, pushAvail=true, curPage=null, edUserOk=true, edTimer=null;
 const pref=(k,d)=>{ try{ const v=localStorage.getItem('kotak_'+k); return v===null?d:v; }catch(e){ return d; } };
 const setPref=(k,v)=>{ try{ localStorage.setItem('kotak_'+k,v); }catch(e){} };
+const BC_OUT=['#1170ea','#7c5cff','#16a34a','#e11d74','#f59e0b','#0ea5a4','#475569'], BC_IN=['#111b30','#1f2937','#2d2147','#1d3b2f','#3d2c1b','#ffffff','#e5e7eb'];
+function bcText(h){ const n=parseInt(h.slice(1),16); return (0.299*(n>>16)+0.587*(n>>8&255)+0.114*(n&255))>150?'#111':'#fff'; }
+function applyBubbleColors(){ const de=document.documentElement; for(const [k,c] of [['o','mc_out'],['i','mc_in']]){ const v=pref(c,''), ok=/^#[0-9a-f]{6}$/i.test(v); de.classList.toggle('m'+k+'-c',ok); if(ok){ de.style.setProperty('--m'+k,v); de.style.setProperty('--m'+k+'t',bcText(v)); } } }
+function bcPage(){
+  const sec=(title,key,list)=>{ const cur=pref(key,'').toLowerCase(), own=cur&&!list.includes(cur);
+    return `<p class="tiny muted" style="padding:0 6px">${title}</p><div class="card2 bc"><div class="bcs"><button type="button" class="bcw bcd ${cur?'':'on'}" data-bc="${key}" data-v="" title="По умолчанию">⟲</button>${list.map(c=>`<button type="button" class="bcw ${cur===c?'on':''}" data-bc="${key}" data-v="${c}" style="background:${c}"></button>`).join('')}<label class="bcw bcp ${own?'on':''}" style="background:${own?cur:'conic-gradient(red,yellow,lime,aqua,blue,magenta,red)'}"><input type="color" data-bcin="${key}" value="${cur||list[0]}"></label></div></div>`; };
+  return '<div class="bcpv"><div class="m" style="align-self:flex-start">Входящее сообщение</div><div class="m me" style="align-self:flex-end">Исходящее сообщение</div></div>'
+    +sec('Исходящие сообщения','mc_out',BC_OUT)+sec('Входящие сообщения','mc_in',BC_IN)
+    +'<p class="tiny muted" style="padding:0 6px">Меняется только цвет пузырей сообщений. Тема и остальной интерфейс не затрагиваются. ⟲ — вернуть стандартный цвет, радужный круг — любой свой цвет.</p>';
+}
 function applyPrefs(){
+  applyBubbleColors();
   document.documentElement.style.setProperty('--msg-fs',({s:'14px',m:'16px',l:'18px'})[pref('fs','m')]||'16px');
   document.body.classList.toggle('hide-time',pref('time','1')==='0');
   const th=pref('theme','dark'), lt=th==='light', am=th==='amoled', de=document.documentElement;
@@ -1522,7 +1533,7 @@ const SETTINGS=[
   {id:'account',t:'Аккаунт',i:'user',rows:[{t:'Управление профилем',i:'user',go:'edit'},{t:'Выйти из аккаунта',i:'out',act:'logout',danger:1}]},
   {id:'privacy',t:'Конфиденциальность',i:'lock',rows:[{t:'Видимость статуса',vf:()=>PVL.privacy_status[me?.privacy_status||'all']||'Все',go:'pv-status'},{t:'Кто может писать',vf:()=>PVL.privacy_write[me?.privacy_write||'all']||'Все',go:'pv-write'},{t:'Видимость профиля',v:'Все',soon:1},{t:'Чёрный список',go:'blocklist'},{t:'Блокировка пользователей',go:'blockuser'}]},
   {id:'notif',t:'Уведомления',i:'bell',extra:()=>batTip(),rows:[{t:'Получать уведомления',sw:1,act:'push'},{t:'Звук сообщений',sw:1,act:'snd'},{t:'Предпросмотр текста',sw:1,act:'prev'},{t:'Вибрация',sw:1,act:'vib'},{t:'Уведомления отдельных чатов',go:'mute'}]},
-  {id:'chats',t:'Настройки чатов',i:'chat',rows:[{t:'Размер текста',seg:'fs'},{t:'Обои',go:'wp'},{t:'Тема',seg:'theme'},{t:'Автовоспроизведение видео',sw:1,act:'autoplay'},{t:'Автозагрузка медиа',sw:1,act:'autoload'},{t:'Отображение времени сообщений',sw:1,act:'time'}]},
+  {id:'chats',t:'Настройки чатов',i:'chat',rows:[{t:'Размер текста',seg:'fs'},{t:'Обои',go:'wp'},{t:'Цвет сообщений',go:'bubbles'},{t:'Тема',seg:'theme'},{t:'Автовоспроизведение видео',sw:1,act:'autoplay'},{t:'Автозагрузка медиа',sw:1,act:'autoload'},{t:'Отображение времени сообщений',sw:1,act:'time'}]},
   {id:'data',t:'Данные и память',i:'db',rows:[{t:'Мои файлы в чатах',go:'files'}]},
   {id:'lang',t:'Язык',i:'globe',rows:[{t:'Русский',lg:'ru'},{t:'Қазақша',lg:'kk'},{t:'English',lg:'en'}]},
   {id:'about',t:'О приложении',i:'info',about:1,rows:[{t:'Telegram-канал KotakApp',i:'chat',url:'https://t.me/kotak_app'},{t:'Поддержка',go:'support'},{t:'Политика конфиденциальности',go:'policy'}]},
@@ -1538,6 +1549,7 @@ const FAQ=[['Как найти человека?','Вкладка «Контак
 const fbBox=k=>`<div class="card2" style="padding:14px"><label class="fld"><span>${k==='bug'?'Что пошло не так?':'Что улучшить или добавить?'}</span><textarea id="fb-text" rows="6" maxlength="1500" placeholder="Опиши подробнее"></textarea></label></div><button type="button" class="primary" id="fb-send" data-kind="${k}">Отправить</button>`;
 SETTINGS.push(
  {id:'mute',t:'Уведомления чатов',parent:'notif',hidden:1,custom:()=>{ const m=mutedSet(); return '<p class="tiny muted" style="padding:0 6px">Без звука, вибрации и push-уведомлений для выбранных чатов.</p><div class="card2">'+(chats.map(c=>`<button type="button" class="srow" data-mute="${c.id}"><span class="tx">${esc(c.title)}</span><span class="sw ${m.has(c.id)?'':'on'}"></span></button>`).join('')||'<p class="muted" style="padding:18px">Чатов пока нет.</p>')+'</div>'; }},
+ {id:'bubbles',t:'Цвет сообщений',parent:'chats',hidden:1,custom:bcPage},
  {id:'wp',t:'Обои',parent:'chats',hidden:1,custom:()=>{ const lt=pref('theme','dark')==='light', w=pref(lt?'wpl':'wp','none'), im=pref('wpimg',''), ph=lt?'#f2f2f7':'#0b1428';
     const up='<button type="button" class="wp wp-up" data-wpup="1"><b>＋</b><span>Своё фото</span></button>';
     const cu=im?`<button type="button" class="wp ${w==='custom'?'on':''}" data-wp="custom" style="background:url('${im}') center/cover no-repeat"><span>Моё фото</span></button>`:'';
@@ -1588,7 +1600,10 @@ let isAdm=false, admUsers=[], adminLog=[], tickets=[], admCh=null, admSeen=false
 function renderSettingsMain(){ $('settings-main').innerHTML='<div class="card2">'+SETTINGS.filter(s=>!s.hidden&&(!s.admin||isAdm)).map(s=>`<button type="button" class="srow" data-open="${s.id}"><span class="ic">${ico(s.i)}</span><span class="tx">${s.t}</span>${s.id==='lang'?`<span class="val">${LANGS[LANG]}</span>`:''}${CHEV}</button>`).join('')+'</div>'; }
 renderSettingsMain();
 $('settings-main').onclick=e=>{ const b=e.target.closest('[data-open]'); if(b) openSettings(b.dataset.open); };
+$('sp-body').addEventListener('input',e=>{ const i=e.target.closest?.('[data-bcin]'); if(i){ setPref(i.dataset.bcin,i.value); applyBubbleColors(); } });
+$('sp-body').addEventListener('change',e=>{ if(e.target.closest?.('[data-bcin]')) renderPage(); });
 $('sp-body').onclick=async e=>{
+  const bc=e.target.closest('[data-bc]'); if(bc){ setPref(bc.dataset.bc,bc.dataset.v); applyBubbleColors(); return renderPage(); }
   const sg=e.target.closest('[data-seg]'); if(sg){ setPref(sg.dataset.seg,sg.dataset.v); applyPrefs(); return renderPage(); }
   const bt=e.target.closest('[data-bat]'); if(bt){ if(bt.dataset.bat==='hide'){ setPref('bathint','1'); return renderPage(); } try{ window.KotakNative.openAppSettings(); }catch(_){ toast('Открой Настройки → Приложения → KotakApp'); } return; }
   const wu=e.target.closest('[data-wpup]'); if(wu) return pickWallpaper();

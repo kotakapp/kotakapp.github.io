@@ -979,8 +979,9 @@ async function loadMedia(box){
     }
     if(box.dataset.kind==='image'){
       box.innerHTML=`<img src="${esc(url)}" alt="Фото" decoding="async">`;
-      box.querySelector('img').addEventListener('load',()=>{ const ms=$('msgs'); if(box.closest('.m')===ms.lastElementChild) ms.scrollTop=1e9; });
+      box.querySelector('img').addEventListener('load',e=>{ const im=e.target; if(im.naturalWidth&&im.naturalHeight) box.style.aspectRatio=Math.min(1.6,Math.max(.62,im.naturalWidth/im.naturalHeight)).toFixed(3); const ms=$('msgs'); if(box.closest('.m')===ms.lastElementChild) ms.scrollTop=1e9; });
     } else box.innerHTML=`<video src="${esc(url)}#t=0.1" controls playsinline preload="metadata" ${pref('autoplay','0')==='1'?'autoplay muted loop':''}></video>`;
+    if(box.dataset.kind!=='image'){ const vv=box.querySelector('video'); if(vv) vv.addEventListener('loadedmetadata',()=>{ if(vv.videoWidth&&vv.videoHeight) box.style.aspectRatio=Math.min(1.6,Math.max(.62,vv.videoWidth/vv.videoHeight)).toFixed(3); }); }
   }catch(e){ box.innerHTML='<span class="muted small">Не удалось загрузить</span>'; }
 }
 async function loadThumb(t){
@@ -1029,7 +1030,10 @@ function lbMeta(){
   $('lb-menu').querySelectorAll('[data-a]').forEach(b=>{ const a=b.dataset.a; b.hidden=(!real&&(a==='reply'||a==='chat'||a==='all'))||(sec&&(a==='save'||a==='share')); });
   const st=$('lb-strip'); st.innerHTML='';
   if(n>1) for(let i=Math.max(0,lbIdx-4);i<=Math.min(n-1,lbIdx+4);i++){ const b=document.createElement('button'); b.type='button'; b.className='lbt'+(i===lbIdx?' on':''); b.dataset.i=i; b.dataset.path=lbList[i].media_path; b.dataset.kind=lbList[i].message_type; b.setAttribute('aria-label',(i+1)+' из '+n); st.appendChild(b); loadThumb(b); }
+  lbPad(); requestAnimationFrame(lbPad); setTimeout(lbPad,250);
 }
+function lbPad(){ const L=$('lb'); if(L.hidden) return; L.style.setProperty('--lbt',$('lb').querySelector('.lb-top').offsetHeight+'px'); L.style.setProperty('--lbb',$('lb-bot').offsetHeight+'px'); }
+window.addEventListener('resize',lbPad);
 function lbGo(ni){ if(ni!==lbIdx){ lbIdx=ni; lbZ={s:1,x:0,y:0}; } lbShow(true); }
 function lbHide(){
   const L=$('lb'); lbSl.forEach(el=>el.querySelectorAll('video').forEach(v=>{ v.pause(); v.removeAttribute('src'); v.load(); }));
@@ -1556,7 +1560,7 @@ async function togglePush(){
     toast('Уведомления включены'); updatePushBtn();
   }catch(e){ toast('Уведомления: '+(e.message||e)); }
 }
-const APP_VERSION='0.48.12';
+const APP_VERSION='0.48.14';
 async function runDiag(){
   const out=[]; const t=async(name,fn)=>{ try{ const r=await fn(); out.push((r&&r.error?'[FAIL] ':'[OK] ')+name+(r&&r.error?': '+r.error.message:'')); }catch(e){ out.push('[FAIL] '+name+': '+(e.message||e)); } };
   await t('messages.reply_to_id',()=>client.from('messages').select('id,reply_to_id').limit(1));

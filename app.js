@@ -124,6 +124,7 @@ async function loadSession() {
     if(result.error) throw result.error;
     profile=result.data;
   }
+  if(profile.banned){ await client.auth.signOut(); alert('Аккаунт заблокирован администратором'); return location.reload(); }
   me={...profile,id:user.id}; nativeSess(); flushOutbox();
   if(LANGS[profile.lang]&&profile.lang!==LANG){ setPref('lang',profile.lang); return location.reload(); }
   if(!profile.lang&&LANG!=='ru') client.from('profiles').update({lang:LANG}).eq('id',user.id).then(()=>{},()=>{});
@@ -1168,24 +1169,36 @@ $('attach').onclick=()=>$('media-file').click();
 const STK_KEY='kotak_stk';
 const stkLoad=()=>{ try{ return JSON.parse(localStorage.getItem(STK_KEY)||'[]'); }catch(e){ return []; } };
 const stkSave=a=>{ try{ localStorage.setItem(STK_KEY,JSON.stringify(a.slice(0,60))); return true; }catch(e){ toast('Нет места для стикера'); return false; } };
+let stkShared=[];
+const stkUrl=p=>client.storage.from('stickers').getPublicUrl(p).data.publicUrl;
+const stkItems=()=>[...stkShared.map(s=>({k:'s'+s.id,u:stkUrl(s.path),s})),...stkLoad().map((u,i)=>({k:'l'+i,u}))];
+async function stkFetch(){ const {data,error}=await client.from('stickers').select('id,user_id,path').order('id',{ascending:false}).limit(200); if(!error) stkShared=data||[]; return !error; }
+async function stkPublish(cv){ try{ const blob=await new Promise(r=>cv.toBlob(r,'image/png')); const path=`${me.id}/${Date.now()}.png`; const up=await client.storage.from('stickers').upload(path,blob,{contentType:'image/png'}); if(up.error) throw up.error; const ins=await client.from('stickers').insert({path}).select().single(); if(ins.error){ client.storage.from('stickers').remove([path]).catch(()=>{}); throw ins.error; } stkShared.unshift(ins.data); return true; }catch(e){ console.warn('sticker publish',e); return false; } }
+async function stkDel(k){
+  if(k[0]==='l'){ const a=stkLoad(); a.splice(+k.slice(1),1); stkSave(a); return; }
+  const s=stkShared.find(x=>'s'+x.id===k); if(!s) return; if(s.user_id!==me.id&&!isAdm) return toast('Удалять можно только свои стикеры');
+  const {data,error}=await client.from('stickers').delete().eq('id',s.id).select(); if(error) return toast(sqlErr(error)); if(!data?.length) return toast('Нет прав удалить');
+  client.storage.from('stickers').remove([s.path]).catch(()=>{}); stkShared=stkShared.filter(x=>x!==s);
+}
 function stkRender(d,tab){
-  const list=stkLoad();
+  const list=stkItems();
   d.innerHTML=`<div class="stkp-b"><div class="stkp-t"><button type="button" data-t="s" class="${tab==='s'?'on':''}">Стикеры</button><button type="button" data-t="e" class="${tab==='e'?'on':''}">Смайлики</button><button type="button" data-t="x" class="stkp-x" aria-label="Закрыть">✕</button></div><div class="stkp-g">`+(tab==='s'
-    ?`<button type="button" class="stkp-add" data-a="new">＋<span>Нарисовать</span></button>`+list.map((x,i)=>`<button type="button" class="stkp-i" data-i="${i}"><img src="${x}" alt=""></button>`).join('')
-    :BIGEMO.map(x=>`<button type="button" class="stkp-e" data-em="${x}">${x}</button>`).join(''))+`</div>${tab==='s'&&list.length?'<p class="tiny muted" style="text-align:center;margin:6px 0 2px">Удержи стикер, чтобы удалить</p>':''}</div>`;
+    ?`<button type="button" class="stkp-add" data-a="new">＋<span>Нарисовать</span></button>`+list.map(x=>`<button type="button" class="stkp-i" data-k="${x.k}"><img src="${esc(x.u)}" alt="" loading="lazy"></button>`).join('')
+    :BIGEMO.map(x=>`<button type="button" class="stkp-e" data-em="${x}">${x}</button>`).join(''))+`</div>${tab==='s'&&list.length?'<p class="tiny muted" style="text-align:center;margin:6px 0 2px">Удержи свой стикер, чтобы удалить</p>':''}</div>`;
 }
 function openStickers(tab){
   document.getElementById('stkp')?.remove(); if(!current) return;
   const d=document.createElement('div'); d.id='stkp'; d.className='stkp'; let tm=null,held=false;
   stkRender(d,tab||'s'); document.body.appendChild(d);
+  stkFetch().then(ok=>{ if(ok&&d.isConnected&&d.querySelector('[data-t="s"].on')) stkRender(d,'s'); });
   const close=()=>d.remove();
-  d.onpointerdown=e=>{ const b=e.target.closest('.stkp-i'); if(!b) return; held=false; clearTimeout(tm); tm=setTimeout(()=>{ held=true; if(confirm('Удалить этот стикер?')){ const a=stkLoad(); a.splice(+b.dataset.i,1); stkSave(a); stkRender(d,'s'); } },650); };
+  d.onpointerdown=e=>{ const b=e.target.closest('.stkp-i'); if(!b) return; held=false; clearTimeout(tm); tm=setTimeout(()=>{ held=true; if(confirm('Удалить этот стикер?')){ stkDel(b.dataset.k).then(()=>stkRender(d,'s')); } },650); };
   d.onpointerup=d.onpointercancel=d.onpointermove=e=>{ if(e.type!=='pointermove'||Math.abs(e.movementX)+Math.abs(e.movementY)>4) clearTimeout(tm); };
   d.onclick=e=>{
     if(e.target===d){ close(); return; }
     const t=e.target.closest('[data-t]'); if(t){ if(t.dataset.t==='x') close(); else stkRender(d,t.dataset.t); return; }
     if(e.target.closest('[data-a="new"]')){ close(); stkEditor(); return; }
-    const i=e.target.closest('.stkp-i'); if(i){ if(held){ held=false; return; } const u=stkLoad()[+i.dataset.i]; close(); if(u) sendSticker(u); return; }
+    const i=e.target.closest('.stkp-i'); if(i){ if(held){ held=false; return; } const u=(stkItems().find(x=>x.k===i.dataset.k)||{}).u; close(); if(u) sendSticker(u); return; }
     const em=e.target.closest('[data-em]'); if(em){ const t2=$('text'); t2.value+=em.dataset.em; t2.dispatchEvent(new Event('input',{bubbles:true})); syncBtns(); }
   };
 }
@@ -1221,7 +1234,7 @@ function stkEditor(){
     if(x1<0) return toast('Нарисуй что-нибудь');
     const w=x1-x0+1,h=y1-y0+1,S=384,pad=14,k=Math.min((S-pad*2)/w,(S-pad*2)/h), o=document.createElement('canvas'); o.width=o.height=S; const oc=o.getContext('2d');
     oc.imageSmoothingQuality='high'; oc.drawImage(cv,x0,y0,w,h,(S-w*k)/2,(S-h*k)/2,w*k,h*k);
-    const a=stkLoad(); a.unshift(o.toDataURL('image/png')); if(!stkSave(a)) return; d.remove(); toast('Стикер сохранён'); openStickers('s');
+    stkPublish(o).then(ok=>{ if(!ok){ const a=stkLoad(); a.unshift(o.toDataURL('image/png')); if(!stkSave(a)) return; toast('Сохранён только у тебя: выполни SQL 0.50.2'); } else toast('Стикер доступен всем'); d.remove(); openStickers('s'); });
   };
   d.onclick=e=>{
     const c=e.target.closest('[data-c]'); if(c){ col=c.dataset.c; er=false; d.querySelectorAll('[data-c]').forEach(b=>b.classList.toggle('on',b===c)); d.querySelector('[data-a="pen"]').classList.add('on'); d.querySelector('[data-a="er"]').classList.remove('on'); return; }
@@ -1645,7 +1658,7 @@ async function togglePush(){
     toast('Уведомления включены'); updatePushBtn();
   }catch(e){ toast('Уведомления: '+(e.message||e)); }
 }
-const APP_VERSION='0.50.1';
+const APP_VERSION='0.50.2';
 async function runDiag(){
   const out=[]; const t=async(name,fn)=>{ try{ const r=await fn(); out.push((r&&r.error?'[FAIL] ':'[OK] ')+name+(r&&r.error?': '+r.error.message:'')); }catch(e){ out.push('[FAIL] '+name+': '+(e.message||e)); } };
   await t('messages.reply_to_id',()=>client.from('messages').select('id,reply_to_id').limit(1));
@@ -1865,6 +1878,7 @@ $('sp-body').onclick=async e=>{
   const ub=e.target.closest('[data-unblock]'); if(ub) return unblock(ub.dataset.unblock);
   const bk=e.target.closest('[data-block]'); if(bk) return blockUser(bk.dataset.block,bk);
   const tk=e.target.closest('[data-tk]'); if(tk) return ticketAct(tk.dataset.tk,tk.dataset.id,tk.dataset.name);
+  const am=e.target.closest('[data-adm]'); if(am){ e.stopPropagation(); return admAct(am.dataset.adm,am.dataset.id,am.dataset.name,am.dataset.path); }
   const rpb=e.target.closest('[data-rp]'); if(rpb) return reportAct(rpb.dataset.rp,rpb.dataset.id,rpb.dataset.name);
   const b=e.target.closest('.srow'); if(!b) return;
   if(b.dataset.soon) return toast('Эта функция скоро появится');
@@ -1917,20 +1931,33 @@ SETTINGS.push(
  {id:'blockuser',t:'Блокировка пользователей',parent:'privacy',hidden:1,custom:()=>'<p class="tiny muted" style="padding:0 6px">Заблокированный не сможет писать тебе в личку, а ты ему, пока не разблокируешь. В группах блок не действует.</p><label class="fld"><span>Username</span><input id="bl-q" placeholder="@username" autocomplete="off" autocapitalize="off" spellcheck="false"></label><div class="card2" id="bl-res">'+msg0('Введи минимум 2 символа.')+'</div>'},
  {id:'policy',t:'Политика конфиденциальности',parent:'about',hidden:1,custom:()=>'<p class="tiny muted" style="padding:0 6px">Обновлено: 28 ноября 2026</p><div class="card2 pol">'+POLICY.map(([h,t])=>`<h4>${h}</h4><p>${t}</p>`).join('')+'</div>'},
  {id:'support',t:'Поддержка',parent:'about',hidden:1,rows:[{t:'Написать владельцу в KotakApp',i:'chat',act:'owner-chat'},{t:'Telegram-канал KotakApp',i:'help',url:'https://t.me/kotak_app'},{t:'Telegram @parabellumkz',i:'help',url:'https://t.me/parabellumkz'},{t:'Сообщить об ошибке',i:'info',go:'fb-bug'},{t:'Предложить улучшение',i:'info',go:'fb-idea'}]},
- {id:'admin',t:'Админ-панель',i:'shield',admin:1,rows:[{t:'Пользователи',i:'user',go:'adm-users'},{t:'Онлайн и лог',i:'info',go:'adm-live'},{t:'Жалобы',i:'shield',go:'adm-reports',vf:()=>{ const n=reportsList.filter(t=>t.status!=='done').length; return n?'Новых: '+n:''; }},{t:'Обращения в поддержку',i:'help',go:'adm-tickets',vf:()=>{ const n=tickets.filter(t=>t.status!=='done').length; return n?'Новых: '+n:''; }},{t:'SQL Editor (Supabase)',i:'db',url:sbUrl('/sql/new')},{t:'Table Editor',i:'db',url:sbUrl('/editor')},{t:'Auth → Users',i:'db',url:sbUrl('/auth/users')},{t:'Проект Supabase',i:'db',url:sbUrl('')}]},
+ {id:'admin',t:'Админ-панель',i:'shield',admin:1,rows:[{t:'Пользователи',i:'user',go:'adm-users'},{t:'Онлайн и лог',i:'info',go:'adm-live'},{t:'Жалобы',i:'shield',go:'adm-reports',vf:()=>{ const n=reportsList.filter(t=>t.status!=='done').length; return n?'Новых: '+n:''; }},{t:'Обращения в поддержку',i:'help',go:'adm-tickets',vf:()=>{ const n=tickets.filter(t=>t.status!=='done').length; return n?'Новых: '+n:''; }},{t:'Стикеры (модерация)',i:'shield',go:'adm-stk'},{t:'SQL Editor (Supabase)',i:'db',url:sbUrl('/sql/new')},{t:'Table Editor',i:'db',url:sbUrl('/editor')},{t:'Auth → Users',i:'db',url:sbUrl('/auth/users')},{t:'Проект Supabase',i:'db',url:sbUrl('')}]},
  {id:'adm-users',t:'Пользователи',parent:'admin',hidden:1,custom:()=>'<p class="tiny muted" style="padding:0 6px">Пароли в Supabase хранятся только в виде необратимого хеша: посмотреть их нельзя, приложение их не получает. Сбросить пароль можно в Supabase → Authentication → Users.</p><div class="card2" id="adm-box">'+msg0('Загружаю…')+'</div>',after:async()=>{
    let err=''; try{ await loadAdmUsers(); }catch(e){ err=e.message||String(e); } const b=$('adm-box'); if(!b||curPage!=='adm-users') return;
-   b.innerHTML=err?msg0('Ошибка: '+esc(err)+'. Выполнены ли SQL и добавлен ли owner в app_admins?'):`<div class="srow"><span class="tx">Всего аккаунтов</span><span class="val">${admUsers.length}</span></div>`+admUsers.map(u=>`<div class="srow"><span class="tx">${esc(u.display_name||u.username)} ${online.has(u.id)?'<i class="ond"></i>':''}<small class="muted">@${esc(u.username)} · рег. ${dt(u.created_at)} · вход ${dt(u.last_sign_in_at)}</small></span></div>`).join('');
+   b.innerHTML=err?msg0('Ошибка: '+esc(err)+'. Выполнены ли SQL и добавлен ли owner в app_admins?'):`<div class="srow"><span class="tx">Всего аккаунтов</span><span class="val">${admUsers.length}</span></div>`+admUsers.map(u=>`<div class="srow"><span class="tx">${esc(u.display_name||u.username)} ${online.has(u.id)?'<i class="ond"></i>':''}<small class="muted">@${esc(u.username)}${u.banned?' · ЗАБЛОКИРОВАН':''} · рег. ${dt(u.created_at)} · вход ${dt(u.last_sign_in_at)}</small></span>${u.id===me.id?'':`<span class="tka"><button type="button" data-adm="chat" data-id="${u.id}" data-name="${esc(u.display_name||u.username)}">Написать</button><button type="button" data-adm="ban" data-id="${u.id}">${u.banned?'Разбан':'Бан'}</button></span>`}</div>`).join('');
  }},
  {id:'adm-live',t:'Онлайн и лог',parent:'admin',hidden:1,custom:()=>`<div class="card2"><div class="srow"><span class="tx">Сейчас онлайн</span><span class="val">${online.size}</span></div>`+[...online].map(id=>`<div class="srow"><span class="tx">${esc(nameById(id))}</span><i class="ond"></i></div>`).join('')+'</div><p class="tiny muted" style="padding:0 6px">Лог за текущий сеанс: входы и выходы, регистрации, обращения. Текст переписок не показывается.</p><div class="card2">'+(adminLog.map(l=>`<div class="srow"><span class="tx">${esc(l.text)}<small class="muted">${new Date(l.t).toLocaleTimeString(LC)}</small></span></div>`).join('')||msg0('Пока пусто.'))+'</div>'},
  {id:'adm-reports',t:'Жалобы',parent:'admin',hidden:1,custom:()=>'<div id="rp-box">'+reportsHtml()+'</div>',after:async()=>{ try{ await loadReports(); }catch(e){ const b=$('rp-box'); if(b) b.innerHTML='<div class="card2">'+msg0('Ошибка: '+esc(sqlErr(e)))+'</div>'; return; } const b=$('rp-box'); if(b&&curPage==='adm-reports') b.innerHTML=reportsHtml(); }},
- {id:'adm-tickets',t:'Обращения',parent:'admin',hidden:1,custom:()=>'<div id="tk-box">'+ticketsHtml()+'</div>',after:async()=>{ try{ await loadTickets(); }catch(e){ const b=$('tk-box'); if(b) b.innerHTML='<div class="card2">'+msg0('Ошибка: '+esc(e.message||e))+'</div>'; return; } const b=$('tk-box'); if(b&&curPage==='adm-tickets') b.innerHTML=ticketsHtml(); }}
+ {id:'adm-tickets',t:'Обращения',parent:'admin',hidden:1,custom:()=>'<div id="tk-box">'+ticketsHtml()+'</div>',after:async()=>{ try{ await loadTickets(); }catch(e){ const b=$('tk-box'); if(b) b.innerHTML='<div class="card2">'+msg0('Ошибка: '+esc(e.message||e))+'</div>'; return; } const b=$('tk-box'); if(b&&curPage==='adm-tickets') b.innerHTML=ticketsHtml(); }},
+ {id:'adm-stk',t:'Стикеры (модерация)',parent:'admin',hidden:1,custom:()=>'<div id="as-box">'+msg0('Загружаю…')+'</div>',after:async()=>{
+   const b=()=>$('as-box'); let rows;
+   try{ const {data,error}=await client.from('stickers').select('id,user_id,path').order('id',{ascending:false}).limit(200); if(error) throw error; rows=data||[]; }catch(e){ if(b()) b().innerHTML=msg0('Ошибка: '+esc(sqlErr(e))); return; }
+   if(!b()||curPage!=='adm-stk') return;
+   b().innerHTML=rows.length?'<p class="tiny muted" style="padding:0 6px">Нажми на стикер, чтобы удалить его у всех.</p><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:8px">'+rows.map(s=>`<button type="button" data-adm="stk-del" data-id="${s.id}" data-path="${esc(s.path)}" style="background:none;border:0;padding:0;text-align:center"><img src="${esc(stkUrl(s.path))}" alt="" loading="lazy" style="width:100%;border-radius:10px"><small class="muted">${esc(nameById(s.user_id))}</small></button>`).join('')+'</div>':msg0('Стикеров пока нет.');
+ }}
 );
 function ticketsHtml(){
   if(!tickets.length) return '<div class="card2">'+msg0('Обращений пока нет.')+'</div>';
   return tickets.map(t=>{ const n=t.u?(t.u.display_name||t.u.username):'аноним'; return `<div class="card2 tk ${t.status==='done'?'done':''}"><div class="tkh"><span class="pill">${t.kind==='bug'?'Ошибка':'Идея'}</span><b>${esc(n)}${t.u?' @'+esc(t.u.username):''}</b><span class="muted small">${dt(t.created_at)}</span></div><p>${esc(t.text)}</p><div class="tka"><button type="button" data-tk="chat" data-id="${t.user_id}" data-name="${esc(n)}">Написать</button><button type="button" data-tk="done" data-id="${t.id}">${t.status==='done'?'Вернуть':'Готово'}</button><button type="button" data-tk="del" data-id="${t.id}">Удалить</button></div></div>`; }).join('');
 }
-async function loadAdmUsers(){ const {data,error}=await client.rpc('admin_users'); if(error) throw error; admUsers=data||[]; return admUsers; }
+async function loadAdmUsers(){ const {data,error}=await client.rpc('admin_users'); if(error) throw error; const {data:bp}=await client.from('profiles').select('id').eq('banned',true); const bs=new Set((bp||[]).map(x=>x.id)); admUsers=(data||[]).map(u=>({...u,banned:bs.has(u.id)})); return admUsers; }
+async function admAct(k,id,name,path){
+  try{
+    if(k==='chat') return ticketAct('chat',id,name);
+    if(k==='ban'){ const u=admUsers.find(x=>x.id===id); const v=!u?.banned; if(!confirm((v?'Заблокировать ':'Разблокировать ')+'@'+(u?.username||'')+'?')) return; const {error}=await client.rpc('admin_set_ban',{uid:id,val:v}); if(error) throw error; logA((v?'Бан: @':'Разбан: @')+(u?.username||id)); await loadAdmUsers(); return renderPage(); }
+    if(k==='stk-del'){ if(!confirm('Удалить стикер у всех?')) return; const {error}=await client.from('stickers').delete().eq('id',id); if(error) throw error; client.storage.from('stickers').remove([path]).catch(()=>{}); stkShared=stkShared.filter(x=>String(x.id)!==String(id)); return renderPage(); }
+  }catch(e){ toast(sqlErr(e)); }
+}
 async function loadTickets(){
   const {data,error}=await client.from('feedback').select('*').order('created_at',{ascending:false}).limit(100); if(error) throw error;
   const ids=[...new Set((data||[]).map(x=>x.user_id))], names={};

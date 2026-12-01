@@ -1022,3 +1022,17 @@ html.mi-c .m:not(.me){background:var(--mi);color:var(--mit)}
 .stke-cols{display:flex;gap:8px;justify-content:center;padding:12px 0;flex-wrap:wrap}.stke-cols button{width:32px;height:32px;padding:0;border-radius:50%;border:2px solid #ffffff44;box-shadow:none}.stke-cols button.on{border-color:#fff;transform:scale(1.18)}
 .stke-row{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}.stke-row button{width:auto;padding:8px 14px;border-radius:14px;background:#ffffff14;color:#fff;box-shadow:none}.stke-row button.on{background:#168bff}
 .stke input[type=range]{width:100%;margin-top:12px}
+
+/* 0.51.0 аккаунты / переименование */
+#tabs button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.accm{position:fixed;inset:0;z-index:9000}
+.accm-bx{position:absolute;right:12px;bottom:calc(var(--tabs-h,84px) + 14px + env(safe-area-inset-bottom,0px));min-width:236px;background:var(--s2);border:1px solid var(--line2);border-radius:20px;overflow:hidden;box-shadow:0 14px 40px #0009;animation:accIn .16s ease}
+@keyframes accIn{from{opacity:0;transform:translateY(8px) scale(.97)}}
+.accm button,.acc-i{display:flex;align-items:center;gap:12px;width:100%;padding:12px 16px;background:none;border:0;border-radius:0;box-shadow:none;color:var(--tx);font:inherit;font-size:16px;text-align:left}
+.accm .avatar,.acc-i .avatar{width:38px;height:38px;flex:none;font-size:16px}
+.accm-i.on .avatar{box-shadow:0 0 0 2px var(--pr)}
+.accm-add i{font-style:normal;font-size:24px;width:38px;text-align:center;line-height:1}
+.accm-sep{height:6px;background:var(--s3)}
+.acc-auth{margin:18px auto 0;max-width:420px;padding:0 16px}.acc-auth p{text-align:center;margin:0 0 6px}
+.acc-i{border-radius:16px;background:var(--s2);margin-top:8px}.acc-i small{display:block;color:var(--mu);font-size:12px}
+.nick-btn{width:100%;text-align:left;background:none;border:0;color:inherit;font:inherit;cursor:pointer}.nick-btn small{color:var(--mu)}

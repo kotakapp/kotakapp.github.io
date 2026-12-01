@@ -113,7 +113,7 @@ async function authSubmit(event) {
 }
 async function loadSession() {
   const {data:{session}}=await client.auth.getSession();
-  if(!session) { me=null; $('app').hidden=true; $('auth-wrap').hidden=false; return; }
+  if(!session) { me=null; $('app').hidden=true; $('auth-wrap').hidden=false; accAuthRender(); return; }
   const {data:userData}=await client.auth.getUser();
   const user=userData.user;
   let {data:profile,error}=await client.from('profiles').select('*').eq('id',user.id).maybeSingle();
@@ -125,13 +125,15 @@ async function loadSession() {
     profile=result.data;
   }
   if(profile.banned){ await client.auth.signOut(); alert('Аккаунт заблокирован администратором'); return location.reload(); }
-  me={...profile,id:user.id}; nativeSess(); flushOutbox();
+  me={...profile,id:user.id}; nativeSess(); accRemember().catch(()=>{}); flushOutbox();
   if(LANGS[profile.lang]&&profile.lang!==LANG){ setPref('lang',profile.lang); return location.reload(); }
   if(!profile.lang&&LANG!=='ru') client.from('profiles').update({lang:LANG}).eq('id',user.id).then(()=>{},()=>{});
   $('auth-wrap').hidden=true; $('app').hidden=false;
   paintMe();
   await loadHidden();
+  await loadNicks().catch(()=>{});
   await loadChats();
+  ownerNotes().catch(()=>{});
   markDelivered();
   startRealtime();
   startPresence();
@@ -218,7 +220,7 @@ async function loadChats() {
   chats=(members||[]).filter(row=>row.conversations).map(row=>{
     const c=row.conversations; const participants=(allMembers||[]).filter(x=>x.conversation_id===c.id);
     const other=participants.find(x=>x.user_id!==me.id)?.profiles;
-    const title=c.type==='group'?(c.title||'Группа'):(other?.display_name||other?.username||'Новый чат');
+    const oid=participants.find(x=>x.user_id!==me.id)?.user_id; const title=c.type==='group'?(c.title||'Группа'):(nicks.get(oid)||other?.display_name||other?.username||'Новый чат');
     const clT=row.cleared_at?new Date(row.cleared_at).getTime():0;
     const sm=sumMap?sumMap.get(c.id):null; const cm=sumMap?(sm?[sm]:[]):(lastMessages||[]).filter(m=>m.conversation_id===c.id&&(!clT||new Date(m.created_at).getTime()>clT));
     const lastM=cm[0]||null, arT=row.archived_at?new Date(row.archived_at).getTime():0;
@@ -663,9 +665,69 @@ function setTab(tab) { if(tab==='profile') setTimeout(()=>loadMyStories().catch(
   $('side').dataset.tab=tab;
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
 }
-async function logout() { isAdm=false; admUsers=[]; tickets=[]; adminLog=[]; if(admCh){ client.removeChannel(admCh); admCh=null; } renderSettingsMain(); if(call) endCall('remote',true); await stopCalls(); await stopRealtime(); await stopPresence(); await client.auth.signOut(); current=null; chats=[]; $('app').hidden=true; $('auth-wrap').hidden=false; setAuthMode('login'); }
+async function logout() { if(me) accSave(accList().filter(x=>x.id!==me.id)); isAdm=false; admUsers=[]; tickets=[]; adminLog=[]; if(admCh){ client.removeChannel(admCh); admCh=null; } renderSettingsMain(); if(call) endCall('remote',true); await stopCalls(); await stopRealtime(); await stopPresence(); await client.auth.signOut(); current=null; chats=[]; $('app').hidden=true; $('auth-wrap').hidden=false; setAuthMode('login'); }
 $('auth-form').addEventListener('submit',authSubmit);
 $('auth-switch').onclick=()=>setAuthMode(authMode==='login'?'register':'login');
+/* ---- 0.51.0: несколько аккаунтов, имя контакта только для себя ---- */
+const ACC_KEY='kotak_accs';
+const accList=()=>{ try{ return JSON.parse(localStorage.getItem(ACC_KEY)||'[]'); }catch(e){ return []; } };
+const accSave=a=>{ try{ localStorage.setItem(ACC_KEY,JSON.stringify(a.slice(0,5))); }catch(e){} };
+function accStore(ses){ try{ if(!me||!ses||ses.user?.id!==me.id) return; const a=accList(), i=a.findIndex(x=>x.id===me.id), r={id:me.id,u:me.username,n:me.display_name||me.username,av:me.avatar_url||'',at:ses.access_token,rt:ses.refresh_token}; if(i>=0) a[i]=r; else a.push(r); accSave(a); }catch(e){} }
+async function accRemember(){ const {data:{session}}=await client.auth.getSession(); accStore(session); }
+async function accSwitch(id){
+  const a=accList().find(x=>x.id===id); if(!a||id===me?.id) return; toast('Переключаю аккаунт…');
+  try{ await accRemember(); await client.auth.signOut({scope:'local'}); const {error}=await client.auth.setSession({access_token:a.at,refresh_token:a.rt}); if(error) throw error; location.reload(); }
+  catch(e){ accSave(accList().filter(x=>x.id!==id)); toast('Сессия аккаунта истекла — войди заново'); setTimeout(()=>location.reload(),1200); }
+}
+async function accAdd(){
+  if(accList().length>=5) return toast('Максимум 5 аккаунтов');
+  try{ await accRemember(); await client.auth.signOut({scope:'local'}); }catch(e){} location.reload();
+}
+async function accLogin(x){
+  const {error}=await client.auth.setSession({access_token:x.at,refresh_token:x.rt});
+  if(error){ accSave(accList().filter(y=>y.id!==x.id)); accAuthRender(); $('auth-error').textContent='Сессия истекла — войди паролем'; return; }
+  await loadSession();
+}
+function accAuthRender(){
+  let d=document.getElementById('acc-auth'); const a=accList(); if(!a.length){ d?.remove(); return; }
+  if(!d){ d=document.createElement('div'); d.id='acc-auth'; d.className='acc-auth'; ($('auth-submit').closest('form')||$('auth-wrap')).insertAdjacentElement('afterend',d); }
+  d.innerHTML='<p class="tiny muted">Сохранённые аккаунты</p>'+a.map(x=>`<button type="button" class="acc-i" data-id="${esc(x.id)}">${avatar(x.n,false,x.av)}<span>${esc(x.n)}<small>@${esc(x.u)}</small></span></button>`).join('');
+  d.onclick=e=>{ const b=e.target.closest('.acc-i'); const x=b&&a.find(y=>y.id===b.dataset.id); if(x) accLogin(x); };
+}
+function accMenu(){
+  document.getElementById('accm')?.remove(); const a=accList(), d=document.createElement('div'); d.id='accm'; d.className='accm';
+  d.innerHTML=`<div class="accm-bx"><button type="button" class="accm-add" data-a="add"><i>＋</i>Добавить аккаунт</button><div class="accm-sep"></div>`+a.map(x=>`<button type="button" class="accm-i${x.id===me?.id?' on':''}" data-id="${esc(x.id)}">${avatar(x.n,false,x.av)}<span>${esc(x.n)}</span></button>`).join('')+`</div>`;
+  document.body.appendChild(d);
+  d.onclick=e=>{ const t=e.target.closest('button'); d.remove(); if(!t) return; if(t.dataset.a==='add') accAdd(); else accSwitch(t.dataset.id); };
+}
+(function(){ const tb=$('tabs'); let tm=null,fired=false;
+  tb.addEventListener('pointerdown',e=>{ if(!e.target.closest('button[data-tab="profile"]')) return; fired=false; clearTimeout(tm); tm=setTimeout(()=>{ fired=true; navigator.vibrate?.(15); accMenu(); },450); });
+  ['pointerup','pointercancel','pointerleave'].forEach(t=>tb.addEventListener(t,()=>clearTimeout(tm)));
+  tb.addEventListener('pointermove',e=>{ if(Math.abs(e.movementX)+Math.abs(e.movementY)>6) clearTimeout(tm); });
+  tb.addEventListener('click',e=>{ if(fired&&e.target.closest('[data-tab="profile"]')){ e.stopImmediatePropagation(); e.preventDefault(); fired=false; } },true);
+  tb.addEventListener('contextmenu',e=>e.preventDefault());
+})();
+let nicks=new Map(), nnCh=null;
+async function loadNicks(){ const {data,error}=await client.from('contact_names').select('target_id,name'); nicks=new Map(error?[]:(data||[]).map(x=>[x.target_id,x.name])); }
+async function renameContact(){
+  const c=currentChat(); if(!c||c.type==='group'||!c.otherId) return;
+  const real=(c.participants||[]).find(x=>x.user_id===c.otherId)?.profiles, base=real?.display_name||real?.username||'';
+  const v=prompt('Имя контакта — видно только тебе.\nПусто — вернуть «'+base+'»',nicks.get(c.otherId)||c.title); if(v===null) return;
+  const name=v.trim().slice(0,40);
+  if(!name||name===base){ const {error}=await client.from('contact_names').delete().eq('target_id',c.otherId); if(error) return toast(sqlErr(error)+' (нужен SQL 0.51.0)'); nicks.delete(c.otherId); }
+  else{ const {error}=await client.from('contact_names').upsert({owner_id:me.id,target_id:c.otherId,name},{onConflict:'owner_id,target_id'}); if(error) return toast(sqlErr(error)+' (нужен SQL 0.51.0)'); nicks.set(c.otherId,name);
+    if(isOwner(c.otherUsername)) client.from('nick_notes').insert({target_id:c.otherId,name}).then(()=>{},()=>{}); }
+  await loadChats(); const n=currentChat(); if(n){ $('room-title').innerHTML=nameHtml(n.title,vipOf(n.otherUsername)); renderCard(); } toast('Готово');
+}
+document.addEventListener('click',e=>{ if(e.target.closest('#card-info [data-nick]')) renameContact(); });
+async function ownerNotes(){
+  if(!me||!isOwner(me.username)) return;
+  const show=r=>toast('@'+r.by_username+' переименовал(а) тебя у себя: «'+r.name+'»'), seen=ids=>client.from('nick_notes').update({seen:true}).in('id',ids).then(()=>{},()=>{});
+  const {data}=await client.from('nick_notes').select('id,by_username,name').eq('target_id',me.id).eq('seen',false).order('id');
+  (data||[]).forEach((r,i)=>setTimeout(()=>show(r),i*6500)); if(data?.length) seen(data.map(r=>r.id));
+  if(nnCh) client.removeChannel(nnCh);
+  nnCh=client.channel('nick-notes').on('postgres_changes',{event:'INSERT',schema:'public',table:'nick_notes',filter:'target_id=eq.'+me.id},p=>{ show(p.new); seen([p.new.id]); }).subscribe();
+}
 $('tabs').onclick=e=>{const b=e.target.closest('button[data-tab]');if(b)setTab(b.dataset.tab);};
 $('q').oninput=renderChats;
 $('user-search').oninput=()=>{clearTimeout(window.searchTimer);window.searchTimer=setTimeout(searchUsers,250);};
@@ -938,7 +1000,7 @@ function renderCard(){
   const people=(c.participants||[]).filter(x=>x.user_id!==me.id);
   $('card-info').innerHTML=g
     ? `<div class="irow"><small>Участники · ${(c.participants||[]).length}</small></div>`+(c.participants||[]).map(x=>{ const p=x.profiles||{}; const n=x.user_id===me.id?'Вы':(p.display_name||p.username||'Участник'); return `<div class="mrow">${avatar(n,false,p.avatar_url,vipOf(p.username))}<div><div>${nameHtml(n,p.username)}</div><small>@${esc(p.username||'')}</small></div></div>`; }).join('')
-    : (ow==='pink'?`<div class="irow own-row pink"><div>${VB_SVG.replace('<svg','<svg class="vbi"')} Настенька ${HEART_SVG}</div><small>Особый аккаунт · не обижать</small></div>`:ow?`<div class="irow own-row"><div>${VB_SVG.replace('<svg','<svg class="vbi"')} Создатель KotakApp</div><small>Официальный аккаунт владельца</small></div>`:'')+(people[0]?.profiles?.bio?`<div class="irow"><div class="bio">${esc(people[0].profiles.bio)}</div><small>О себе</small></div>`:'')+`<div class="irow"><div>@${esc(c.otherUsername||people[0]?.profiles?.username||'')}</div><small>Имя пользователя</small></div>`;
+    : (ow==='pink'?`<div class="irow own-row pink"><div>${VB_SVG.replace('<svg','<svg class="vbi"')} Настенька ${HEART_SVG}</div><small>Особый аккаунт · не обижать</small></div>`:ow?`<div class="irow own-row"><div>${VB_SVG.replace('<svg','<svg class="vbi"')} Создатель KotakApp</div><small>Официальный аккаунт владельца</small></div>`:'')+(people[0]?.profiles?.bio?`<div class="irow"><div class="bio">${esc(people[0].profiles.bio)}</div><small>О себе</small></div>`:'')+`<div class="irow"><div>@${esc(c.otherUsername||people[0]?.profiles?.username||'')}</div><small>Имя пользователя</small></div>`+`<button type="button" class="irow nick-btn" data-nick="1"><div>Переименовать</div><small>Имя увидишь только ты</small></button>`;
   cardFlags();
   document.querySelectorAll('#card-seg button').forEach(b=>b.classList.toggle('on',b.dataset.s===cardTab));
   renderCardBody();
@@ -1183,7 +1245,7 @@ async function stkDel(k){
 function stkRender(d,tab){
   const list=stkItems();
   d.innerHTML=`<div class="stkp-b"><div class="stkp-t"><button type="button" data-t="s" class="${tab==='s'?'on':''}">Стикеры</button><button type="button" data-t="e" class="${tab==='e'?'on':''}">Смайлики</button><button type="button" data-t="x" class="stkp-x" aria-label="Закрыть">✕</button></div><div class="stkp-g">`+(tab==='s'
-    ?`<button type="button" class="stkp-add" data-a="new">＋<span>Нарисовать</span></button>`+list.map(x=>`<button type="button" class="stkp-i" data-k="${x.k}"><img src="${esc(x.u)}" alt="" loading="lazy"></button>`).join('')
+    ?`<button type="button" class="stkp-add" data-a="new">＋<span>Нарисовать</span></button><button type="button" class="stkp-add" data-a="up">🖼<span>Загрузить</span></button>`+list.map(x=>`<button type="button" class="stkp-i" data-k="${x.k}"><img src="${esc(x.u)}" alt="" loading="lazy"></button>`).join('')
     :BIGEMO.map(x=>`<button type="button" class="stkp-e" data-em="${x}">${x}</button>`).join(''))+`</div>${tab==='s'&&list.length?'<p class="tiny muted" style="text-align:center;margin:6px 0 2px">Удержи свой стикер, чтобы удалить</p>':''}</div>`;
 }
 function openStickers(tab){
@@ -1198,6 +1260,7 @@ function openStickers(tab){
     if(e.target===d){ close(); return; }
     const t=e.target.closest('[data-t]'); if(t){ if(t.dataset.t==='x') close(); else stkRender(d,t.dataset.t); return; }
     if(e.target.closest('[data-a="new"]')){ close(); stkEditor(); return; }
+    if(e.target.closest('[data-a="up"]')){ close(); stkPick(); return; }
     const i=e.target.closest('.stkp-i'); if(i){ if(held){ held=false; return; } const u=(stkItems().find(x=>x.k===i.dataset.k)||{}).u; close(); if(u) sendSticker(u); return; }
     const em=e.target.closest('[data-em]'); if(em){ const t2=$('text'); t2.value+=em.dataset.em; t2.dispatchEvent(new Event('input',{bubbles:true})); syncBtns(); }
   };
@@ -1214,13 +1277,20 @@ async function sendSticker(url){
     replyTo=null; $('reply-bar').hidden=true; appendMessage(data); loadChats().catch(()=>{});
   }catch(e){ toast('Стикер не отправлен: '+(e.message||e)); }
 }
-function stkEditor(){
+function stkPick(){
+  const i=document.createElement('input'); i.type='file'; i.accept='image/png,image/webp,image/jpeg'; i.style.display='none'; document.body.appendChild(i);
+  i.onchange=()=>{ const f=i.files[0]; i.remove(); if(!f) return; const u=URL.createObjectURL(f), im=new Image();
+    im.onload=()=>{ stkEditor(im); URL.revokeObjectURL(u); }; im.onerror=()=>{ URL.revokeObjectURL(u); toast('Не удалось открыть картинку'); }; im.src=u; };
+  i.click();
+}
+function stkEditor(img){
   document.getElementById('stke')?.remove();
   const cols=['#ffffff','#111111','#ff3b30','#ff9500','#ffcc00','#34c759','#00c7be','#168bff','#af52de','#ff2d92','#8e5a3c'];
   const d=document.createElement('div'); d.id='stke'; d.className='stke';
-  d.innerHTML=`<div class="stke-top"><button type="button" data-a="x" aria-label="Закрыть">✕</button><b>Новый стикер</b><button type="button" data-a="ok" class="pri">Готово</button></div><div class="stke-cv"><canvas width="512" height="512"></canvas></div><div class="stke-tools"><div class="stke-cols">${cols.map((c,i)=>`<button type="button" data-c="${c}" style="background:${c}" class="${i===2?'on':''}" aria-label="Цвет"></button>`).join('')}</div><div class="stke-row"><button type="button" data-a="pen" class="on">Кисть</button><button type="button" data-a="er">Ластик</button><button type="button" data-a="undo">Отмена</button><button type="button" data-a="clr">Очистить</button></div><input type="range" min="3" max="48" value="12" aria-label="Толщина"></div>`;
+  d.innerHTML=`<div class="stke-top"><button type="button" data-a="x" aria-label="Закрыть">✕</button><b>${img?'Свой стикер':'Новый стикер'}</b><button type="button" data-a="ok" class="pri">Готово</button></div><div class="stke-cv"><canvas width="512" height="512"></canvas></div><div class="stke-tools"><div class="stke-cols">${cols.map((c,i)=>`<button type="button" data-c="${c}" style="background:${c}" class="${i===2?'on':''}" aria-label="Цвет"></button>`).join('')}</div><div class="stke-row"><button type="button" data-a="pen" class="on">Кисть</button><button type="button" data-a="er">Ластик</button><button type="button" data-a="undo">Отмена</button><button type="button" data-a="clr">Очистить</button></div><input type="range" min="3" max="48" value="12" aria-label="Толщина"></div>`;
   document.body.appendChild(d);
   const cv=d.querySelector('canvas'), ctx=cv.getContext('2d'); ctx.lineCap='round'; ctx.lineJoin='round';
+  if(img){ const k=Math.min(512/img.width,512/img.height),w=img.width*k,h=img.height*k; ctx.imageSmoothingQuality='high'; ctx.drawImage(img,(512-w)/2,(512-h)/2,w,h); }
   let col=cols[2], er=false, sz=12, dr=false, lx=0, ly=0; const hist=[];
   const pos=e=>{ const r=cv.getBoundingClientRect(); return [(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]; };
   const seg=(a,b,c,e2)=>{ ctx.globalCompositeOperation=er?'destination-out':'source-over'; ctx.strokeStyle=col; ctx.fillStyle=col; ctx.lineWidth=sz*1.5; ctx.beginPath(); ctx.moveTo(a,b); ctx.lineTo(c,e2); ctx.stroke(); if(a===c&&b===e2){ ctx.beginPath(); ctx.arc(a,b,sz*.75,0,6.3); ctx.fill(); } };
@@ -1658,7 +1728,7 @@ async function togglePush(){
     toast('Уведомления включены'); updatePushBtn();
   }catch(e){ toast('Уведомления: '+(e.message||e)); }
 }
-const APP_VERSION='0.50.2';
+const APP_VERSION='0.51.0';
 async function runDiag(){
   const out=[]; const t=async(name,fn)=>{ try{ const r=await fn(); out.push((r&&r.error?'[FAIL] ':'[OK] ')+name+(r&&r.error?': '+r.error.message:'')); }catch(e){ out.push('[FAIL] '+name+': '+(e.message||e)); } };
   await t('messages.reply_to_id',()=>client.from('messages').select('id,reply_to_id').limit(1));
@@ -2170,7 +2240,7 @@ document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&stView) closeStory
   try {
   if(!client) { $('auth-error').textContent='Supabase не загрузился. Проверь интернет-соединение.'; return; }
   try { await loadSession(); updatePushBtn().catch(()=>{}).then(()=>setTimeout(promoCheck,900)); handleNativeIntent(); } catch(error) { toast(error.message||'Ошибка загрузки аккаунта'); }
-  client.auth.onAuthStateChange((_event)=>{ if(_event!=='SIGNED_OUT') nativeSess(); if(_event==='SIGNED_OUT'){ $('app').hidden=true; $('auth-wrap').hidden=false; } else if(_event==='SIGNED_IN') setTimeout(promoCheck,2500); });
+  client.auth.onAuthStateChange((_event,_ses)=>{ if(_event!=='SIGNED_OUT') nativeSess(); if(_event==='TOKEN_REFRESHED') accStore(_ses); if(_event==='SIGNED_OUT'){ $('app').hidden=true; $('auth-wrap').hidden=false; accAuthRender(); } else if(_event==='SIGNED_IN') setTimeout(promoCheck,2500); });
   if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
   } finally { $('boot').hidden=true; try{ window.Capacitor?.Plugins?.SplashScreen?.hide(); }catch(e){} }
 })();

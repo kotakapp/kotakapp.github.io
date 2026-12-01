@@ -226,7 +226,7 @@ public class KotakMessagingService extends FirebaseMessagingService {
     int id = idOf(d.get("cid"));
     String name = d.get("name") != null ? d.get("name") : "KotakApp";
     String text = d.get("body") != null ? d.get("body") : ("video".equals(d.get("kind")) ? "Входящий видеозвонок" : "Входящий звонок");
-    Person caller = person(name, d.get("uid") != null ? d.get("uid") : name, avatar(d.get("avatar")));
+    Person caller = person(name, d.get("uid") != null ? d.get("uid") : (d.get("from") != null ? d.get("from") : name), avatar(d.get("avatar")));
     NotificationCompat.Builder b = new NotificationCompat.Builder(this, CH_CALLS)
         .setSmallIcon(R.drawable.ic_stat_kotak).setColor(COLOR)
         .setContentTitle(name).setContentText(text)
@@ -249,7 +249,7 @@ public class KotakMessagingService extends FirebaseMessagingService {
     String sender = d.get("sender") != null ? d.get("sender") : (d.get("title") != null ? d.get("title") : "KotakApp");
     String chat = d.get("chat"); String body = d.get("body") != null ? d.get("body") : "";
     Bitmap av = avatar(d.get("avatar"));
-    Person p = person(sender, d.get("from") != null ? d.get("from") : sender, av);
+    Person p = person(sender, d.get("uid") != null ? d.get("uid") : (d.get("from") != null ? d.get("from") : sender), av);
     NotificationCompat.MessagingStyle style = null;
     if (Build.VERSION.SDK_INT >= 23) {
       try {

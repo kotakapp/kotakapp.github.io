@@ -124,7 +124,7 @@ async function loadSession() {
     if(result.error) throw result.error;
     profile=result.data;
   }
-  me={...profile,id:user.id};
+  me={...profile,id:user.id}; nativeSess(); flushOutbox();
   if(LANGS[profile.lang]&&profile.lang!==LANG){ setPref('lang',profile.lang); return location.reload(); }
   if(!profile.lang&&LANG!=='ru') client.from('profiles').update({lang:LANG}).eq('id',user.id).then(()=>{},()=>{});
   $('auth-wrap').hidden=true; $('app').hidden=false;
@@ -250,6 +250,8 @@ async function markRead(id){
   if(!id||!me) return;
   try{
     const {error}=await client.rpc('mark_conversation_read',{conv:id}); if(error) throw error;
+    try{ window.KotakNative?.cancelConv?.(id); }catch(_){}
+    { const t=Date.now(); window._rdp=window._rdp||{}; if(!window._rdp[id]||t-window._rdp[id]>4000){ window._rdp[id]=t; pushCall('read',{conv:id}); } }
     const p=chats.find(c=>c.id===id)?.participants.find(x=>x.user_id===me.id);
     if(p){ p.last_read_at=new Date().toISOString(); p.last_delivered_at=p.last_read_at; renderChats(); }
   }catch(e){ console.warn('mark read',e); }
@@ -353,7 +355,7 @@ async function openChat(chat) {
   try{ const {data:pc}=await client.from('conversations').select('pinned_message_id').eq('id',chat.id).maybeSingle(); if(pc&&current?.id===chat.id){ pinnedId=pc.pinned_message_id||null; renderPinBar(); } }catch(e){}
 }
 const nameOf=uid=>{ if(uid===me.id) return 'Вы'; const p=(currentChat()?.participants||[]).find(x=>x.user_id===uid)?.profiles; return p?.display_name||p?.username||'Участник'; };
-const previewOf=m=>m?(m.deleted_at?'Сообщение удалено':callPrev(m)?callPrev(m):m.message_type==='voice'?'Голосовое':m.message_type==='image'?'Фото':m.message_type==='video'?'Видео':String(m.content||'Вложение').slice(0,90)):'Сообщение';
+const previewOf=m=>m?(m.deleted_at?'Сообщение удалено':callPrev(m)?callPrev(m):m.message_type==='voice'?'Голосовое':m.message_type==='image'?(m.content==='[[stk]]'?'Стикер':'Фото'):m.message_type==='video'?'Видео':String(m.content||'Вложение').slice(0,90)):'Сообщение';
 function quoteHtml(id){ const o=msgMap.get(id); return `<div class="q" data-goto="${esc(id)}"><b>${o?esc(nameOf(o.sender_id)):'Ответ'}</b> ${esc(previewOf(o))}</div>`; }
 async function fillQuote(div,id){
   if(msgMap.has(id)) return;
@@ -392,7 +394,7 @@ function fillMessage(div,m){
     :(m.message_type==='voice'&&m.media_path)
     ? `<div class="vm tg"><button type="button" class="vplay tg" data-mid="${esc(m.id)}" data-path="${esc(m.media_path)}" data-ms="${Number(m.media_duration_ms)||0}" aria-label="Воспроизвести">${PLAY_SVG}</button><div class="vw"><div class="wave">${wfHtml(wfOf(m))}</div><div class="vinfo"><span class="vdur">${fmtDur(m.media_duration_ms)}</span>${(mine||vpl().has(m.id))?'':'<i class="vun"></i>'}</div></div></div>`
     : (m.message_type==='image'||m.message_type==='video')
-      ? (m.media_deleted_at?`<div class="del">${icn('clock')}Файл удалён (срок хранения истёк)</div>`:`<div class="media${m.message_type==='video'&&Number(m.media_duration_ms)>0?' round':''}" data-ms="${Number(m.media_duration_ms)||0}" data-path="${esc(m.media_path)}" data-kind="${m.message_type}"></div>`)+(m.content?`<div class="cap">${esc(m.content)}</div>`:'')
+      ? (m.media_deleted_at?`<div class="del">${icn('clock')}Файл удалён (срок хранения истёк)</div>`:`<div class="media${m.message_type==='video'&&Number(m.media_duration_ms)>0?' round':''}${m.message_type==='image'&&m.content==='[[stk]]'?' stk':''}" data-ms="${Number(m.media_duration_ms)||0}" data-path="${esc(m.media_path)}" data-kind="${m.message_type}"></div>`)+(m.content&&m.content!=='[[stk]]'?`<div class="cap">${esc(m.content)}</div>`:'')
       : lnk(m.content||'');
   const who=(current?.type==='group'&&!mine)?`<div class="who">${esc(nameOf(m.sender_id))}</div>`:'';
   const quote=m.reply_to_id?quoteHtml(m.reply_to_id):'';
@@ -776,7 +778,10 @@ $('m-settings').onclick=()=>{ $('menu').hidden=true; setTab('settings'); };
   pc.addEventListener('scroll',()=>{ if(pc.scrollTop>70) openArchPull(false); },{passive:true}); }
 $('add-contact').onclick=()=>$('user-search').focus();
 $('fab').onclick=()=>{ setTab('contacts'); $('user-search').focus(); };
-$('react-row').innerHTML=EMOJI.map(x=>`<button data-e="${x}">${x}</button>`).join('');
+const BIGEMO='❤️ 😂 😍 😭 😘 🥰 😊 😁 😉 😎 🤩 🥳 😏 😒 😞 😔 😢 😡 🤬 😱 😨 😰 🤯 😳 🤔 🤗 🤭 🙄 😴 🤤 😷 🤒 🤡 💩 👻 💀 👽 🤖 🙈 🙉 🙊 💋 💌 💘 💝 💖 💗 💓 💞 💕 💔 🧡 💛 💚 💙 💜 🖤 🤍 🤎 💯 💥 💫 ✨ 🔥 ⚡ 🌈 ⭐ 🎉 🎊 🎁 🏆 👍 👎 👌 ✌️ 🤞 🤟 🤘 🤙 👈 👉 👆 👇 ☝️ ✋ 🖐️ 👋 🤝 🙏 👏 🙌 💪 🫶 🫡 🫠 🥹 🥲 😅 😆 🤣 🥺 😤 😈 👀 🧠 🍀 🌹 🍕 🍔 🍺 ☕ ⚽ 🎵 🚀'.split(' ');
+const qrxGet=()=>pref('qrx','❤️');
+function buildReactRow(big){ const r=$('react-row'); r.classList.toggle('big',!!big); r.innerHTML=big?BIGEMO.map(x=>`<button data-e="${x}">${x}</button>`).join(''):EMOJI.map(x=>`<button data-e="${x}">${x}</button>`).join('')+'<button data-more="1" aria-label="Ещё">＋</button>'; }
+buildReactRow(false);
 { const ms=$('msgs'); let sx=0,sy=0,el=null,dx=0,lock=0;
   ms.addEventListener('touchstart',e=>{ const t=e.touches[0]; el=e.target.closest('.m:not(.deleted)'); sx=t.clientX; sy=t.clientY; dx=0; lock=0; },{passive:true});
   ms.addEventListener('touchmove',e=>{ if(!el) return; const t=e.touches[0], x=t.clientX-sx, y=t.clientY-sy; if(!lock){ if(Math.abs(y)>10) { el=null; return; } if(Math.abs(x)>10) lock=1; else return; } dx=Math.max(-90,Math.min(0,x)); el.style.transition='none'; el.style.transform=`translateX(${dx}px)`; el.classList.toggle('swp',dx<-60); },{passive:true});
@@ -789,8 +794,14 @@ $('msgs').onclick=e=>{
   const chip=e.target.closest('.rxc'); if(chip){ toggleReaction(chip.dataset.mid,chip.dataset.e); return; }
   const q=e.target.closest('.q'); if(q){ const t=$('msgs').querySelector(`[data-id="${q.dataset.goto}"]`); if(t){ t.scrollIntoView({block:'center',behavior:'smooth'}); t.classList.add('flash'); setTimeout(()=>t.classList.remove('flash'),1200); } return; }
   if(e.target.closest('video')||e.target.closest('a')||e.target.closest('.media.round')) return;
-  const im=e.target.closest('.media img'); if(im){ openLightbox('image',im.closest('.media').dataset.path); return; }
+  const im=e.target.closest('.media img'); if(im&&!im.closest('.media.stk')){ openLightbox('image',im.closest('.media').dataset.path); return; }
   const m=e.target.closest('.m'); if(!m) return;
+  const nw=Date.now(); if(m._lt&&nw-m._lt<320){ clearTimeout(m._tt); m._lt=0; quickReact(m.dataset.id); return; }
+  m._lt=nw; m._tt=setTimeout(()=>{ m._lt=0; openMsgSheet(m); },300);
+};
+function quickReact(mid){ const msg=msgMap.get(mid); if(!msg||msg.deleted_at) return; try{ navigator.vibrate?.(25); }catch(_){} const m=$('msgs').querySelector(`[data-id="${mid}"]`); if(m){ m.classList.remove('dbl'); void m.offsetWidth; m.classList.add('dbl'); } toggleReaction(mid,qrxGet()); }
+function openMsgSheet(m){
+  buildReactRow(false);
   const msg=msgMap.get(m.dataset.id); target={id:m.dataset.id,msg};
   $('react-row').querySelectorAll('button').forEach(b=>b.classList.toggle('on',reactions.some(r=>r.message_id===target.id&&r.user_id===me.id&&r.emoji===b.dataset.e)));
   const mine=msg?.sender_id===me.id, del=!!msg?.deleted_at;
@@ -798,8 +809,8 @@ $('msgs').onclick=e=>{
   $('act-fwd').hidden=del||!!currentChat()?.secure||!!msg?.once; $('act-pin').hidden=del; $('act-pin').textContent=pinnedId&&String(pinnedId)===String(target.id)?'Открепить':'Закрепить'; $('act-report').hidden=mine||del;
   $('act-edit').hidden=!(mine&&!del&&!['voice','image','video','file'].includes(msg.message_type)); $('act-del-all').hidden=!(mine&&!del);
   $('sheet').hidden=false;
-};
-$('react-row').onclick=e=>{ const b=e.target.closest('[data-e]'); if(!b||!target) return; $('sheet').hidden=true; toggleReaction(target.id,b.dataset.e); };
+}
+$('react-row').onclick=e=>{ if(e.target.closest('[data-more]')){ buildReactRow(true); return; } const b=e.target.closest('[data-e]'); if(!b||!target) return; $('sheet').hidden=true; toggleReaction(target.id,b.dataset.e); };
 $('act-copy').onclick=async()=>{
   const t=target?.msg?.content||''; $('sheet').hidden=true; if(!t) return;
   try{ await navigator.clipboard.writeText(t); }catch(e){ const a=document.createElement('textarea'); a.value=t; a.style.cssText='position:fixed;opacity:0'; document.body.appendChild(a); a.select(); try{ document.execCommand('copy'); }catch(_){} a.remove(); }
@@ -1153,6 +1164,77 @@ async function sendMedia(file,capIn){
   finally{ $('attach').disabled=false; }
 }
 $('attach').onclick=()=>$('media-file').click();
+/* ---- стикеры и смайлики (0.50.1) ---- */
+const STK_KEY='kotak_stk';
+const stkLoad=()=>{ try{ return JSON.parse(localStorage.getItem(STK_KEY)||'[]'); }catch(e){ return []; } };
+const stkSave=a=>{ try{ localStorage.setItem(STK_KEY,JSON.stringify(a.slice(0,60))); return true; }catch(e){ toast('Нет места для стикера'); return false; } };
+function stkRender(d,tab){
+  const list=stkLoad();
+  d.innerHTML=`<div class="stkp-b"><div class="stkp-t"><button type="button" data-t="s" class="${tab==='s'?'on':''}">Стикеры</button><button type="button" data-t="e" class="${tab==='e'?'on':''}">Смайлики</button><button type="button" data-t="x" class="stkp-x" aria-label="Закрыть">✕</button></div><div class="stkp-g">`+(tab==='s'
+    ?`<button type="button" class="stkp-add" data-a="new">＋<span>Нарисовать</span></button>`+list.map((x,i)=>`<button type="button" class="stkp-i" data-i="${i}"><img src="${x}" alt=""></button>`).join('')
+    :BIGEMO.map(x=>`<button type="button" class="stkp-e" data-em="${x}">${x}</button>`).join(''))+`</div>${tab==='s'&&list.length?'<p class="tiny muted" style="text-align:center;margin:6px 0 2px">Удержи стикер, чтобы удалить</p>':''}</div>`;
+}
+function openStickers(tab){
+  document.getElementById('stkp')?.remove(); if(!current) return;
+  const d=document.createElement('div'); d.id='stkp'; d.className='stkp'; let tm=null,held=false;
+  stkRender(d,tab||'s'); document.body.appendChild(d);
+  const close=()=>d.remove();
+  d.onpointerdown=e=>{ const b=e.target.closest('.stkp-i'); if(!b) return; held=false; clearTimeout(tm); tm=setTimeout(()=>{ held=true; if(confirm('Удалить этот стикер?')){ const a=stkLoad(); a.splice(+b.dataset.i,1); stkSave(a); stkRender(d,'s'); } },650); };
+  d.onpointerup=d.onpointercancel=d.onpointermove=e=>{ if(e.type!=='pointermove'||Math.abs(e.movementX)+Math.abs(e.movementY)>4) clearTimeout(tm); };
+  d.onclick=e=>{
+    if(e.target===d){ close(); return; }
+    const t=e.target.closest('[data-t]'); if(t){ if(t.dataset.t==='x') close(); else stkRender(d,t.dataset.t); return; }
+    if(e.target.closest('[data-a="new"]')){ close(); stkEditor(); return; }
+    const i=e.target.closest('.stkp-i'); if(i){ if(held){ held=false; return; } const u=stkLoad()[+i.dataset.i]; close(); if(u) sendSticker(u); return; }
+    const em=e.target.closest('[data-em]'); if(em){ const t2=$('text'); t2.value+=em.dataset.em; t2.dispatchEvent(new Event('input',{bubbles:true})); syncBtns(); }
+  };
+}
+async function sendSticker(url){
+  if(!current||!me) return; if(editing) return toast('Сначала закончите изменение сообщения');
+  const convId=current.id, rid=replyTo?.id||null;
+  try{
+    const blob=await (await fetch(url)).blob(); const path=`${convId}/${me.id}/${Date.now()}.png`;
+    const up=await client.storage.from('media').upload(path,blob,{contentType:'image/png'}); if(up.error) throw up.error;
+    const row={conversation_id:convId,sender_id:me.id,content:'[[stk]]',message_type:'image',media_path:path}; stampRow(row,convId,false); if(rid) row.reply_to_id=rid;
+    const {data,error}=await client.from('messages').insert(row).select().single();
+    if(error){ client.storage.from('media').remove([path]).catch(()=>{}); throw error; }
+    replyTo=null; $('reply-bar').hidden=true; appendMessage(data); loadChats().catch(()=>{});
+  }catch(e){ toast('Стикер не отправлен: '+(e.message||e)); }
+}
+function stkEditor(){
+  document.getElementById('stke')?.remove();
+  const cols=['#ffffff','#111111','#ff3b30','#ff9500','#ffcc00','#34c759','#00c7be','#168bff','#af52de','#ff2d92','#8e5a3c'];
+  const d=document.createElement('div'); d.id='stke'; d.className='stke';
+  d.innerHTML=`<div class="stke-top"><button type="button" data-a="x" aria-label="Закрыть">✕</button><b>Новый стикер</b><button type="button" data-a="ok" class="pri">Готово</button></div><div class="stke-cv"><canvas width="512" height="512"></canvas></div><div class="stke-tools"><div class="stke-cols">${cols.map((c,i)=>`<button type="button" data-c="${c}" style="background:${c}" class="${i===2?'on':''}" aria-label="Цвет"></button>`).join('')}</div><div class="stke-row"><button type="button" data-a="pen" class="on">Кисть</button><button type="button" data-a="er">Ластик</button><button type="button" data-a="undo">Отмена</button><button type="button" data-a="clr">Очистить</button></div><input type="range" min="3" max="48" value="12" aria-label="Толщина"></div>`;
+  document.body.appendChild(d);
+  const cv=d.querySelector('canvas'), ctx=cv.getContext('2d'); ctx.lineCap='round'; ctx.lineJoin='round';
+  let col=cols[2], er=false, sz=12, dr=false, lx=0, ly=0; const hist=[];
+  const pos=e=>{ const r=cv.getBoundingClientRect(); return [(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]; };
+  const seg=(a,b,c,e2)=>{ ctx.globalCompositeOperation=er?'destination-out':'source-over'; ctx.strokeStyle=col; ctx.fillStyle=col; ctx.lineWidth=sz*1.5; ctx.beginPath(); ctx.moveTo(a,b); ctx.lineTo(c,e2); ctx.stroke(); if(a===c&&b===e2){ ctx.beginPath(); ctx.arc(a,b,sz*.75,0,6.3); ctx.fill(); } };
+  cv.onpointerdown=e=>{ e.preventDefault(); try{ cv.setPointerCapture(e.pointerId); }catch(_){} hist.push(ctx.getImageData(0,0,512,512)); if(hist.length>25) hist.shift(); dr=true; [lx,ly]=pos(e); seg(lx,ly,lx,ly); };
+  cv.onpointermove=e=>{ if(!dr) return; e.preventDefault(); const ev=e.getCoalescedEvents?e.getCoalescedEvents():[e]; for(const q of (ev.length?ev:[e])){ const [x,y]=pos(q); seg(lx,ly,x,y); lx=x; ly=y; } };
+  cv.onpointerup=cv.onpointercancel=()=>{ dr=false; };
+  d.querySelector('input').oninput=e=>{ sz=+e.target.value; };
+  const save=()=>{
+    const im=ctx.getImageData(0,0,512,512).data; let x0=512,y0=512,x1=-1,y1=-1;
+    for(let y=0;y<512;y++) for(let x=0;x<512;x++) if(im[(y*512+x)*4+3]>8){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; }
+    if(x1<0) return toast('Нарисуй что-нибудь');
+    const w=x1-x0+1,h=y1-y0+1,S=384,pad=14,k=Math.min((S-pad*2)/w,(S-pad*2)/h), o=document.createElement('canvas'); o.width=o.height=S; const oc=o.getContext('2d');
+    oc.imageSmoothingQuality='high'; oc.drawImage(cv,x0,y0,w,h,(S-w*k)/2,(S-h*k)/2,w*k,h*k);
+    const a=stkLoad(); a.unshift(o.toDataURL('image/png')); if(!stkSave(a)) return; d.remove(); toast('Стикер сохранён'); openStickers('s');
+  };
+  d.onclick=e=>{
+    const c=e.target.closest('[data-c]'); if(c){ col=c.dataset.c; er=false; d.querySelectorAll('[data-c]').forEach(b=>b.classList.toggle('on',b===c)); d.querySelector('[data-a="pen"]').classList.add('on'); d.querySelector('[data-a="er"]').classList.remove('on'); return; }
+    const a=e.target.closest('[data-a]'); if(!a) return; const k=a.dataset.a;
+    if(k==='x'){ if(hist.length&&!confirm('Закрыть без сохранения?')) return; d.remove(); }
+    else if(k==='ok') save();
+    else if(k==='pen'||k==='er'){ er=k==='er'; d.querySelector('[data-a="pen"]').classList.toggle('on',!er); d.querySelector('[data-a="er"]').classList.toggle('on',er); }
+    else if(k==='undo'){ const h=hist.pop(); if(h){ ctx.globalCompositeOperation='source-over'; ctx.putImageData(h,0,0); } }
+    else if(k==='clr'){ hist.push(ctx.getImageData(0,0,512,512)); ctx.clearRect(0,0,512,512); }
+  };
+}
+$('stk-btn').onclick=()=>openStickers('s');
+
 function mediaPreview(f){
   if(!f) return;
   const isV=f.type.startsWith('video/'); if(!isV&&!f.type.startsWith('image/')) return toast('Можно отправлять только фото и видео');
@@ -1514,6 +1596,9 @@ function handleNativeIntent(){
   else if(it.type==='msg'){ const c=chats.find(x=>x.id===it.conv); if(c) openChat(c); }
 }
 window.addEventListener('kotak-intent',()=>handleNativeIntent());
+async function nativeSess(){ try{ const N=window.KotakNative; if(!N?.saveSession||!me) return; const {data:{session}}=await client.auth.getSession(); if(session) N.saveSession(cfg.SUPABASE_URL,cfg.SUPABASE_PUBLISHABLE_KEY,session.access_token,me.id); }catch(e){} }
+async function flushOutbox(){ try{ const s=window.KotakNative?.takeOutbox?.(); if(!s||!me) return; for(const o of JSON.parse(s)) await client.from('messages').insert({conversation_id:o.conv,sender_id:me.id,content:o.text,message_type:'text'}); loadChats().catch(()=>{}); }catch(e){} }
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') nativeSess(); else { nativeSess(); flushOutbox(); } });
 window.Capacitor?.Plugins?.App?.addListener?.('resume',()=>{ handleNativeIntent(); if(me) startCalls(); });
 const IS_NATIVE=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
 const NPush=()=>window.Capacitor?.Plugins?.PushNotifications;
@@ -1560,7 +1645,7 @@ async function togglePush(){
     toast('Уведомления включены'); updatePushBtn();
   }catch(e){ toast('Уведомления: '+(e.message||e)); }
 }
-const APP_VERSION='0.48.15';
+const APP_VERSION='0.50.1';
 async function runDiag(){
   const out=[]; const t=async(name,fn)=>{ try{ const r=await fn(); out.push((r&&r.error?'[FAIL] ':'[OK] ')+name+(r&&r.error?': '+r.error.message:'')); }catch(e){ out.push('[FAIL] '+name+': '+(e.message||e)); } };
   await t('messages.reply_to_id',()=>client.from('messages').select('id,reply_to_id').limit(1));
@@ -1614,13 +1699,23 @@ const SND_MSG=[
  {id:'chime',n:'Колокольчик',s:[[0,988,988,.3,'triangle',.14],[.1,1319,1319,.3,'triangle',.14],[.2,1760,1760,.45,'triangle',.12]]},
  {id:'pop',n:'Пузырь',s:[[0,400,900,.12,'sine',.24]]},
  {id:'knock',n:'Стук',s:[[0,220,160,.09,'square',.1],[.14,220,160,.09,'square',.1]]},
- {id:'ping',n:'Звонкий',s:[[0,1568,1568,.5,'sine',.16],[0,3136,3136,.3,'sine',.04]]}
+ {id:'ping',n:'Звонкий',s:[[0,1568,1568,.5,'sine',.16],[0,3136,3136,.3,'sine',.04]]},
+ {id:'ip_tri',n:'iPhone · Три тона',s:[[0,1319,1319,.35,'sine',.15],[0,2638,2638,.2,'sine',.03],[.13,1568,1568,.35,'sine',.15],[.13,3136,3136,.2,'sine',.03],[.26,1976,1976,.6,'sine',.15],[.26,3951,3951,.3,'sine',.03]]},
+ {id:'ip_note',n:'iPhone · Нота',s:[[0,1319,1319,.6,'sine',.16],[0,2638,2638,.3,'sine',.035],[.0,3957,3957,.15,'sine',.015]]},
+ {id:'ip_chord',n:'iPhone · Аккорд',s:[[0,988,988,.7,'sine',.1],[.02,1245,1245,.7,'sine',.1],[.04,1480,1480,.8,'sine',.1],[0,1976,1976,.3,'sine',.02]]},
+ {id:'ip_glass',n:'iPhone · Стекло',s:[[0,2093,2093,.7,'sine',.12],[0,4186,4186,.25,'sine',.04],[0,6279,6279,.12,'sine',.015]]},
+ {id:'ip_bell',n:'iPhone · Колокол',s:[[0,1760,1760,.9,'sine',.12],[0,2349,2349,.7,'sine',.07],[0,3520,3520,.4,'sine',.03]]},
+ {id:'ip_rebound',n:'iPhone · Отскок',s:[[0,1568,1175,.14,'sine',.16],[.17,1568,1175,.14,'sine',.13],[.32,1568,1175,.14,'sine',.1],[.45,1568,1175,.2,'sine',.07]]},
+ {id:'ip_pop',n:'iPhone · Щелчок',s:[[0,1500,2200,.05,'sine',.2],[.07,1200,1800,.06,'sine',.12]]}
 ];
 const SND_RING=[
  {id:'classic',n:'Классика',gap:1600,s:[[0,880,880,.35,'sine',.07]]},
  {id:'melody',n:'Мелодия',gap:2600,s:[[0,523,523,.22,'sine',.09],[.25,659,659,.22,'sine',.09],[.5,784,784,.22,'sine',.09],[.75,1047,1047,.4,'sine',.09]]},
  {id:'digital',n:'Цифровой',gap:1800,s:[[0,1000,1000,.12,'square',.04],[.18,1000,1000,.12,'square',.04],[.36,1000,1000,.12,'square',.04]]},
  {id:'soft',n:'Мягкий',gap:2200,s:[[0,660,660,.5,'sine',.08],[.5,523,523,.6,'sine',.08]]},
+ {id:'ip_open',n:'iPhone · Открытие',gap:3200,s:[[0,659,659,.35,'sine',.09],[.18,784,784,.35,'sine',.09],[.36,988,988,.35,'sine',.09],[.54,1319,1319,.8,'sine',.09],[.54,2638,2638,.4,'sine',.02]]},
+ {id:'ip_refl',n:'iPhone · Отражение',gap:3000,s:[[0,784,784,.5,'triangle',.08],[.3,988,988,.5,'triangle',.08],[.6,1175,1175,.5,'triangle',.08],[.9,1568,1568,1,'triangle',.08],[1.2,1175,1175,.9,'triangle',.06]]},
+ {id:'ip_marimba',n:'iPhone · Маримба',gap:2200,s:[[0,880,880,.18,'sine',.1],[.14,1109,1109,.18,'sine',.1],[.28,1319,1319,.18,'sine',.1],[.42,1109,1109,.18,'sine',.1],[.56,1319,1319,.18,'sine',.1],[.7,1760,1760,.35,'sine',.1]]},
  {id:'retro',n:'Ретро',gap:2000,s:[[0,880,880,.08,'square',.035],[.1,1100,1100,.08,'square',.035],[.2,880,880,.08,'square',.035],[.3,1100,1100,.08,'square',.035],[.4,880,880,.08,'square',.035],[.5,1100,1100,.08,'square',.035]]}
 ];
 const sndSel=(list,key)=>list.find(x=>x.id===pref(key,''))||list[0];
@@ -1640,7 +1735,7 @@ function notifyIncoming(m){
   const c=chats.find(x=>x.id===m.conversation_id);
   if(pref('prev','1')!=='1'||!c) return toast('Новое сообщение');
   const p=c.participants.find(x=>x.user_id===m.sender_id)?.profiles;
-  const body=callPrev(m)||(m.message_type==='voice'?'Голосовое':m.message_type==='image'?'Фото':m.message_type==='video'?'Видео':(m.content||'Вложение'));
+  const body=callPrev(m)||(m.message_type==='voice'?'Голосовое':m.message_type==='image'?(m.content==='[[stk]]'?'Стикер':'Фото'):m.message_type==='video'?'Видео':(m.content||'Вложение'));
   toast((c.type==='group'?c.title+' · '+(p?.display_name||p?.username||''):c.title)+': '+body.slice(0,80));
 }
 function openPage(el){ el.hidden=false; history.pushState({pg:1},''); pageDepth++; }
@@ -1678,7 +1773,7 @@ const SETTINGS=[
   {id:'account',t:'Аккаунт',i:'user',rows:[{t:'Управление профилем',i:'user',go:'edit'},{t:'Выйти из аккаунта',i:'out',act:'logout',danger:1}]},
   {id:'privacy',t:'Конфиденциальность',i:'lock',rows:[{t:'Видимость статуса',vf:()=>PVL.privacy_status[me?.privacy_status||'all']||'Все',go:'pv-status'},{t:'Кто может писать',vf:()=>PVL.privacy_write[me?.privacy_write||'all']||'Все',go:'pv-write'},{t:'Видимость профиля',v:'Все',soon:1},{t:'Чёрный список',go:'blocklist'},{t:'Блокировка пользователей',go:'blockuser'}]},
   {id:'notif',t:'Уведомления',i:'bell',extra:()=>batTip(),rows:[{t:'Получать уведомления',sw:1,act:'push'},{t:'Звук сообщений',sw:1,act:'snd'},{t:'Звук уведомлений',go:'sndmsg',vf:()=>sndSel(SND_MSG,'snd_msg').n},{t:'Рингтон звонка',go:'sndring',vf:()=>sndSel(SND_RING,'snd_ring').n},{t:'Предпросмотр текста',sw:1,act:'prev'},{t:'Вибрация',sw:1,act:'vib'},{t:'Уведомления отдельных чатов',go:'mute'}]},
-  {id:'chats',t:'Настройки чатов',i:'chat',rows:[{t:'Размер текста',seg:'fs'},{t:'Обои',go:'wp'},{t:'Цвет сообщений',go:'bubbles'},{t:'Тема',seg:'theme'},{t:'Автовоспроизведение видео',sw:1,act:'autoplay'},{t:'Автозагрузка медиа',sw:1,act:'autoload'},{t:'Отображение времени сообщений',sw:1,act:'time'}]},
+  {id:'chats',t:'Настройки чатов',i:'chat',rows:[{t:'Размер текста',seg:'fs'},{t:'Быстрая реакция (двойной тап)',go:'qrx',vf:()=>qrxGet()},{t:'Обои',go:'wp'},{t:'Цвет сообщений',go:'bubbles'},{t:'Тема',seg:'theme'},{t:'Автовоспроизведение видео',sw:1,act:'autoplay'},{t:'Автозагрузка медиа',sw:1,act:'autoload'},{t:'Отображение времени сообщений',sw:1,act:'time'}]},
   {id:'data',t:'Данные и память',i:'db',rows:[{t:'Мои файлы в чатах',go:'files'}]},
   {id:'lang',t:'Язык',i:'globe',rows:[{t:'Русский',lg:'ru'},{t:'Қазақша',lg:'kk'},{t:'English',lg:'en'}]},
   {id:'about',t:'О приложении',i:'info',about:1,rows:[{t:'Telegram-канал KotakApp',i:'chat',url:'https://t.me/kotak_app'},{t:'Поддержка',go:'support'},{t:'Политика конфиденциальности',go:'policy'}]},
@@ -1695,6 +1790,7 @@ const fbBox=k=>`<div class="card2" style="padding:14px"><label class="fld"><span
 SETTINGS.push(
  {id:'mute',t:'Уведомления чатов',parent:'notif',hidden:1,custom:()=>{ const m=mutedSet(); return '<p class="tiny muted" style="padding:0 6px">Без звука, вибрации и push-уведомлений для выбранных чатов.</p><div class="card2">'+(chats.map(c=>`<button type="button" class="srow" data-mute="${c.id}"><span class="tx">${esc(c.title)}</span><span class="sw ${m.has(c.id)?'':'on'}"></span></button>`).join('')||'<p class="muted" style="padding:18px">Чатов пока нет.</p>')+'</div>'; }},
  {id:'bubbles',t:'Цвет сообщений',parent:'chats',hidden:1,custom:bcPage},
+ {id:'qrx',t:'Быстрая реакция',parent:'chats',hidden:1,custom:()=>'<p class="tiny muted" style="padding:0 6px">Ставится двойным нажатием на сообщение.</p><div class="card2"><div class="qrx-g">'+BIGEMO.map(x=>`<button type="button" class="${x===qrxGet()?'on':''}" data-qrx="${x}">${x}</button>`).join('')+'</div></div>'},
  {id:'sndmsg',t:'Звук уведомлений',parent:'notif',hidden:1,custom:sndPage},
  {id:'sndring',t:'Рингтон звонка',parent:'notif',hidden:1,custom:sndPage},
  {id:'wp',t:'Обои',parent:'chats',hidden:1,custom:()=>{ const lt=pref('theme','dark')==='light', w=pref(lt?'wpl':'wp','none'), im=pref('wpimg',''), ph=lt?'#f2f2f7':'#0b1428';
@@ -1755,6 +1851,7 @@ $('sp-body').addEventListener('input',e=>{ const i=e.target.closest?.('[data-bci
 $('sp-body').addEventListener('change',e=>{ if(e.target.closest?.('[data-bcin]')) renderPage(); });
 $('sp-body').onclick=async e=>{
   const bc=e.target.closest('[data-bc]'); if(bc){ setPref(bc.dataset.bc,bc.dataset.v); applyBubbleColors(); return renderPage(); }
+  const qx=e.target.closest('[data-qrx]'); if(qx){ setPref('qrx',qx.dataset.qrx); return renderPage(); }
   const sp=e.target.closest('[data-sndp]'); if(sp){ const L=sp.dataset.sndp==='snd_ring'?SND_RING:SND_MSG; const x=L.find(z=>z.id===sp.dataset.v); if(x) playSeq(x.s); return; }
   const ss=e.target.closest('[data-snds]'); if(ss){ const L=ss.dataset.snds==='snd_ring'?SND_RING:SND_MSG; const x=L.find(z=>z.id===ss.dataset.v); setPref(ss.dataset.snds,ss.dataset.v); if(x) playSeq(x.s); return renderPage(); }
   const sg=e.target.closest('[data-seg]'); if(sg){ setPref(sg.dataset.seg,sg.dataset.v); applyPrefs(); return renderPage(); }
@@ -2046,7 +2143,7 @@ document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&stView) closeStory
   try {
   if(!client) { $('auth-error').textContent='Supabase не загрузился. Проверь интернет-соединение.'; return; }
   try { await loadSession(); updatePushBtn().catch(()=>{}).then(()=>setTimeout(promoCheck,900)); handleNativeIntent(); } catch(error) { toast(error.message||'Ошибка загрузки аккаунта'); }
-  client.auth.onAuthStateChange((_event)=>{ if(_event==='SIGNED_OUT'){ $('app').hidden=true; $('auth-wrap').hidden=false; } else if(_event==='SIGNED_IN') setTimeout(promoCheck,2500); });
+  client.auth.onAuthStateChange((_event)=>{ if(_event!=='SIGNED_OUT') nativeSess(); if(_event==='SIGNED_OUT'){ $('app').hidden=true; $('auth-wrap').hidden=false; } else if(_event==='SIGNED_IN') setTimeout(promoCheck,2500); });
   if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
   } finally { $('boot').hidden=true; try{ window.Capacitor?.Plugins?.SplashScreen?.hide(); }catch(e){} }
 })();

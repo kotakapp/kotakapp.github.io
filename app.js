@@ -249,7 +249,7 @@ function tickFor(chat,createdAt){
   return 'sent';
 }
 const TICKP='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>';
-function paintTick(el,createdAt){ if(!el) return; if((el.closest('.m')?.dataset.id||'').startsWith('tmp-')){ el.className='tick pend'; el.innerHTML=TICKP; return; } const s=tickState(createdAt); el.className='tick '+s; el.innerHTML=tickSvg(s); }
+function paintTick(el,createdAt){ if(!el) return; if(el.closest('.m')?.classList.contains('failed')){ el.className='tick fail'; el.innerHTML=TICKF; return; } if((el.closest('.m')?.dataset.id||'').startsWith('tmp-')){ el.className='tick pend'; el.innerHTML=TICKP; return; } const s=tickState(createdAt); el.className='tick '+s; el.innerHTML=tickSvg(s); }
 function updateTicks(){ document.querySelectorAll('#msgs .m.me').forEach(d=>paintTick(d.querySelector('.tick'),d.dataset.t)); }
 async function markRead(id){
   if(!id||!me) return;
@@ -532,13 +532,26 @@ async function sendMessage(event) {
   const row={conversation_id:current.id,sender_id:me.id,content,message_type:'text'}; if(rid) row.reply_to_id=rid; stampRow(row,current.id);
   const cid0=current.id, tmpId='tmp-'+Date.now()+Math.random().toString(36).slice(2,6);
   appendMessage({...row,id:tmpId,created_at:new Date().toISOString()}); replyTo=null; $('reply-bar').hidden=true;
-  let dup=null; if(lastFail&&lastFail.cid===cid0&&lastFail.content===content&&Date.now()-lastFail.t<120000){ try{ const {data:ex}=await client.from('messages').select('*').eq('conversation_id',cid0).eq('sender_id',me.id).eq('content',content).gte('created_at',new Date(lastFail.t-15000).toISOString()).order('created_at',{ascending:false}).limit(1); dup=(ex&&ex[0])||null; }catch(e){} }
-  const {data,error}=dup?{data:dup,error:null}:await client.from('messages').insert(row).select().single();
-  const tEl=$('msgs').querySelector(`[data-id="${tmpId}"]`); msgMap.delete(tmpId);
-  if(error) { tEl?.remove(); if(!$('text').value) $('text').value=content; if(rid){ replyTo={id:rid}; $('reply-bar').hidden=false; } syncBtns(); lastFail={cid:cid0,content,t:Date.now()}; toast(error.message); return; }
-  lastFail=null;
+  failedMsgs.set(tmpId,{row,cid:cid0,rid,content}); sendRow(tmpId);
+}
+/* 0.54.1: неотправленное сообщение остаётся в чате с красным значком и повтором по тапу */
+const failedMsgs=new Map();
+const TICKF='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 7v6.5M12 16.6v.1"/></svg>';
+function markFailed(tEl){ if(!tEl) return; tEl.classList.add('failed'); const t=tEl.querySelector('.tick'); if(t){ t.className='tick fail'; t.innerHTML=TICKF; } if(!tEl.querySelector('.sfail')){ const d=document.createElement('div'); d.className='sfail'; d.textContent='Ошибка отправки · нажми, чтобы повторить'; tEl.appendChild(d); } }
+async function sendRow(tmpId){
+  const f=failedMsgs.get(tmpId); if(!f) return; const {row,cid,content}=f; let tEl=$('msgs').querySelector(`[data-id="${tmpId}"]`);
+  if(tEl){ tEl.classList.remove('failed'); tEl.querySelector('.sfail')?.remove(); const t=tEl.querySelector('.tick'); if(t){ t.className='tick pend'; t.innerHTML=TICKP; } }
+  let data=null, error=null;
+  try{
+    let dup=null; if(f.tried){ try{ const {data:ex}=await client.from('messages').select('*').eq('conversation_id',cid).eq('sender_id',me.id).eq('content',content).gte('created_at',new Date(f.t0-15000).toISOString()).order('created_at',{ascending:false}).limit(1); dup=(ex&&ex[0])||null; }catch(e){} }
+    f.tried=true; f.t0=f.t0||Date.now();
+    if(dup) data=dup; else { const r=await client.from('messages').insert(row).select().single(); data=r.data; error=r.error; }
+  }catch(e){ error=e||{message:'нет сети'}; }
+  tEl=$('msgs').querySelector(`[data-id="${tmpId}"]`);
+  if(error||!data){ markFailed(tEl); toast('Ошибка отправки'); return; }
+  failedMsgs.delete(tmpId); msgMap.delete(tmpId);
   if(msgMap.has(data.id)) tEl?.remove();
-  else if(tEl){ msgMap.set(data.id,data); tEl.dataset.id=data.id; fillMessage(tEl,data); }
+  else if(tEl){ msgMap.set(data.id,data); tEl.classList.remove('failed'); tEl.querySelector('.sfail')?.remove(); tEl.dataset.id=data.id; fillMessage(tEl,data); }
   else appendMessage(data);
   loadChats().catch(()=>{});
 }
@@ -872,6 +885,7 @@ buildReactRow(false);
   const end=()=>{ if(!el) return; const m=el, hit=Math.abs(dx)>60; m.style.transition=''; m.style.transform=''; m.classList.remove('swp','swpr'); el=null; if(hit){ const msg=msgMap.get(m.dataset.id); if(msg&&!msg.deleted_at){ target={id:m.dataset.id,msg}; cancelEdit(); replyTo={id:target.id}; $('reply-text').textContent=nameOf(msg.sender_id)+': '+previewOf(msg); $('reply-bar').hidden=false; $('text').focus(); try{ navigator.vibrate?.(12); }catch(e){} } } };
   ms.addEventListener('touchend',end); ms.addEventListener('touchcancel',end); }
 $('msgs').onclick=e=>{
+  if(Date.now()-msgLpT<700) return;
   const ph=e.target.closest('.mph'); if(ph){ const box=ph.closest('.media'); delete box.dataset.done; box.dataset.manual='1'; loadMedia(box); return; }
   const wv=e.target.closest('.wave'); if(wv){ const pb0=wv.closest('.vm').querySelector('.vplay'); if(pb0===voiceBtn&&voiceAudio){ const rc=wv.getBoundingClientRect(), tt=Number.isFinite(voiceAudio.duration)?voiceAudio.duration:Number(pb0.dataset.ms)/1000; try{ voiceAudio.currentTime=Math.max(0,Math.min(1,(e.clientX-rc.left)/rc.width))*tt; }catch(_){} } else toggleVoice(pb0); return; }
   const pb=e.target.closest('.vplay'); if(pb){ toggleVoice(pb); return; }
@@ -880,9 +894,17 @@ $('msgs').onclick=e=>{
   if(e.target.closest('video')||e.target.closest('a')||e.target.closest('.media.round')) return;
   const im=e.target.closest('.media img'); if(im&&!im.closest('.media.stk')){ openLightbox('image',im.closest('.media').dataset.path); return; }
   const m=e.target.closest('.m'); if(!m) return;
-  const nw=Date.now(); if(m._lt&&nw-m._lt<320){ clearTimeout(m._tt); m._lt=0; quickReact(m.dataset.id); return; }
-  m._lt=nw; m._tt=setTimeout(()=>{ m._lt=0; openMsgSheet(m); },300);
+  if(m.classList.contains('failed')){ sendRow(m.dataset.id); return; }
+  const nw=Date.now(); if(m._lt&&nw-m._lt<320){ m._lt=0; quickReact(m.dataset.id); return; }
+  m._lt=nw;
 };
+/* 0.54.1: меню сообщения — только по удержанию, с вибрацией */
+let msgLpT=0;
+{ const ms=$('msgs'); let tm=null,x0=0,y0=0; const cancel=()=>{ clearTimeout(tm); tm=null; };
+  ms.addEventListener('touchstart',e=>{ cancel(); const m=e.target.closest('.m:not(.deleted)'); if(!m||String(m.dataset.id).startsWith('tmp-')||m.classList.contains('failed')||e.touches.length>1) return; const t=e.touches[0]; x0=t.clientX; y0=t.clientY; tm=setTimeout(()=>{ tm=null; msgLpT=Date.now(); try{ navigator.vibrate?.(35); }catch(_){} openMsgSheet(m); },380); },{passive:true});
+  ms.addEventListener('touchmove',e=>{ if(!tm) return; const t=e.touches[0]; if(Math.abs(t.clientX-x0)>10||Math.abs(t.clientY-y0)>10) cancel(); },{passive:true});
+  ms.addEventListener('touchend',cancel); ms.addEventListener('touchcancel',cancel);
+  ms.addEventListener('contextmenu',e=>{ const m=e.target.closest('.m:not(.deleted)'); if(!m) return; e.preventDefault(); if(Date.now()-msgLpT<1500||String(m.dataset.id).startsWith('tmp-')||m.classList.contains('failed')) return; msgLpT=Date.now(); try{ navigator.vibrate?.(35); }catch(_){} openMsgSheet(m); }); }
 function quickReact(mid){ const msg=msgMap.get(mid); if(!msg||msg.deleted_at) return; try{ navigator.vibrate?.(25); }catch(_){} const m=$('msgs').querySelector(`[data-id="${mid}"]`); if(m){ m.classList.remove('dbl'); void m.offsetWidth; m.classList.add('dbl'); } toggleReaction(mid,qrxGet()); }
 function openMsgSheet(m){
   buildReactRow(false);
@@ -894,7 +916,7 @@ function openMsgSheet(m){
   $('act-edit').hidden=!(mine&&!del&&!['voice','image','video','file'].includes(msg.message_type)); $('act-del-all').hidden=!(mine&&!del);
   $('sheet').hidden=false; msgSheetLayout(m);
 }
-/* 0.54.0: меню сообщения — сообщение на месте, фон размыт, реакции сверху, действия снизу */
+/* 0.54.1: меню сообщения — сообщение на месте, фон размыт, реакции сверху, действия снизу */
 function msgSheetLayout(m){
   const sh=$('sheet'), cl=$('mclone'), rx=$('react-row'), ls=$('act-list'), vw=innerWidth, vh=innerHeight, pad=10;
   const r=(m||sh._src).getBoundingClientRect(); sh._src=m||sh._src; const mine=sh._src.classList.contains('me');
@@ -1763,7 +1785,7 @@ async function togglePush(){
     toast('Уведомления включены'); updatePushBtn();
   }catch(e){ toast('Уведомления: '+(e.message||e)); }
 }
-const APP_VERSION='0.54.0';
+const APP_VERSION='0.54.1';
 async function runDiag(){
   const out=[]; const t=async(name,fn)=>{ try{ const r=await fn(); out.push((r&&r.error?'[FAIL] ':'[OK] ')+name+(r&&r.error?': '+r.error.message:'')); }catch(e){ out.push('[FAIL] '+name+': '+(e.message||e)); } };
   await t('messages.reply_to_id',()=>client.from('messages').select('id,reply_to_id').limit(1));

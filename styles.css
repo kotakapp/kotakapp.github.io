@@ -1054,10 +1054,10 @@ html.ctui .room-head,html.ctui .tabs{background:var(--ui)}html.ctui .composer{ba
 #mp-sp{min-width:44px;height:26px;border:1.5px solid var(--mu);border-radius:8px;font-weight:700;font-size:13px;color:var(--tx)}
 #mp-x{color:var(--mu)}
 
-/* 0.54.0: плеер ГС/кружков ниже шапки */
+/* 0.54.1: плеер ГС/кружков ниже шапки */
 .mplay{position:relative;z-index:2;margin-top:calc(var(--hh,60px) + 6px)}
 .mplay:not([hidden])+.msgs{padding-top:8px}
-/* 0.54.0: меню сообщения — без рамок и свечений, фон размыт */
+/* 0.54.1: меню сообщения — без рамок и свечений, фон размыт */
 #sheet{display:block;background:#0000004d;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);animation:fadeIn .18s ease-out}
 #sheet[hidden]{display:none}
 #mclone{position:absolute;inset:0;pointer-events:none}
@@ -1090,3 +1090,8 @@ html.light #act-list{background:#0000001a!important}
 html.light #act-list button{background:#f4f4f6eb;color:#111}
 html.light #act-list button:active{background:#e3e3e8}
 html.light #act-list #act-del-me,html.light #act-list #act-del-all,html.light #act-list #act-report{color:#ff3b30}
+/* 0.54.1 */
+.m{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.tick.fail{display:inline-grid;vertical-align:middle}.tick.fail svg{width:16px;height:16px}.tick.fail svg circle{fill:#ff3b30;stroke:none}.tick.fail svg path{fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round}
+.m .sfail{font-size:12px;font-weight:600;color:#ffb3ad;margin-top:2px;text-align:right}
+html.light .m:not(.me) .sfail{color:#ff3b30}

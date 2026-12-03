@@ -892,9 +892,23 @@ function openMsgSheet(m){
   $('react-row').hidden=del; $('act-reply').hidden=del; $('act-copy').hidden=del||!msg?.content||msg.message_type==='voice'||!!currentChat()?.secure; if(currentChat()?.secure||msg?.once) $('act-fwd').hidden=true;
   $('act-fwd').hidden=del||!!currentChat()?.secure||!!msg?.once; $('act-pin').hidden=del; $('act-pin').textContent=pinnedId&&String(pinnedId)===String(target.id)?'Открепить':'Закрепить'; $('act-report').hidden=mine||del;
   $('act-edit').hidden=!(mine&&!del&&!['voice','image','video','file'].includes(msg.message_type)); $('act-del-all').hidden=!(mine&&!del);
-  $('sheet').hidden=false;
+  $('sheet').hidden=false; msgSheetLayout(m);
 }
-$('react-row').onclick=e=>{ if(e.target.closest('[data-more]')){ buildReactRow(true); return; } const b=e.target.closest('[data-e]'); if(!b||!target) return; $('sheet').hidden=true; toggleReaction(target.id,b.dataset.e); };
+/* 0.54.0: меню сообщения — сообщение на месте, фон размыт, реакции сверху, действия снизу */
+function msgSheetLayout(m){
+  const sh=$('sheet'), cl=$('mclone'), rx=$('react-row'), ls=$('act-list'), vw=innerWidth, vh=innerHeight, pad=10;
+  const r=(m||sh._src).getBoundingClientRect(); sh._src=m||sh._src; const mine=sh._src.classList.contains('me');
+  cl.innerHTML=''; const c=sh._src.cloneNode(true); c.removeAttribute('data-id'); c.classList.remove('dbl','swp','swpr'); c.style.cssText='position:absolute;margin:0;animation:none;transform:none;transition:none;pointer-events:none;overflow:hidden;left:'+r.left+'px;width:'+r.width+'px'; cl.appendChild(c);
+  const top0=pad+(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat'))||0)+16, gap=8;
+  const rxH=rx.offsetHeight, lsH=ls.offsetHeight, maxM=vh-top0-rxH-lsH-gap*2-pad-16;
+  let mh=Math.min(r.height,Math.max(80,maxM)); c.style.maxHeight=mh+'px';
+  let t=r.top; if(t-rxH-gap<top0) t=top0+rxH+gap; if(t+mh+gap+lsH>vh-pad-16) t=vh-pad-16-lsH-gap-mh; if(t-rxH-gap<top0) t=top0+rxH+gap;
+  c.style.top=t+'px';
+  const place=(el,w,right)=>{ let x=right?r.right-w:r.left; x=Math.max(pad,Math.min(vw-pad-w,x)); el.style.left=x+'px'; };
+  rx.style.top=(t-rxH-gap)+'px'; place(rx,rx.offsetWidth,mine);
+  ls.style.top=(t+mh+gap)+'px'; place(ls,ls.offsetWidth,mine);
+}
+$('react-row').onclick=e=>{ if(e.target.closest('[data-more]')){ buildReactRow(true); msgSheetLayout(); return; } const b=e.target.closest('[data-e]'); if(!b||!target) return; $('sheet').hidden=true; toggleReaction(target.id,b.dataset.e); };
 $('act-copy').onclick=async()=>{
   const t=target?.msg?.content||''; $('sheet').hidden=true; if(!t) return;
   try{ await navigator.clipboard.writeText(t); }catch(e){ const a=document.createElement('textarea'); a.value=t; a.style.cssText='position:fixed;opacity:0'; document.body.appendChild(a); a.select(); try{ document.execCommand('copy'); }catch(_){} a.remove(); }
@@ -1749,7 +1763,7 @@ async function togglePush(){
     toast('Уведомления включены'); updatePushBtn();
   }catch(e){ toast('Уведомления: '+(e.message||e)); }
 }
-const APP_VERSION='0.53.0';
+const APP_VERSION='0.54.0';
 async function runDiag(){
   const out=[]; const t=async(name,fn)=>{ try{ const r=await fn(); out.push((r&&r.error?'[FAIL] ':'[OK] ')+name+(r&&r.error?': '+r.error.message:'')); }catch(e){ out.push('[FAIL] '+name+': '+(e.message||e)); } };
   await t('messages.reply_to_id',()=>client.from('messages').select('id,reply_to_id').limit(1));

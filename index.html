@@ -12,15 +12,15 @@
 <link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preload" href="config.js?v=0.53.0" as="script"><link rel="preload" href="i18n.js?v=0.53.0" as="script"><link rel="preload" href="app.js?v=0.53.0" as="script">
+<link rel="preload" href="config.js?v=0.54.0" as="script"><link rel="preload" href="i18n.js?v=0.54.0" as="script"><link rel="preload" href="app.js?v=0.54.0" as="script">
 <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="styles.css?v=0.53.0">
+<link rel="stylesheet" href="styles.css?v=0.54.0">
 </head>
 <body>
 <script>
 (function(){try{
   try{ if(localStorage.getItem('kotak_theme')==='light') document.documentElement.classList.add('light'); }catch(e){}
-  var V='0.53.0',k='kotak_ver';
+  var V='0.54.0',k='kotak_ver';
   if(localStorage.getItem(k)!==V){
     localStorage.setItem(k,V);
     var jobs=[];
@@ -143,13 +143,13 @@
   <div class="c-ctrl"><button type="button" class="cbtn" id="c-mic" aria-label="Микрофон"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button type="button" class="cbtn" id="c-cam" aria-label="Камера"><svg viewBox="0 0 24 24"><rect x="3" y="6.500" width="12.500" height="11" rx="3"/><path d="M15.500 11l5-3v8l-5-3"/></svg></button><button type="button" class="cbtn red" id="c-end" aria-label="Завершить"><svg viewBox="0 0 24 24"><path d="M5 4h4l1.500 4-2 1.500a11 11 0 0 0 6 6L16 13.500l4 1.500v4a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg></button><button type="button" class="cbtn green" id="c-acc" aria-label="Принять"><svg viewBox="0 0 24 24"><path d="M5 4h4l1.500 4-2 1.500a11 11 0 0 0 6 6L16 13.500l4 1.500v4a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg></button></div>
 </div>
 <div class="toast" id="toast" role="status"></div>
-<div class="sheet" id="sheet" hidden><div class="sheet-body"><div class="react-row" id="react-row"></div><button id="act-reply">Ответить</button><button id="act-copy">Копировать</button><button id="act-fwd">Переслать</button><button id="act-pin">Закрепить</button><button id="act-edit">Изменить</button><button id="act-del-me">Удалить у меня</button><button id="act-report">Пожаловаться</button><button id="act-del-all">Удалить у всех</button><button id="act-close" class="muted">Закрыть</button></div></div>
+<div class="sheet" id="sheet" hidden><div id="mclone"></div><div class="react-row" id="react-row"></div><div class="act-list" id="act-list"><button id="act-reply">Ответить</button><button id="act-copy">Копировать</button><button id="act-fwd">Переслать</button><button id="act-pin">Закрепить</button><button id="act-edit">Изменить</button><button id="act-del-me">Удалить у меня</button><button id="act-report">Пожаловаться</button><button id="act-del-all">Удалить у всех</button><button id="act-close" hidden>Закрыть</button></div></div>
 <div class="sheet" id="chat-sheet" hidden><div class="sheet-body"><h4 id="ch-title"></h4><button id="ch-pin">Закрепить чат</button><button id="ch-arch">В архив</button><button id="ch-del">Удалить чат</button><button id="ch-close" class="muted">Закрыть</button></div></div>
 <div class="sheet" id="fwd-sheet" hidden><div class="sheet-body"><h4>Переслать в чат</h4><div class="fl" id="fwd-list"></div><button id="fwd-close" class="muted">Отмена</button></div></div>
 <div class="sheet" id="rep-sheet" hidden><div class="sheet-body"><h4>Пожаловаться</h4><p class="sub">Выберите причину. Жалоба уйдёт владельцу приложения.</p><button data-r="spam">Спам</button><button data-r="abuse">Оскорбления или травля</button><button data-r="scam">Мошенничество</button><button data-r="inappropriate">Неприемлемый контент</button><button data-r="other">Другое</button><button id="rep-close" class="muted">Отмена</button></div></div>
 <script>
 (function(){
-  var V='0.53.0', st={ok:{},err:[]};
+  var V='0.54.0', st={ok:{},err:[]};
   addEventListener('error',function(e){ st.err.push(e.message||'error'); });
   addEventListener('unhandledrejection',function(e){ st.err.push(String((e.reason&&e.reason.message)||e.reason)); });
   function load(src,ms){ return new Promise(function(res){

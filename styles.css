@@ -1053,3 +1053,40 @@ html.ctui .room-head,html.ctui .tabs{background:var(--ui)}html.ctui .composer{ba
 .mp-t span{font-weight:400;color:var(--mu)}
 #mp-sp{min-width:44px;height:26px;border:1.5px solid var(--mu);border-radius:8px;font-weight:700;font-size:13px;color:var(--tx)}
 #mp-x{color:var(--mu)}
+
+/* 0.54.0: плеер ГС/кружков ниже шапки */
+.mplay{position:relative;z-index:2;margin-top:calc(var(--hh,60px) + 6px)}
+.mplay:not([hidden])+.msgs{padding-top:8px}
+/* 0.54.0: меню сообщения — без рамок и свечений, фон размыт */
+#sheet{display:block;background:#0000004d;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);animation:fadeIn .18s ease-out}
+#sheet[hidden]{display:none}
+#mclone{position:absolute;inset:0;pointer-events:none}
+#sheet .react-row,#sheet .act-list{position:absolute;width:max-content;background:#242426e6;border-radius:26px;box-shadow:none;border:0;animation:fadeIn .18s ease-out}
+#sheet .react-row{max-width:calc(100vw - 20px);padding:5px 6px;margin:0;gap:0;overflow-x:auto;scrollbar-width:none;justify-content:flex-start;flex-wrap:nowrap}
+#sheet .react-row::-webkit-scrollbar{display:none}
+#sheet .react-row[hidden],#act-list button[hidden]{display:none}
+#sheet .react-row button{flex:none;width:auto;padding:4px 7px;font-size:27px;line-height:1.2;background:none;border-radius:50%}
+#sheet .react-row button.on{background:#ffffff1f}
+#sheet .react-row button[data-more]{width:34px;height:34px;padding:0;font-size:20px;margin:auto 4px auto 2px;background:#ffffff1f;color:#fff}
+#sheet .react-row.big{flex-wrap:wrap;width:min(340px,calc(100vw - 20px));max-height:230px;overflow-y:auto;border-radius:22px;padding:8px}
+#sheet .react-row.big button{font-size:25px;padding:4px 6px}
+#act-list{width:250px!important;border-radius:16px!important;overflow:hidden;display:flex;flex-direction:column;gap:1px;background:#ffffff1f!important;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+#act-list button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:0 16px;height:48px;font-size:17px;color:#fff;text-align:left;background:#242426e6;border-radius:0}
+#act-list button:active{background:#3a3a3dee}
+#act-list button::after{content:"";flex:none;width:22px;height:22px;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+#act-list #act-del-me,#act-list #act-del-all,#act-list #act-report{color:#ff5a5a}
+#act-reply{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 5L4 11l6 6M4 11h11a5 5 0 0 1 5 5v2'/%3E%3C/svg%3E")}
+#act-copy{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='8' y='8' width='12' height='12' rx='2.5'/%3E%3Cpath d='M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2'/%3E%3C/svg%3E")}
+#act-fwd{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 5l6 6-6 6M20 11H9a5 5 0 0 0-5 5v2'/%3E%3C/svg%3E")}
+#act-pin{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 4h6l-1 6 3 3H7l3-3zM12 13v8'/%3E%3C/svg%3E")}
+#act-edit{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20h4L19 9l-4-4L4 16zM13 7l4 4'/%3E%3C/svg%3E")}
+#act-del-me{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13'/%3E%3C/svg%3E")}
+#act-report{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v6M12 16.5v.1'/%3E%3C/svg%3E")}
+#act-del-all{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6'/%3E%3C/svg%3E")}
+html.light #sheet{background:#ffffff40}
+html.light #sheet .react-row{background:#f4f4f6eb}
+html.light #sheet .react-row button.on,html.light #sheet .react-row button[data-more]{background:#0000001a;color:#000}
+html.light #act-list{background:#0000001a!important}
+html.light #act-list button{background:#f4f4f6eb;color:#111}
+html.light #act-list button:active{background:#e3e3e8}
+html.light #act-list #act-del-me,html.light #act-list #act-del-all,html.light #act-list #act-report{color:#ff3b30}

@@ -642,19 +642,19 @@ html.light .composer textarea,html.light .attach,html.light .mic,html.light .rec
 html.light .attach{color:var(--tx)}
 html.kb-open .composer{padding-bottom:8px}
 /* ---- v0.38: розовый аккаунт ---- */
-.vbadge.pink{filter:drop-shadow(0 0 7px #ff5fa8cc)}
-.pink .vb-bg,.vbadge.pink .vb-bg{fill:#ff5fa8}.pink .vb-ck,.vbadge.pink .vb-ck{stroke:#fff}
-.avatar.owner.pink{box-shadow:0 0 0 2px var(--bg),0 0 0 4px #ff5fa8,0 0 22px #ff5fa8aa;animation:pkGlow 2.8s ease-in-out infinite}
-.avatar.owner.pink.huge,.avatar.owner.pink.big{box-shadow:0 0 0 3px var(--bg),0 0 0 6px #ff5fa8,0 0 42px #ff5fa8cc}
-.avatar.owner.pink.tav{box-shadow:0 0 0 1.5px #ff5fa8}
-@keyframes pkGlow{50%{filter:drop-shadow(0 0 10px #ff5fa8)}}
-.item.owner-item.pink{background:linear-gradient(100deg,#ff5fa826,#c04bff14 70%,transparent);box-shadow:inset 0 0 0 1px #ff5fa84d,0 0 18px #ff5fa81f}
-.item.owner-item.pink .name{background:linear-gradient(90deg,#ffc2e0,#ff5fa8,#d77bff);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.vbadge.pink{filter:drop-shadow(0 0 7px #a855f7cc)}
+.pink .vb-bg,.vbadge.pink .vb-bg{fill:#a855f7}.pink .vb-ck,.vbadge.pink .vb-ck{stroke:#fff}
+.avatar.owner.pink{box-shadow:0 0 0 2px var(--bg),0 0 0 4px #a855f7,0 0 22px #a855f7aa;animation:pkGlow 2.8s ease-in-out infinite}
+.avatar.owner.pink.huge,.avatar.owner.pink.big{box-shadow:0 0 0 3px var(--bg),0 0 0 6px #a855f7,0 0 42px #a855f7cc}
+.avatar.owner.pink.tav{box-shadow:0 0 0 1.5px #a855f7}
+@keyframes pkGlow{50%{filter:drop-shadow(0 0 10px #a855f7)}}
+.item.owner-item.pink{background:linear-gradient(100deg,#a855f726,#7c3aed14 70%,transparent);box-shadow:inset 0 0 0 1px #a855f74d,0 0 18px #a855f71f}
+.item.owner-item.pink .name{background:linear-gradient(90deg,#e9d5ff,#a855f7,#c4b5fd);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
 .item.owner-item.pink .name .vbadge{-webkit-text-fill-color:initial}
-.own-card.pink{border-color:#ff5fa88c;box-shadow:0 0 48px #ff5fa84d,inset 0 0 40px #ff5fa814;background:linear-gradient(160deg,#2a1230,var(--s2) 60%)}
-.own-card.pink h3{color:#ff7cb8;text-shadow:0 0 16px #ff5fa899}
-.own-card.pink .own-ic{filter:drop-shadow(0 0 16px #ff5fa8cc)}
-.own-x{margin-top:4px;padding:11px;border-radius:14px;background:#ff5fa826;color:#ffb3d6;font-weight:600;box-shadow:inset 0 0 0 1px #ff5fa855}
+.own-card.pink{border-color:#a855f78c;box-shadow:0 0 48px #a855f74d,inset 0 0 40px #a855f714;background:linear-gradient(160deg,#1d1233,var(--s2) 60%)}
+.own-card.pink h3{color:#c084fc;text-shadow:0 0 16px #a855f799}
+.own-card.pink .own-ic{filter:drop-shadow(0 0 16px #a855f7cc)}
+.own-x{margin-top:4px;padding:11px;border-radius:14px;background:#a855f726;color:#ddd6fe;font-weight:600;box-shadow:inset 0 0 0 1px #a855f755}
 #room-title .vbadge.pink,#card-name .vbadge.pink{animation:pkGlow 2.8s ease-in-out infinite}
 
 /* ---- v0.38: плавающая верхняя панель ---- */
@@ -667,10 +667,10 @@ html.kb-open .composer{padding-bottom:8px}
 .room-head .rsearch svg{width:22px;height:22px}
 @media (min-width:761px){.room-head .back{display:none}}
 
-.irow.own-row.pink{color:#ff7cb8;background:linear-gradient(135deg,#ff5fa822,#c04bff14 70%,transparent);box-shadow:inset 0 0 0 1px #ff5fa84d,0 0 24px #ff5fa826;text-shadow:0 0 14px #ff5fa877}
-.irow.own-row.pink small{color:#ffb3d6;text-shadow:none}
-.irow.own-row.pink .vbi{filter:drop-shadow(0 0 6px #ff5fa8)}
-html.light .irow.own-row.pink{color:#d6307f;text-shadow:none}
+.irow.own-row.pink{color:#c084fc;background:linear-gradient(135deg,#a855f722,#7c3aed14 70%,transparent);box-shadow:inset 0 0 0 1px #a855f74d,0 0 24px #a855f726;text-shadow:0 0 14px #a855f777}
+.irow.own-row.pink small{color:#ddd6fe;text-shadow:none}
+.irow.own-row.pink .vbi{filter:drop-shadow(0 0 6px #a855f7)}
+html.light .irow.own-row.pink{color:#7e22ce;text-shadow:none}
 
 /* ---- v0.38: кружки ---- */
 .room{position:relative}
@@ -749,10 +749,10 @@ html.light .irow.own-row.pink{color:#d6307f;text-shadow:none}
 .m:has(.media.round){animation:circlePop .5s cubic-bezier(.2,1.2,.35,1);transform-origin:90% 100%}
 @keyframes circlePop{from{transform:scale(.55);opacity:0}}
 .media.round.playing{box-shadow:0 0 0 3px #ffffff22,0 0 28px #4db0ff66}
-.hrt{display:inline-block;width:.85em;height:.85em;fill:#ff5fa8;vertical-align:-.06em;filter:drop-shadow(0 0 6px #ff5fa8);animation:heartBeat 1.5s ease-in-out infinite;transform-origin:center}
+.hrt{display:inline-block;width:.85em;height:.85em;fill:#a855f7;vertical-align:-.06em;filter:drop-shadow(0 0 6px #a855f7);animation:heartBeat 1.5s ease-in-out infinite;transform-origin:center}
 @keyframes heartBeat{0%,60%,100%{transform:scale(1)}15%{transform:scale(1.28)}30%{transform:scale(.96)}45%{transform:scale(1.18)}}
 .own-card.pink{animation:pUp .3s cubic-bezier(.2,.9,.3,1),pinkAura 3.2s ease-in-out infinite .3s}
-@keyframes pinkAura{50%{box-shadow:0 0 70px #ff5fa877,inset 0 0 50px #ff5fa81f}}
+@keyframes pinkAura{50%{box-shadow:0 0 70px #a855f777,inset 0 0 50px #a855f71f}}
 @media (prefers-reduced-motion:reduce){.rec-hint .chev,.hrt,.vn-lock .up,#mic.hold::before,#mic.hold::after{animation:none!important}}
 
 /* ---- v0.38: голосовые и кружки как в Telegram ---- */
@@ -1036,3 +1036,6 @@ html.mi-c .m:not(.me){background:var(--mi);color:var(--mit)}
 .acc-auth{margin:18px auto 0;max-width:420px;padding:0 16px}.acc-auth p{text-align:center;margin:0 0 6px}
 .acc-i{border-radius:16px;background:var(--s2);margin-top:8px}.acc-i small{display:block;color:var(--mu);font-size:12px}
 .nick-btn{width:100%;text-align:left;background:none;border:0;color:inherit;font:inherit;cursor:pointer}.nick-btn small{color:var(--mu)}
+
+html.bt .m{-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+input[type=range][data-rng]{accent-color:var(--pr)}

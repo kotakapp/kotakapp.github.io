@@ -1039,3 +1039,17 @@ html.mi-c .m:not(.me){background:var(--mi);color:var(--mit)}
 
 html.bt .m{-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 input[type=range][data-rng]{accent-color:var(--pr)}
+
+html.ctui .room-head,html.ctui .tabs{background:var(--ui)}html.ctui .composer{background:var(--ui)}
+
+.m.swpr::after{content:"";width:22px;height:22px;background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232a9bff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 5L4 11l6 6M4 11h11a5 5 0 0 1 5 5v2'/%3E%3C/svg%3E");position:absolute;left:-34px;top:50%;transform:translateY(-50%) scaleX(-1)}
+.tick.pend svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;opacity:.85}
+
+.mplay{display:flex;align-items:center;gap:8px;margin:8px 12px 0;padding:6px 8px 6px 10px;border-radius:20px;background:var(--s2);box-shadow:0 1px 0 var(--line)}
+.mplay[hidden]{display:none}
+.mplay button{display:grid;place-items:center;height:34px;min-width:34px;background:none;border:0;color:var(--pr);font:inherit;cursor:pointer}
+#mp-pp svg{width:22px;height:22px;fill:currentColor}
+.mp-t{flex:1;min-width:0;font-size:15px;font-weight:600;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.mp-t span{font-weight:400;color:var(--mu)}
+#mp-sp{min-width:44px;height:26px;border:1.5px solid var(--mu);border-radius:8px;font-weight:700;font-size:13px;color:var(--tx)}
+#mp-x{color:var(--mu)}

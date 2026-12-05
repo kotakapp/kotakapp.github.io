@@ -1054,10 +1054,10 @@ html.ctui .room-head,html.ctui .tabs{background:var(--ui)}html.ctui .composer{ba
 #mp-sp{min-width:44px;height:26px;border:1.5px solid var(--mu);border-radius:8px;font-weight:700;font-size:13px;color:var(--tx)}
 #mp-x{color:var(--mu)}
 
-/* 0.55.0: плеер ГС/кружков ниже шапки */
+/* 0.56.0: плеер ГС/кружков ниже шапки */
 .mplay{position:relative;z-index:2;margin-top:calc(var(--hh,60px) + 6px)}
 .mplay:not([hidden])+.msgs{padding-top:8px}
-/* 0.55.0: меню сообщения — без рамок и свечений, фон размыт */
+/* 0.56.0: меню сообщения — без рамок и свечений, фон размыт */
 #sheet{display:block;background:#0000004d;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);animation:fadeIn .18s ease-out}
 #sheet[hidden]{display:none}
 #mclone{position:absolute;inset:0;pointer-events:none}
@@ -1090,13 +1090,13 @@ html.light #act-list{background:#0000001a!important}
 html.light #act-list button{background:#f4f4f6eb;color:#111}
 html.light #act-list button:active{background:#e3e3e8}
 html.light #act-list #act-del-me,html.light #act-list #act-del-all,html.light #act-list #act-report{color:#ff3b30}
-/* 0.55.0 */
+/* 0.56.0 */
 .m{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .tick.fail{display:inline-grid;vertical-align:middle}.tick.fail svg{width:16px;height:16px}.tick.fail svg circle{fill:#ff3b30;stroke:none}.tick.fail svg path{fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round}
 .m .sfail{font-size:12px;font-weight:600;color:#ffb3ad;margin-top:2px;text-align:right}
 html.light .m:not(.me) .sfail{color:#ff3b30}
 
-/* 0.55.0 */
+/* 0.56.0 */
 .dots::after,.tdots::after{content:"";display:inline-block;width:1.2em;text-align:left;animation:tdots 1.2s steps(4) infinite}
 @keyframes tdots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
 .pin-bar{display:flex;align-items:center;gap:8px}
@@ -1119,3 +1119,27 @@ html.light .rem-ban{background:#f4f4f6f2;color:#111}
 #act-tr{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 5h9M8.5 3v2M6 5c1 4 3.500 6.500 7 8M12 5c-1 4-4 7-8 9M12 20l4-9 4 9M13.500 17h5'/%3E%3C/svg%3E")}
 #act-remind{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='13' r='8'/%3E%3Cpath d='M12 9v4l2.500 2M5 4L3 6M19 4l2 2'/%3E%3C/svg%3E")}
 #act-fav{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l2.700 5.600 6.100.9-4.400 4.300 1 6.100L12 17l-5.400 2.900 1-6.100L3.200 9.500l6.100-.9z'/%3E%3C/svg%3E")}
+/* 0.56.0 */
+#room{position:relative}
+.selbar{position:absolute;left:0;right:0;bottom:0;z-index:6;display:flex;align-items:center;gap:6px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#0c1730;box-shadow:0 -1px 0 var(--line)}
+.selbar[hidden]{display:none}
+.selbar button{background:none;border:0;color:var(--pr,#2a9bff);font:inherit;font-weight:600;padding:10px 8px}.selbar button.dng{color:#ff5a5a}.selbar b{font-size:17px;margin:0 4px}.selbar span{flex:1}
+html.light .selbar{background:#f4f4f6}
+.selmode .composer{visibility:hidden}
+.m.sel{filter:brightness(1.18) saturate(1.15)}
+.m.sel::before{content:"✓";position:absolute;right:-6px;top:-6px;width:22px;height:22px;border-radius:50%;background:#2a9bff;color:#fff;font-size:14px;line-height:22px;text-align:center;font-weight:700;z-index:2}
+.ss-it,.hc-it{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.ss-it small{display:block;color:var(--mu);font-size:12.5px;margin-top:2px}.ss-it button,.hc-it button{background:none;border:0;color:var(--pr,#2a9bff);font:inherit;padding:6px 4px}.hc-it button:first-child{flex:1;text-align:left;color:var(--tx);font-size:16px}
+#hc-box input,#st-box input,#st-box select{width:100%;padding:12px 14px;border-radius:12px;border:0;background:var(--s2,#ffffff14);color:var(--tx);font:inherit;margin-top:8px}
+.st-pre{display:flex;flex-wrap:wrap;gap:8px}.st-pre button{padding:8px 12px;border-radius:16px;border:0;background:var(--s2,#ffffff14);color:var(--tx);font:inherit;font-size:14px}
+.st-act{display:flex;gap:10px;margin-top:12px}.st-act button{flex:1;padding:12px;border-radius:12px;border:0;font:inherit}.st-act button:last-child{background:var(--s2,#ffffff14);color:var(--tx)}
+.gifm img{display:block;max-width:min(240px,62vw);border-radius:14px}
+.gifp-b{width:100%;max-height:68vh;background:#0e1730;border-radius:22px 22px 0 0;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
+html.light .gifp-b{background:#fff}
+.gifp-h{display:flex;gap:8px;padding:12px}.gifp-h input{flex:1;padding:11px 14px;border-radius:14px;border:0;background:var(--s2,#ffffff14);color:var(--tx);font:inherit}.gifp-h button{width:40px;border:0;background:none;color:var(--mu);font-size:18px}
+.gifp-g{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:0 8px;overflow-y:auto;min-height:200px}.gifp-g button{padding:0;border:0;background:#ffffff0f;border-radius:10px;overflow:hidden;aspect-ratio:1}.gifp-g img{width:100%;height:100%;object-fit:cover;display:block}.gifp-g p{grid-column:1/-1}
+.gif-tab{font-weight:700}
+.c-min{position:absolute;left:14px;top:calc(14px + env(safe-area-inset-top));width:42px;height:42px;border-radius:50%;border:0;background:#ffffff26;color:#fff;display:grid;place-items:center;z-index:3}.c-min svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.call.mini{inset:auto!important;top:90px;right:12px;width:104px!important;height:144px!important;padding:6px!important;border-radius:20px!important;overflow:hidden;z-index:60;box-shadow:0 8px 30px #000a;touch-action:none;cursor:pointer}
+.call.mini .c-ctrl,.call.mini .c-min,.call.mini .c-local{display:none!important}
+.call.mini .c-top{transform:scale(.55);transform-origin:top center;margin-top:8px}.call.mini .c-top h2{font-size:20px}

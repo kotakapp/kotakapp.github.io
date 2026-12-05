@@ -52,6 +52,7 @@ Deno.serve(async (req) => {
     // 1) вебхук на INSERT в messages
     if (b.record && req.headers.get('x-webhook-secret') === Deno.env.get('WEBHOOK_SECRET')) {
       const m = b.record;
+      if (m.silent) return new Response(JSON.stringify({ ok: true, silent: true }), { headers: CORS });
       let memQ: any = await sb.from('conversation_members').select('user_id,muted').eq('conversation_id', m.conversation_id); if (memQ.error) memQ = await sb.from('conversation_members').select('user_id').eq('conversation_id', m.conversation_id);
       const [{ data: mem }, { data: me }] = await Promise.all([Promise.resolve(memQ), sb.from('profiles').select('display_name,username,avatar_url').eq('id', m.sender_id).maybeSingle()]);
       const { data: cv } = await sb.from('conversations').select('type,title').eq('id', m.conversation_id).maybeSingle();

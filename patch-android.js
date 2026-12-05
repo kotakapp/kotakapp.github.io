@@ -357,7 +357,13 @@ m=m.replace('</manifest>',add+'\n    <uses-feature android:name="android.hardwar
 fs.writeFileSync(mp,m);
 // версия
 const gp=path.join(A,'build.gradle'); let g=fs.readFileSync(gp,'utf8');
-g=g.replace(/versionCode \d+/,'versionCode '+ver).replace(/versionName "[^"]*"/,'versionName "'+ver+'.0"'); fs.writeFileSync(gp,g);
+const vstr=(fs.readFileSync(path.join(root,'app.js'),'utf8').match(/APP_VERSION='([^']+)'/)||[])[1]||'1.0.0';
+g=g.replace(/versionCode \d+/,'versionCode '+ver).replace(/versionName "[^"]*"/,'versionName "'+vstr+'"');
+// постоянная подпись: новый APK ставится поверх старого без удаления
+{ const ks=path.join(root,'kotak.keystore').replace(/\\/g,'/');
+  if(fs.existsSync(ks)&&!g.includes('kotak-fixed-sign')) g+=`\n// kotak-fixed-sign\nandroid {\n    signingConfigs {\n        debug {\n            storeFile file('${ks}')\n            storePassword 'kotak123'\n            keyAlias 'kotak'\n            keyPassword 'kotak123'\n        }\n    }\n}\n`;
+  else if(!fs.existsSync(ks)) console.warn('kotak.keystore не найден — APK подпишется случайным ключом'); }
+fs.writeFileSync(gp,g);
 // цвета статус-бара/навигации
 const sp=path.join(A,'src/main/res/values/styles.xml'); let s=fs.readFileSync(sp,'utf8');
 s=s.replace(/(<style name="AppTheme\.NoActionBar"[^>]*>)/,'$1\n        <item name="android:statusBarColor">#050914</item>\n        <item name="android:navigationBarColor">#050914</item>\n        <item name="android:windowBackground">#050914</item>'); fs.writeFileSync(sp,s);

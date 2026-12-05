@@ -1054,10 +1054,10 @@ html.ctui .room-head,html.ctui .tabs{background:var(--ui)}html.ctui .composer{ba
 #mp-sp{min-width:44px;height:26px;border:1.5px solid var(--mu);border-radius:8px;font-weight:700;font-size:13px;color:var(--tx)}
 #mp-x{color:var(--mu)}
 
-/* 0.56.0: плеер ГС/кружков ниже шапки */
+/* 0.57.0: плеер ГС/кружков ниже шапки */
 .mplay{position:relative;z-index:2;margin-top:calc(var(--hh,60px) + 6px)}
 .mplay:not([hidden])+.msgs{padding-top:8px}
-/* 0.56.0: меню сообщения — без рамок и свечений, фон размыт */
+/* 0.57.0: меню сообщения — без рамок и свечений, фон размыт */
 #sheet{display:block;background:#0000004d;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);animation:fadeIn .18s ease-out}
 #sheet[hidden]{display:none}
 #mclone{position:absolute;inset:0;pointer-events:none}
@@ -1090,13 +1090,13 @@ html.light #act-list{background:#0000001a!important}
 html.light #act-list button{background:#f4f4f6eb;color:#111}
 html.light #act-list button:active{background:#e3e3e8}
 html.light #act-list #act-del-me,html.light #act-list #act-del-all,html.light #act-list #act-report{color:#ff3b30}
-/* 0.56.0 */
+/* 0.57.0 */
 .m{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .tick.fail{display:inline-grid;vertical-align:middle}.tick.fail svg{width:16px;height:16px}.tick.fail svg circle{fill:#ff3b30;stroke:none}.tick.fail svg path{fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round}
 .m .sfail{font-size:12px;font-weight:600;color:#ffb3ad;margin-top:2px;text-align:right}
 html.light .m:not(.me) .sfail{color:#ff3b30}
 
-/* 0.56.0 */
+/* 0.57.0 */
 .dots::after,.tdots::after{content:"";display:inline-block;width:1.2em;text-align:left;animation:tdots 1.2s steps(4) infinite}
 @keyframes tdots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
 .pin-bar{display:flex;align-items:center;gap:8px}
@@ -1119,7 +1119,7 @@ html.light .rem-ban{background:#f4f4f6f2;color:#111}
 #act-tr{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 5h9M8.5 3v2M6 5c1 4 3.500 6.500 7 8M12 5c-1 4-4 7-8 9M12 20l4-9 4 9M13.500 17h5'/%3E%3C/svg%3E")}
 #act-remind{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='13' r='8'/%3E%3Cpath d='M12 9v4l2.500 2M5 4L3 6M19 4l2 2'/%3E%3C/svg%3E")}
 #act-fav{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l2.700 5.600 6.100.9-4.400 4.300 1 6.100L12 17l-5.400 2.900 1-6.100L3.200 9.500l6.100-.9z'/%3E%3C/svg%3E")}
-/* 0.56.0 */
+/* 0.57.0 */
 #room{position:relative}
 .selbar{position:absolute;left:0;right:0;bottom:0;z-index:6;display:flex;align-items:center;gap:6px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#0c1730;box-shadow:0 -1px 0 var(--line)}
 .selbar[hidden]{display:none}
@@ -1143,3 +1143,113 @@ html.light .gifp-b{background:#fff}
 .call.mini{inset:auto!important;top:90px;right:12px;width:104px!important;height:144px!important;padding:6px!important;border-radius:20px!important;overflow:hidden;z-index:60;box-shadow:0 8px 30px #000a;touch-action:none;cursor:pointer}
 .call.mini .c-ctrl,.call.mini .c-min,.call.mini .c-local{display:none!important}
 .call.mini .c-top{transform:scale(.55);transform-origin:top center;margin-top:8px}.call.mini .c-top h2{font-size:20px}
+
+
+/* CT-GEN-START */
+/* авто: во «своей теме» заменяет зашитые синие цвета на переменные темы */
+html.ct ::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--pr) 20%,transparent)}
+html.ct .round{background:color-mix(in srgb,var(--s2) 80%,transparent)}
+html.ct .menu{background:color-mix(in srgb,var(--s2) 93%,transparent)}
+html.ct .menu button:hover{background:color-mix(in srgb,var(--pr) 13%,transparent)}
+html.ct .filter[aria-pressed=true]{background:color-mix(in srgb,var(--pr) 15%,transparent)}
+html.ct .item:hover{background:color-mix(in srgb,var(--pr) 7%,transparent)}
+html.ct .tabs{background:color-mix(in srgb,var(--s2) 85%,transparent)}
+html.ct .empty p{background:color-mix(in srgb,var(--s2) 80%,transparent)}
+html.ct .tick.read{color:var(--pr)}
+html.ct .sheet{background:color-mix(in srgb,var(--bg) 80%,transparent)}
+html.ct .sheet-body{background:var(--s2)}
+html.ct .sheet-body button:hover{background:color-mix(in srgb,var(--pr) 12%,transparent)}
+html.ct .react-row button.on{background:color-mix(in srgb,var(--pr) 18%,transparent)}
+html.ct .gbody input{background:var(--s2)}
+html.ct .secondary{background:color-mix(in srgb,var(--s2) 80%,transparent)}
+html.ct .toast{background:color-mix(in srgb,var(--s2) 95%,transparent)}
+html.ct .auth-card{background:color-mix(in srgb,var(--s2) 80%,transparent)}
+html.ct .auth-card label input{background:var(--s2)}
+html.ct .avatar.photo{background-color:var(--s2)}
+html.ct .actions button{background:color-mix(in srgb,var(--s2) 80%,transparent)}
+html.ct .info{background:color-mix(in srgb,var(--s2) 80%,transparent)}
+html.ct .seg{background:color-mix(in srgb,var(--s2) 85%,transparent)}
+html.ct .seg button.on{background:color-mix(in srgb,var(--pr) 18%,transparent)}
+html.ct .lrow,html.ct .vrow{background:color-mix(in srgb,var(--s2) 80%,transparent)}
+html.ct .vrow .vplay{background:color-mix(in srgb,var(--pr) 20%,transparent)}
+html.ct .bio-box textarea{background:color-mix(in srgb,var(--s2) 80%,transparent)}
+html.ct .cbtn{background:color-mix(in srgb,var(--s2) 80%,transparent)}
+html.ct .chips button{background:color-mix(in srgb,var(--s2) 80%,transparent)}
+html.ct .item .go{background:color-mix(in srgb,var(--pr) 12%,transparent)}
+html.ct .bio-line{background:color-mix(in srgb,var(--s2) 80%,transparent)}
+html.ct .pempty svg{color:var(--pr)}
+html.ct .card2{background:color-mix(in srgb,var(--s2) 80%,transparent)}
+html.ct .srow+.srow::before{background:color-mix(in srgb,var(--pr) 11%,transparent)}
+html.ct .srow .ic{background:color-mix(in srgb,var(--pr) 12%,transparent)}
+html.ct .srow:active{background:color-mix(in srgb,var(--pr) 8%,transparent)}
+html.ct .pill{background:color-mix(in srgb,var(--ac) 11%,transparent)}
+html.ct .segs button{background:var(--s2)}
+html.ct .segs button.on{background:var(--pr)}
+html.ct .fld input,html.ct .fld textarea{background:color-mix(in srgb,var(--s2) 80%,transparent)}
+html.ct .srow .go{background:color-mix(in srgb,var(--pr) 12%,transparent)}
+html.ct .tka button{background:color-mix(in srgb,var(--pr) 12%,transparent)}
+html.ct .stt{background:var(--s2)}
+html.ct .stn-card textarea{background:var(--s2)}
+html.ct .promo{background:color-mix(in srgb,var(--bg) 80%,transparent)}
+html.ct .pcard .steps li{background:color-mix(in srgb,var(--pr) 8%,transparent)}
+html.ct .pbtn.ghost{background:color-mix(in srgb,var(--pr) 11%,transparent)}
+html.ct .pin-bar{background:color-mix(in srgb,var(--s2) 90%,transparent)}
+html.ct .wp-up{background:color-mix(in srgb,var(--s2) 80%,transparent)}
+@media (max-width:760px){html.ct .tabs button.on{background:color-mix(in srgb,var(--pr) 15%,transparent)}}
+html.ct .rs-res mark{background:color-mix(in srgb,var(--pr) 27%,transparent)}
+@media (max-width:760px){html.ct .tabs{background:color-mix(in srgb,var(--s1) 96%,transparent)}}
+@media (max-width:760px){html.ct .room-head{background:var(--s1)}}
+html.ct #sd b{background:var(--pr)}
+html.ct .dsep.unr{background:color-mix(in srgb,var(--pr) 13%,transparent);color:var(--pr)}
+html.ct .vn-ov{background:color-mix(in srgb,var(--bg) 53%,transparent)}
+html.ct .vplay.tg{background:var(--pr)}
+html.ct .vun{background:var(--pr)}
+html.ct .rec-wave i{background:var(--pr)}
+html.ct .flag-chip{background:color-mix(in srgb,var(--bg) 60%,transparent)}
+html.ct button.irow:active{background:color-mix(in srgb,var(--pr) 12%,transparent)}
+html.ct .attach.onceb.on{background:var(--pr)}
+html.ct .once.open .ic{background:var(--pr)}
+html.ct .ov-bar i{background:var(--pr)}
+html.ct #sec-cover{background:color-mix(in srgb,var(--bg) 93%,transparent)}
+html.ct .recbar .rec-once.on{background:var(--pr)}
+html.ct .att-ov{background:color-mix(in srgb,var(--bg) 60%,transparent)}
+html.ct .att-body{background:var(--s1)}
+html.ct .att-tile:active{background:color-mix(in srgb,var(--pr) 13%,transparent)}
+html.ct .att-tile .ic2{background:var(--pr)}
+html.ct .att-stub .big{color:var(--pr)}
+html.ct .att-stub span{background:color-mix(in srgb,var(--pr) 13%,transparent);color:var(--pr)}
+html.ct .att-tabs button.on{background:color-mix(in srgb,var(--pr) 18%,transparent);color:var(--pr)}
+html.ct .fcard .fi{background:var(--pr)}
+html.ct .med-row button.on{background:var(--pr)}
+html.ct .med-tm.on{background:var(--pr)}
+html.ct .med-tx.ok{color:var(--pr)}
+html.ct .med-menu button.cur{color:var(--pr)}
+html.ct .med-txt button{background:var(--pr)}
+html.ct .tph{background:var(--pr)}
+html.ct .med-busy u{background:var(--pr)}
+html.ct .fr-b.r{background:var(--pr)}
+html.ct .fr-pill.on i{background:var(--pr);border-color:var(--pr)}
+html.ct .pview{background:color-mix(in srgb,var(--pr) 10%,transparent)}
+html.ct .fs-hid button{background:color-mix(in srgb,var(--pr) 10%,transparent)}
+html.ct .rh-pill,html.ct .room-head .back,html.ct .room-head .rsearch,html.ct .composer textarea,html.ct .attach,html.ct .mic,html.ct .recbar,html.ct .reply-bar{background:color-mix(in srgb,var(--bg) 32%,transparent)}
+html.ct .qrx-g button.on{background:color-mix(in srgb,var(--pr) 18%,transparent)}
+html.ct .stkp-t button.on{background:color-mix(in srgb,var(--pr) 18%,transparent)}
+html.ct .stke{background:var(--bg)}
+html.ct .stke-top .pri{background:var(--pr)}
+html.ct .stke-row button.on{background:var(--pr)}
+html.ct .rem-ban button{color:var(--pr)}
+html.ct .selbar{background:var(--s2)}
+html.ct .gifp-b{background:var(--s2)}
+html.ct .page{background:radial-gradient(700px 420px at 100% 100%,color-mix(in srgb,var(--pr) 13%,transparent),transparent 70%),var(--bg)}
+/* CT-GEN-END */
+html.ct .selbar,html.ct .gifp-b{background:var(--s1)}
+html.ct .pin-seg i.on{background:var(--pr)}
+/* 0.57.0 */
+.ymt{margin-bottom:6px}
+.ymc{min-width:230px;max-width:min(300px,70vw);background:#00000026;border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px}
+html.light .m:not(.me) .ymc{background:#0000000d}
+.ymc-h{display:flex;align-items:center;gap:10px}.ymc-i{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:#ffdb4d;color:#000;font-size:20px;font-weight:700}
+.ymc-h b{display:block;font-size:15px}.ymc-h small{opacity:.7;font-size:12.5px}
+.ymc-pl{display:flex;flex-direction:column;gap:6px}.ymc-pl iframe{display:block;width:100%}
+.ymc-pl button{border:0;border-radius:10px;padding:10px 12px;font:inherit;font-size:14px;font-weight:600;background:#ffffff26;color:inherit;text-align:center}
+.ymc-pl button[data-ym=play]{background:#ffdb4d;color:#000}

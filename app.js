@@ -362,7 +362,7 @@ async function openChat(chat) {
   try{ const {data:pc}=await client.from('conversations').select('pinned_message_id').eq('id',chat.id).maybeSingle(); if(pc&&current?.id===chat.id){ pinnedId=pc.pinned_message_id||null; } }catch(e){} loadPins(chat); loadStatus(chat);
 }
 const nameOf=uid=>{ if(uid===me.id) return 'Вы'; const p=(currentChat()?.participants||[]).find(x=>x.user_id===uid)?.profiles; return p?.display_name||p?.username||'Участник'; };
-const previewOf=m=>m?(m.deleted_at?'Сообщение удалено':callPrev(m)?callPrev(m):/^\[\[gif\]\]/.test(m.content||'')?'GIF':m.message_type==='voice'?'Голосовое':m.message_type==='image'?(m.content==='[[stk]]'?'Стикер':'Фото'):m.message_type==='video'?'Видео':String(m.content||'Вложение').slice(0,90)):'Сообщение';
+const previewOf=m=>m?(m.deleted_at?'Сообщение удалено':callPrev(m)?callPrev(m):/^\[\[gif\]\]/.test(m.content||'')?'GIF':(m.message_type==='text'&&ymFind(m.content))?'♪ Яндекс Музыка':m.message_type==='voice'?'Голосовое':m.message_type==='image'?(m.content==='[[stk]]'?'Стикер':'Фото'):m.message_type==='video'?'Видео':String(m.content||'Вложение').slice(0,90)):'Сообщение';
 function quoteHtml(id){ const o=msgMap.get(id); return `<div class="q" data-goto="${esc(id)}"><b>${o?esc(nameOf(o.sender_id)):'Ответ'}</b> ${esc(previewOf(o))}</div>`; }
 async function fillQuote(div,id){
   if(msgMap.has(id)) return;
@@ -397,6 +397,7 @@ function fillMessage(div,m){
   }
   const ci=callInfo(m);
   const body=ci?callHtml(ci):(m.message_type==='text'&&/^\[\[gif\]\]https:\/\//.test(m.content||''))?gifHtml(m)
+    :(m.message_type==='text'&&ymFind(m.content))?ymHtml(m)
     :(m.once&&['image','video','voice'].includes(m.message_type))?onceHtml(m,mine)
     :(m.message_type==='file')?fileHtml(m)
     :(m.message_type==='voice'&&m.media_path)
@@ -538,7 +539,7 @@ async function sendMessage(event) {
   appendMessage({...row,id:tmpId,created_at:new Date().toISOString()}); replyTo=null; $('reply-bar').hidden=true;
   failedMsgs.set(tmpId,{row,cid:cid0,rid,content}); sendRow(tmpId);
 }
-/* 0.56.0: неотправленное сообщение остаётся в чате с красным значком и повтором по тапу */
+/* 0.57.0: неотправленное сообщение остаётся в чате с красным значком и повтором по тапу */
 const failedMsgs=new Map();
 const TICKF='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 7v6.5M12 16.6v.1"/></svg>';
 function markFailed(tEl){ if(!tEl) return; tEl.classList.add('failed'); const t=tEl.querySelector('.tick'); if(t){ t.className='tick fail'; t.innerHTML=TICKF; } if(!tEl.querySelector('.sfail')){ const d=document.createElement('div'); d.className='sfail'; d.textContent='Ошибка отправки · нажми, чтобы повторить'; tEl.appendChild(d); } }
@@ -891,6 +892,7 @@ buildReactRow(false);
 $('msgs').onclick=e=>{
   if(Date.now()-msgLpT<700) return;
   if(selMode){ const sm=e.target.closest('.m'); if(sm) selToggle(sm); return; }
+  { const yb=e.target.closest('[data-ym]'); if(yb){ ymClick(yb); return; } }
   const ph=e.target.closest('.mph'); if(ph){ const box=ph.closest('.media'); delete box.dataset.done; box.dataset.manual='1'; loadMedia(box); return; }
   const wv=e.target.closest('.wave'); if(wv){ const pb0=wv.closest('.vm').querySelector('.vplay'); if(pb0===voiceBtn&&voiceAudio){ const rc=wv.getBoundingClientRect(), tt=Number.isFinite(voiceAudio.duration)?voiceAudio.duration:Number(pb0.dataset.ms)/1000; try{ voiceAudio.currentTime=Math.max(0,Math.min(1,(e.clientX-rc.left)/rc.width))*tt; }catch(_){} } else toggleVoice(pb0); return; }
   const pb=e.target.closest('.vplay'); if(pb){ toggleVoice(pb); return; }
@@ -903,7 +905,7 @@ $('msgs').onclick=e=>{
   const nw=Date.now(); if(m._lt&&nw-m._lt<320){ m._lt=0; quickReact(m.dataset.id); return; }
   m._lt=nw;
 };
-/* 0.56.0: меню сообщения — только по удержанию, с вибрацией */
+/* 0.57.0: меню сообщения — только по удержанию, с вибрацией */
 let msgLpT=0;
 { const ms=$('msgs'); let tm=null,x0=0,y0=0; const cancel=()=>{ clearTimeout(tm); tm=null; };
   ms.addEventListener('touchstart',e=>{ cancel(); const m=e.target.closest('.m:not(.deleted)'); if(!m||String(m.dataset.id).startsWith('tmp-')||m.classList.contains('failed')||e.touches.length>1||selMode) return; const t=e.touches[0]; x0=t.clientX; y0=t.clientY; tm=setTimeout(()=>{ tm=null; msgLpT=Date.now(); try{ navigator.vibrate?.(35); }catch(_){} openMsgSheet(m); },380); },{passive:true});
@@ -921,7 +923,7 @@ function openMsgSheet(m){
   $('act-edit').hidden=!(mine&&!del&&!['voice','image','video','file'].includes(msg.message_type)); $('act-del-all').hidden=!(mine&&!del);
   $('sheet').hidden=false; msgSheetLayout(m);
 }
-/* 0.56.0: меню сообщения — сообщение на месте, фон размыт, реакции сверху, действия снизу */
+/* 0.57.0: меню сообщения — сообщение на месте, фон размыт, реакции сверху, действия снизу */
 function msgSheetLayout(m){
   const sh=$('sheet'), cl=$('mclone'), rx=$('react-row'), ls=$('act-list'), vw=innerWidth, vh=innerHeight, pad=10;
   const r=(m||sh._src).getBoundingClientRect(); sh._src=m||sh._src; const mine=sh._src.classList.contains('me');
@@ -1806,7 +1808,7 @@ async function togglePush(){
     toast('Уведомления включены'); updatePushBtn();
   }catch(e){ toast('Уведомления: '+(e.message||e)); }
 }
-const APP_VERSION='0.56.0';
+const APP_VERSION='0.57.0';
 async function runDiag(){
   const out=[]; const t=async(name,fn)=>{ try{ const r=await fn(); out.push((r&&r.error?'[FAIL] ':'[OK] ')+name+(r&&r.error?': '+r.error.message:'')); }catch(e){ out.push('[FAIL] '+name+': '+(e.message||e)); } };
   await t('messages.reply_to_id',()=>client.from('messages').select('id,reply_to_id').limit(1));
@@ -1863,7 +1865,7 @@ function applyPrefs(){
   document.body.classList.toggle('hide-time',pref('time','1')==='0');
   const th=pref('theme','dark'), lt=th==='light', am=th==='amoled', ct=th==='custom', de=document.documentElement;
   const cl=lt||(ct&&pref('ct_base','dark')==='light'); let ctBg='';
-  de.classList.toggle('amoled',am); de.classList.toggle('light',cl);
+  de.classList.toggle('amoled',am); de.classList.toggle('light',cl); de.classList.toggle('ct',ct);
   for(const p of ['--bg','--s1','--s2','--s3','--sf','--pr','--ac','--glow','--ui']) de.style.removeProperty(p); de.classList.remove('ctui');
   if(ct){ const bg=pref('ct_bg',''), ac=pref('ct_ac','');
     if(HEX6.test(bg)){ ctBg=bg; const st=de.style; st.setProperty('--bg',bg); st.setProperty('--s1',mixHex(bg,'#ffffff',cl?.6:.04)); st.setProperty('--s2',mixHex(bg,'#ffffff',cl?.6:.08)); st.setProperty('--s3',cl?mixHex(bg,'#000000',.06):mixHex(bg,'#ffffff',.13)); if(cl) st.setProperty('--sf',bg); }
@@ -2664,7 +2666,7 @@ function edVideo(f){
     V.close(); await sendPrepared({blob,type,ext,kind:'video',caption:cap,tm:V.tm}); medNext(); });
 }
 
-/* ======== 0.56.0: избранное, отложенные и напоминания, перевод, ГС ======== */
+/* ======== 0.57.0: избранное, отложенные и напоминания, перевод, ГС ======== */
 const hhmm=d=>d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
 const fmtWhen=d=>{ const t=new Date(); return (d.toDateString()===t.toDateString()?'сегодня':d.toLocaleDateString([],{day:'numeric',month:'short'}))+' в '+hhmm(d); };
 /* --- ГС: продолжить с места остановки, следующее автоматически --- */
@@ -2741,7 +2743,7 @@ function remShow(r){ try{ navigator.vibrate?.([200,100,200]); }catch(_){} docume
   try{ if(window.Notification&&Notification.permission==='granted'&&document.hidden) new Notification('Напоминание · '+r.title,{body:r.text}); }catch(_){} }
 setInterval(remTick,15000);
 
-/* ======== 0.56.0 ======== */
+/* ======== 0.57.0 ======== */
 let selMode=false, selIds=new Set(), fwdMulti=null, silentNext=false, hcUnlocked=false, badgeN=-1;
 /* --- Выбор нескольких сообщений --- */
 $('act-sel').onclick=()=>{ const id=target?.id; $('sheet').hidden=true; if(id) selStart(id); };
@@ -2835,3 +2837,21 @@ function updateBadge(){ if(!me) return; let n=0; for(const c of chats){ if(isHid
   call.addEventListener('pointerup',()=>{ if(!dn) return; dn=false; if(!mv&&call.classList.contains('mini')){ call.classList.remove('mini'); call.style.cssText=''; } });
   call.addEventListener('pointercancel',()=>{ dn=false; });
   new MutationObserver(()=>{ if(call.hidden){ call.classList.remove('mini'); call.style.cssText=''; } }).observe(call,{attributes:true,attributeFilter:['hidden']}); } }
+
+/* ======== 0.57.0: Яндекс Музыка — карточка и встроенный плеер ======== */
+const YM_RE=/https?:\/\/music\.yandex\.(?:ru|com|kz|by|uz|net)\/[^\s<>"']+/i;
+function ymFind(t){ const m=String(t||'').match(YM_RE); if(!m) return null; const u=m[0].replace(/[.,;:!?)]+$/,''); let p; try{ p=new URL(u); }catch(e){ return null; }
+  const seg=p.pathname.split('/').filter(Boolean), host='https://music.yandex.ru'; let kind='Ссылка', emb='', i;
+  if((i=seg.indexOf('track'))>=0&&seg[i+1]){ kind='Трек'; if(seg[0]==='album'&&seg[1]) emb=`${host}/iframe/track/${seg[i+1]}/${seg[1]}`; }
+  else if(seg[0]==='album'&&seg[1]){ kind='Альбом'; emb=`${host}/iframe/album/${seg[1]}`; }
+  else if(seg[0]==='users'&&seg[2]==='playlists'&&seg[3]){ kind='Плейлист'; emb=`${host}/iframe/playlist/${seg[1]}/${seg[3]}`; }
+  else if(seg[0]==='playlists') kind='Плейлист';
+  else if(seg[0]==='artist') kind='Исполнитель';
+  return {url:u,kind,emb,text:String(t).replace(m[0],'').trim()}; }
+function ymHtml(m){ const y=ymFind(m.content);
+  return (y.text?`<div class="ymt">${esc(y.text)}</div>`:'')+`<div class="ymc" data-url="${esc(y.url)}"><div class="ymc-h"><span class="ymc-i">♪</span><div><b>Яндекс Музыка</b><small>${y.kind}</small></div></div><div class="ymc-pl">${y.emb?`<button type="button" data-ym="play" data-emb="${esc(y.emb)}" data-h="${y.kind==='Трек'?'120':'380'}">▶ Слушать здесь</button>`:''}<button type="button" data-ym="open">Открыть в Яндекс Музыке</button></div></div>`; }
+function ymOpen(u){ if(!/^https:\/\/music\.yandex\./i.test(u)) return; try{ window.open(u,window.Capacitor?.isNativePlatform?.()?'_system':'_blank','noopener'); }catch(e){ location.href=u; } }
+function ymClick(b){ const card=b.closest('.ymc'); if(!card) return; const url=card.dataset.url;
+  if(b.dataset.ym==='open') return ymOpen(url);
+  const emb=b.dataset.emb||''; if(!/^https:\/\/music\.yandex\.ru\/iframe\//.test(emb)) return ymOpen(url);
+  const box=card.querySelector('.ymc-pl'); box.innerHTML=`<iframe src="${esc(emb)}" width="100%" height="${Number(b.dataset.h)||120}" frameborder="0" allow="clipboard-write; autoplay" loading="lazy" style="border:0;border-radius:12px"></iframe><button type="button" data-ym="open">Открыть в Яндекс Музыке</button>`; }

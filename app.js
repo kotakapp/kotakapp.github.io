@@ -1808,7 +1808,7 @@ async function togglePush(){
     toast('Уведомления включены'); updatePushBtn();
   }catch(e){ toast('Уведомления: '+(e.message||e)); }
 }
-const APP_VERSION='0.57.1';
+const APP_VERSION='0.58.0';
 async function runDiag(){
   const out=[]; const t=async(name,fn)=>{ try{ const r=await fn(); out.push((r&&r.error?'[FAIL] ':'[OK] ')+name+(r&&r.error?': '+r.error.message:'')); }catch(e){ out.push('[FAIL] '+name+': '+(e.message||e)); } };
   await t('messages.reply_to_id',()=>client.from('messages').select('id,reply_to_id').limit(1));
@@ -2855,3 +2855,183 @@ function ymClick(b){ const card=b.closest('.ymc'); if(!card) return; const url=c
   if(b.dataset.ym==='open') return ymOpen(url);
   const emb=b.dataset.emb||''; if(!/^https:\/\/music\.yandex\.ru\/iframe\//.test(emb)) return ymOpen(url);
   const box=card.querySelector('.ymc-pl'); box.innerHTML=`<iframe src="${esc(emb)}" width="100%" height="${Number(b.dataset.h)||120}" frameborder="0" allow="clipboard-write; autoplay" loading="lazy" style="border:0;border-radius:12px"></iframe><button type="button" data-ym="open">Открыть в Яндекс Музыке</button>`; }
+
+/* ======== 0.58.0: истории как в Telegram — лента кружков, плеер, редактор с превью, приватность ======== */
+const stProf={}, stSeenViews=new Set(), stNoPoster=new Set(); let stMuted=false, stDraft=null;
+const STDUR=5000, STPRIV={all:'Все',chats:'Только мои чаты',nobody:'Никто'};
+const stPosterOf=p=>p+'.jpg';
+async function stPrefetch(list){
+  const need=[], posters=new Set(); (list||[]).forEach(x=>{ if(!x.media_path) return; [x.media_path,x.kind==='video'?stPosterOf(x.media_path):null].forEach(p=>{ if(!p||stNoPoster.has(p)) return; const c=urlStories.get(p); if(c&&c.exp>Date.now()) return; need.push(p); if(p!==x.media_path) posters.add(p); }); });
+  if(!need.length) return;
+  try{ const {data}=await client.storage.from('stories').createSignedUrls(need,3600); (data||[]).forEach(r=>{ if(r.signedUrl&&!r.error) urlStories.set(r.path,{url:r.signedUrl,exp:Date.now()+3300000}); else if(posters.has(r.path)) stNoPoster.add(r.path); }); }catch(e){}
+}
+const stPosterUrl=x=>{ const c=x.media_path&&urlStories.get(stPosterOf(x.media_path)); return c&&c.exp>Date.now()?c.url:''; };
+function stOrder(){
+  const sn=seenSet();
+  return Object.keys(storiesBy).filter(u=>u!==me.id&&storiesBy[u]?.length).map(u=>{ const l=storiesBy[u]; return {u,l,fresh:!l.every(x=>sn.has(x.id)),t:l[l.length-1].created_at}; }).sort((a,b)=>(b.fresh-a.fresh)||(a.t<b.t?1:-1));
+}
+const stNameOf=u=>u===me.id?(me.display_name||me.username):(stProf[u]?.display_name||stProf[u]?.username||storyNameOf(u));
+const stAvOf=u=>u===me.id?(me.avatar_url||''):(stProf[u]?.avatar_url||'');
+async function loadStoriesMap(){
+  if(!me||!client||Date.now()-lastStories<20000) return; lastStories=Date.now();
+  const {data,error}=await client.from('stories').select('id,user_id,kind,text,media_path,bg,created_at').gt('created_at',new Date(Date.now()-864e5).toISOString()).order('created_at',{ascending:true});
+  if(error){ storiesBy={}; renderStRow(); return; }
+  const m={}; (data||[]).forEach(x=>{ (m[x.user_id]=m[x.user_id]||[]).push(x); });
+  const same=JSON.stringify(Object.keys(m).map(k=>[k,m[k].map(x=>x.id)]))===JSON.stringify(Object.keys(storiesBy).map(k=>[k,storiesBy[k].map(x=>x.id)]));
+  storiesBy=m;
+  const ids=Object.keys(m).filter(u=>u!==me.id&&!stProf[u]);
+  if(ids.length){ try{ const {data:ps}=await client.from('profiles').select('id,username,display_name,avatar_url').in('id',ids); (ps||[]).forEach(p=>stProf[p.id]=p); }catch(e){} }
+  renderStRow(); if(!same) renderChats();
+  stPrefetch(data||[]);
+}
+function renderStRow(){
+  const el=$('st-row'); if(!el||!me) return; el.hidden=!!$('q').value.trim();
+  const mine=storiesBy[me.id]||[], sn=seenSet(), mn=mine.length&&!mine.every(x=>sn.has(x.id)), sl=el.scrollLeft;
+  let h=`<button type="button" class="str-i" data-sr="me"><div class="str-r ${mine.length?(mn?'new':'seen'):'none'}"><div class="str-av">${avatar(stNameOf(me.id),false,stAvOf(me.id))}</div><i class="str-plus" data-sr="add">+</i></div><span class="n">Моя история</span></button>`;
+  stOrder().forEach(o=>{ const nm=stNameOf(o.u); h+=`<button type="button" class="str-i" data-sr="${esc(o.u)}"><div class="str-r ${o.fresh?'new':'seen'}"><div class="str-av">${avatar(nm,false,stAvOf(o.u))}</div></div><span class="n">${esc(nm)}</span></button>`; });
+  el.innerHTML=h; el.scrollLeft=sl;
+}
+$('st-row').onclick=e=>{
+  const b=e.target.closest('[data-sr]'); if(!b) return; const k=b.dataset.sr;
+  if(k==='add') return openStoryNew();
+  const u=k==='me'?me.id:k, l=storiesBy[u]; if(!l?.length) return k==='me'?openStoryNew():null;
+  const sn=seenSet(); let i=l.findIndex(x=>!sn.has(x.id)); if(i<0) i=0; openStory(l,i,{name:stNameOf(u),own:u===me.id});
+};
+$('q').addEventListener('input',()=>{ try{ renderStRow(); }catch(e){} });
+function stEntry(uid,list,name){ return {uid,list,own:uid===me.id,name:name||stNameOf(uid),av:stAvOf(uid)}; }
+function openStory(list,i,opts){
+  if(!list?.length) return; opts=opts||{}; const uid=list[0].user_id; let q=null,u=-1;
+  if(!opts.single){ q=[]; if(storiesBy[me.id]?.length) q.push(stEntry(me.id,storiesBy[me.id])); stOrder().forEach(o=>q.push(stEntry(o.u,o.l))); u=q.findIndex(x=>x.uid===uid); }
+  if(u<0){ q=[stEntry(uid,list,opts.name)]; u=0; }
+  stView={q,u,i:Math.min(i||0,q[u].list.length-1),raf:0};
+  let ov=document.getElementById('sv'); if(!ov){ ov=document.createElement('div'); ov.id='sv'; ov.className='sv'; document.body.appendChild(ov); svBind(ov); }
+  ov.hidden=false; svShow();
+}
+function svBind(ov){
+  ov.onclick=e=>{ const a=e.target.closest('[data-sv]'); if(!a) return; const k=a.dataset.sv;
+    if(k==='close') closeStory(); else if(k==='del') deleteStory(); else if(k==='views') svViews();
+    else if(k==='snd'){ stMuted=!stMuted; if(stView?.vid) stView.vid.muted=stMuted; a.classList.toggle('off',stMuted); } else if(k==='x'){ document.getElementById('svs')?.remove(); svPause(false); } };
+  ov.onpointerdown=e=>{ if(e.target.closest('button,.svsh')) return; ov._p={x:e.clientX,y:e.clientY,hold:false}; clearTimeout(ov._h); ov._h=setTimeout(()=>{ if(ov._p){ ov._p.hold=true; svPause(true); } },220); };
+  const end=(e,cancel)=>{ const p=ov._p; ov._p=null; clearTimeout(ov._h); if(!p) return; if(p.hold) svPause(false); if(cancel) return;
+    const dx=e.clientX-p.x, dy=e.clientY-p.y, ax=Math.abs(dx), ay=Math.abs(dy);
+    if(dy>90&&ay>ax) return closeStory(); if(ax>70&&ax>ay) return dx<0?svUser(1):svUser(-1); if(p.hold||ax>25||ay>25) return;
+    const r=ov.getBoundingClientRect(); (e.clientX-r.left)<r.width*.3?svPrev():svNext(); };
+  ov.onpointerup=e=>end(e,false); ov.onpointercancel=e=>end(e,true);
+}
+function svPause(p){ const s=stView; if(!s) return; s.paused=p; if(s.vid){ if(p) s.vid.pause(); else s.vid.play().catch(()=>{}); } document.getElementById('sv')?.classList.toggle('hold',p); }
+document.addEventListener('visibilitychange',()=>{ if(stView&&!document.getElementById('svs')) svPause(document.hidden); });
+function svShow(){
+  const ov=document.getElementById('sv'), s=stView; if(!ov||!s) return; cancelAnimationFrame(s.raf);
+  const E=s.q[s.u], list=E.list, x=list[s.i]; Object.assign(s,{list,own:E.own,name:E.name,t:0,last:0,dur:STDUR,paused:false,ready:false,vid:null,x}); ov.classList.remove('hold'); markSeen(x.id);
+  if(!E.own&&!stSeenViews.has(x.id)){ stSeenViews.add(x.id); client.from('story_views').insert({story_id:String(x.id),viewer_id:me.id}).then(()=>{},()=>{}); }
+  const bars=list.map((_,k)=>`<i class="${k<s.i?'d':k===s.i?'c':''}"><u></u></i>`).join('');
+  const isV=x.kind==='video', body=x.kind==='text'?`<div class="svt" style="background:${x.bg||stBgs[0]}"><p>${esc(x.text||'')}</p></div>`:`<div class="svm" id="sv-m"></div>${x.text?`<div class="svc">${esc(x.text)}</div>`:''}<div class="svl" id="sv-l"><i></i></div>`;
+  ov.innerHTML=`<div class="svp">${bars}</div><div class="svh">${avatar(E.name,false,E.av)}<div class="svn"><b>${esc(E.name)}</b><span>${stAge(x)<DAY?stAgo(x):stWhen(x)}</span></div>${isV?`<button type="button" data-sv="snd" class="${stMuted?'off':''}" aria-label="Звук"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="w" d="M16 8.500a5 5 0 0 1 0 7M18.500 6a8.500 8.500 0 0 1 0 12"/></svg></button>`:''}${E.own?`<button type="button" data-sv="del" aria-label="Удалить">${icn('trash')}</button>`:''}<button type="button" data-sv="close" aria-label="Закрыть">${icn('close')}</button></div>${body}${E.own?`<div class="svb"><button type="button" data-sv="views" id="sv-v">${icn('eye')}<b>0</b></button></div>`:''}`;
+  if(E.own) client.from('story_views').select('viewer_id',{count:'exact',head:true}).eq('story_id',String(x.id)).then(r=>{ const b=document.querySelector('#sv-v b'); if(b&&s.x===x&&typeof r.count==='number') b.textContent=r.count; },()=>{});
+  const go=()=>{ if(stView!==s||s.x!==x) return; s.ready=true; document.getElementById('sv-l')?.remove(); };
+  if(x.kind==='text') go();
+  else{
+    const m=document.getElementById('sv-m'), cached=urlStories.get(x.media_path), pu=isV?stPosterUrl(x):'';
+    if(pu){ const im=new Image(); im.className='svpo'; im.src=pu; m.appendChild(im); }
+    (cached&&cached.exp>Date.now()?Promise.resolve(cached.url):storyUrl(x.media_path)).then(u=>{
+      if(stView!==s||s.x!==x) return;
+      if(isV){ const v=document.createElement('video'); v.className='svv'; v.playsInline=true; v.setAttribute('playsinline',''); v.preload='auto'; v.muted=stMuted; v.src=u; s.vid=v; m.appendChild(v);
+        v.addEventListener('playing',()=>{ v.classList.add('on'); go(); }); v.addEventListener('waiting',()=>{ if(s.x===x) document.getElementById('sv-l')||m.insertAdjacentHTML('afterend','<div class="svl" id="sv-l"><i></i></div>'); });
+        v.addEventListener('ended',()=>{ if(stView===s&&s.x===x) svNext(); }); v.addEventListener('error',()=>{ m.textContent='Файл недоступен'; go(); });
+        v.play().catch(()=>{ v.muted=true; stMuted=true; document.querySelector('#sv [data-sv=snd]')?.classList.add('off'); v.play().catch(()=>{}); });
+      } else { const im=new Image(); im.decoding='async'; im.alt='История'; im.onload=()=>{ m.innerHTML=''; m.appendChild(im); go(); }; im.onerror=()=>{ m.textContent='Файл недоступен'; go(); }; im.src=u; }
+    }).catch(()=>{ const m2=document.getElementById('sv-m'); if(m2) m2.textContent='Файл недоступен'; go(); });
+  }
+  const nx=list[s.i+1]||(s.q[s.u+1]&&s.q[s.u+1].list[0]); if(nx&&nx.media_path){ stPrefetch([nx]).then(()=>{ const c=urlStories.get(nx.media_path); if(!c) return; if(nx.kind==='image'){ new Image().src=c.url; } else if(nx.kind==='video'){ const pv=document.createElement('video'); pv.preload='auto'; pv.muted=true; pv.src=c.url; s.pre=pv; const pu2=stPosterUrl(nx); if(pu2) new Image().src=pu2; } }); }
+  s.raf=requestAnimationFrame(svTick);
+}
+const stAgo=x=>{ const m=Math.floor(stAge(x)/6e4); return m<1?'только что':m<60?m+' мин назад':Math.floor(m/60)+' ч назад'; };
+function svTick(ts){
+  const s=stView; if(!s) return; s.raf=requestAnimationFrame(svTick);
+  if(s.paused||!s.ready){ s.last=ts; return; }
+  const v=s.vid; let p; if(v&&v.duration>0&&isFinite(v.duration)) p=v.currentTime/v.duration; else { s.t+=ts-(s.last||ts); p=s.t/s.dur; } s.last=ts;
+  const u=document.querySelector('#sv .svp i.c u'); if(u) u.style.transform='scaleX('+Math.min(1,p)+')';
+  if(p>=1&&!(v&&!v.ended&&v.duration>0&&p<.999)) svNext();
+}
+function stFirstUnseen(l){ const sn=seenSet(); const i=l.findIndex(x=>!sn.has(x.id)); return i<0?0:i; }
+function svNext(){ const s=stView; if(!s) return; if(s.i<s.list.length-1){ s.i++; svShow(); } else svUser(1); }
+function svPrev(){ const s=stView; if(!s) return; if(s.i>0){ s.i--; svShow(); } else if(s.u>0){ s.u--; s.i=0; svShow(); } else { s.i=0; svShow(); } }
+function svUser(d){ const s=stView; if(!s) return; const u=s.u+d; if(u<0) return; if(u>=s.q.length) return closeStory(); s.u=u; s.i=d>0?stFirstUnseen(s.q[u].list):0; svShow(); }
+function closeStory(){ const ov=document.getElementById('sv'), s=stView; if(s){ cancelAnimationFrame(s.raf); try{ s.vid&&(s.vid.pause(),s.vid.removeAttribute('src'),s.vid.load()); }catch(e){} } if(ov){ ov.hidden=true; ov.innerHTML=''; ov.classList.remove('hold'); } stView=null; renderChats(); try{ renderStRow(); }catch(e){} }
+async function svViews(){
+  const s=stView; if(!s?.x) return; svPause(true); document.getElementById('svs')?.remove();
+  const sh=document.createElement('div'); sh.id='svs'; sh.className='svsh'; sh.innerHTML=`<div class="svsc"><div class="svst"><b>Просмотры</b><button type="button" data-sv="x" aria-label="Закрыть">${icn('close')}</button></div><div id="svs-l" class="muted" style="padding:14px">Загружаю…</div></div>`; document.getElementById('sv').appendChild(sh);
+  try{ const {data,error}=await client.from('story_views').select('viewer_id,created_at').eq('story_id',String(s.x.id)).order('created_at',{ascending:false}).limit(100); if(error) throw error;
+    const ids=(data||[]).map(r=>r.viewer_id); let ps=[]; if(ids.length){ const r=await client.from('profiles').select('id,username,display_name,avatar_url').in('id',ids); ps=r.data||[]; }
+    const L=document.getElementById('svs-l'); if(!L) return; L.className=''; L.style.padding='0';
+    L.innerHTML=ids.length?data.map(r=>{ const p=ps.find(x=>x.id===r.viewer_id)||{}; const nm=p.display_name||p.username||'Пользователь'; return `<div class="svr">${avatar(nm,false,p.avatar_url||'')}<span>${esc(nm)}</span><small>${new Date(r.created_at).toLocaleTimeString(LC,{hour:'2-digit',minute:'2-digit'})}</small></div>`; }).join(''):'<p class="muted" style="padding:18px">Пока никто не смотрел</p>';
+  }catch(e){ const L=document.getElementById('svs-l'); if(L) L.textContent='Не загрузилось: '+(e.message||e)+' (выполни SQL v34)'; }
+}
+async function deleteStory(){
+  const s=stView, x=s?.x; if(!x||!s.own) return; svPause(true); if(!confirm('Удалить эту историю?')){ svPause(false); return; }
+  try{
+    const {error}=await client.from('stories').delete().eq('id',x.id); if(error) throw error;
+    if(x.media_path) client.storage.from('stories').remove(x.kind==='video'?[x.media_path,stPosterOf(x.media_path)]:[x.media_path]).catch(()=>{});
+    closeStory(); lastStories=0; await loadMyStories(); loadStoriesMap().catch(()=>{}); toast('История удалена');
+  }catch(e){ svPause(false); toast('Не удалилось: '+(e.message||e)); }
+}
+async function loadMyStories(){
+  if(!me||!client) return;
+  const {data,error}=await client.from('stories').select('*').eq('user_id',me.id).order('created_at',{ascending:false});
+  if(error){ myStories=[]; renderStories(error.message); return; }
+  myStories=(data||[]).filter(x=>stAge(x)<ARCH); await stPrefetch(myStories); renderStories(); cleanupStories().catch(()=>{});
+}
+{ const _rs=renderStories; renderStories=function(err){ _rs(err); setTimeout(()=>{ document.querySelectorAll('#st-grid .stm[data-k=video]').forEach(el=>{ const x=(($('st-grid')._list||[])[+el.closest('.stt')?.dataset.i]); const pu=x&&stPosterUrl(x); if(pu){ el.innerHTML=''; el.style.backgroundImage=`url("${pu}")`; } }); },0); }; }
+$('st-grid').onclick=e=>{ const b=e.target.closest('.stt'); if(!b) return; openStory($('st-grid')._list,+b.dataset.i,{single:true,own:true,name:stNameOf(me.id)}); };
+/* ---- редактор новой истории ---- */
+function stRenderStage(){
+  const d=stDraft, st=$('sted-stage'); if(!st) return; const cap=$('stn-cap');
+  if(d.text){ st.innerHTML=`<div class="sted-t" style="background:${stBgs[d.bg]}"><textarea id="stn-text" maxlength="200" placeholder="Напишите что-нибудь…">${esc(d.txt||'')}</textarea></div><div class="sted-pal">${stBgs.map((g,i)=>`<button type="button" data-e="bg" data-i="${i}" class="${i===d.bg?'on':''}" style="background:${g}"></button>`).join('')}</div>`; $('stn-text').oninput=e=>{ d.txt=e.target.value; }; }
+  else if(d.file){ st.innerHTML=`<div class="sted-m">${d.video?`<video src="${d.url}" autoplay loop muted playsinline></video>`:`<img src="${d.url}" alt="">`}</div>`; }
+  else st.innerHTML=`<div class="sted-empty"><button type="button" data-e="file">${icn('photo')}<span>Фото или видео</span></button><button type="button" data-e="text"><b>Aa</b><span>Текстовая история</span></button></div>`;
+  cap.hidden=!d.file; $('stn-go').disabled=!(d.file||d.text);
+}
+function openStoryNew(){
+  stFile=null; if(stDraft?.url) URL.revokeObjectURL(stDraft.url); stDraft={file:null,url:'',video:false,bg:0,text:false,txt:''}; document.getElementById('stn')?.remove();
+  const d=document.createElement('div'); d.id='stn'; d.className='sted';
+  d.innerHTML=`<div class="sted-top"><button type="button" data-e="x" aria-label="Закрыть">${icn('close')}</button><b>Новая история</b><button type="button" class="sted-priv" data-e="priv" id="sted-priv"></button></div><div class="sted-stage" id="sted-stage"></div><div class="sted-bot"><input id="stn-cap" maxlength="200" placeholder="Добавить подпись…" hidden><div class="sted-row"><button type="button" data-e="file">${icn('photo')}<span>Галерея</span></button><button type="button" data-e="text"><b>Aa</b><span>Текст</span></button><button type="button" class="sted-go" id="stn-go" data-e="go" disabled>Опубликовать</button></div></div><input type="file" id="stn-in" accept="image/*,video/*" hidden>`;
+  document.body.appendChild(d); stRenderStage(); const pv=()=>{ $('sted-priv').textContent='Видят: '+(STPRIV[me.story_privacy||'all']||'Все'); }; pv();
+  d.onclick=async e=>{ const a=e.target.closest('[data-e]'); if(!a) return; const k=a.dataset.e;
+    if(k==='x') closeStn(); else if(k==='file') $('stn-in').click(); else if(k==='text'){ stDraft.text=true; stDraft.file=null; stRenderStage(); $('stn-text')?.focus(); }
+    else if(k==='bg'){ stDraft.bg=+a.dataset.i; stRenderStage(); } else if(k==='go') publishStory(a);
+    else if(k==='priv'){ const ord=['all','chats','nobody'], nv=ord[(ord.indexOf(me.story_privacy||'all')+1)%3]; const {error}=await client.from('profiles').update({story_privacy:nv}).eq('id',me.id); if(error) return toast('Не сохранено: '+error.message+' (выполни SQL v34)'); me.story_privacy=nv; pv(); } };
+  $('stn-in').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return; if(!f.type.startsWith('image/')&&!f.type.startsWith('video/')) return toast('Только фото или видео'); if(f.type.startsWith('video/')&&f.size>25*1024*1024) return toast('Видео больше 25 МБ. Выберите покороче.');
+    if(stDraft.url) URL.revokeObjectURL(stDraft.url); stDraft.file=f; stDraft.url=URL.createObjectURL(f); stDraft.video=f.type.startsWith('video/'); stDraft.text=false; stFile=f; stRenderStage(); };
+  $('stn-in').click();
+}
+function closeStn(){ if(stDraft?.url) URL.revokeObjectURL(stDraft.url); stDraft=null; stFile=null; document.getElementById('stn')?.remove(); }
+async function stMakePoster(file){
+  return new Promise(res=>{ const u=URL.createObjectURL(file), v=document.createElement('video'); let done=false; const fin=b=>{ if(done) return; done=true; URL.revokeObjectURL(u); res(b); };
+    v.muted=true; v.playsInline=true; v.preload='auto';
+    v.onloadeddata=()=>{ try{ v.currentTime=Math.min(.3,(v.duration||1)/2); }catch(e){ fin(null); } };
+    v.onseeked=()=>{ try{ const w=v.videoWidth,h=v.videoHeight; if(!w) return fin(null); const k=Math.min(1,720/Math.max(w,h)), c=document.createElement('canvas'); c.width=Math.round(w*k); c.height=Math.round(h*k); c.getContext('2d').drawImage(v,0,0,c.width,c.height); c.toBlob(b=>fin(b),'image/jpeg',.8); }catch(e){ fin(null); } };
+    v.onerror=()=>fin(null); setTimeout(()=>fin(null),7000); v.src=u; });
+}
+async function publishStory(btn){
+  const d=stDraft; if(!d) return; const f=d.file, text=d.text?($('stn-text')?.value||'').trim():($('stn-cap')?.value||'').trim();
+  if(!f&&!text) return toast('Напишите текст или выберите фото/видео');
+  btn.disabled=true; btn.textContent='Публикую…'; let path=null;
+  try{
+    const row={user_id:me.id,kind:'text',text:text||null,bg:stBgs[d.bg]||stBgs[0]};
+    if(f){
+      const isImg=f.type.startsWith('image/'); let blob=f, type=f.type, ext;
+      if(isImg){ blob=await resizeJpeg(f); type='image/jpeg'; ext='jpg'; } else ext=((f.name||'').split('.').pop()||'mp4').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,5)||'mp4';
+      path=`${me.id}/${Date.now()}.${ext}`;
+      const up=await client.storage.from('stories').upload(path,blob,{contentType:type}); if(up.error) throw up.error;
+      if(!isImg){ const pb=await stMakePoster(f); if(pb) await client.storage.from('stories').upload(stPosterOf(path),pb,{contentType:'image/jpeg'}); }
+      row.kind=isImg?'image':'video'; row.media_path=path; row.bg=null;
+    }
+    const {error}=await client.from('stories').insert(row); if(error) throw error;
+    closeStn(); stTab='pub'; document.querySelectorAll('#ptabs button').forEach(x=>x.classList.toggle('on',x.dataset.p==='pub'));
+    lastStories=0; await loadMyStories(); loadStoriesMap().catch(()=>{}); toast('История опубликована');
+  }catch(e){ if(path) client.storage.from('stories').remove([path,stPosterOf(path)]).catch(()=>{}); toast('Не опубликовано: '+(e.message||e)); btn.disabled=false; btn.textContent='Опубликовать'; }
+}
+/* настройка: кто видит мои истории */
+PVL.story_privacy=STPRIV;
+SETTINGS.push(radioPage('pv-story','Кто видит мои истории','story_privacy',[['all','Все'],['chats','Только мои чаты'],['nobody','Никто']],'«Только мои чаты»: истории увидят те, с кем у тебя есть общий чат. «Никто»: видишь только ты. Заблокированные не видят истории. Проверяется на сервере.'));
+{ const pr=SETTINGS.find(s=>s.id==='privacy'); if(pr&&!pr.rows.some(r=>r.go==='pv-story')) pr.rows.splice(Math.max(0,pr.rows.findIndex(r=>r.go==='pv-write')+1),0,{t:'Кто видит мои истории',vf:()=>STPRIV[me?.story_privacy||'all']||'Все',go:'pv-story'}); }

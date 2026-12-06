@@ -1344,3 +1344,10 @@ html.light .str-av,html.light .str-plus{border-color:#fff;background:#fff}html.l
 .dbs-share{text-align:center;color:#c9c9d2;font-size:15px}.dbs-share b{color:#F6E7B0;font-size:20px}
 .dbs-ck{display:flex;align-items:center;gap:10px;font-size:14px;color:#d8d8de}.dbs-ck input{width:20px;height:20px;accent-color:#D9B24B}
 .bss-s{text-align:center;color:#8FBF9F;font-weight:600}.bss-m{min-height:18px;text-align:center;color:#F6E7B0;font-size:14px}
+
+/* ---- 0.62.0 ---- */
+.bud-fb{margin-left:auto;padding:9px 16px;border-radius:18px;background:#D9B24B1f;border:1px solid #D9B24B66;color:#F6E7B0;font:700 14px var(--f)}
+.bf-b{display:flex;flex-direction:column;gap:12px;max-height:56vh;overflow:auto}
+.bf-c{width:100%!important;cursor:default}.bf-h{display:flex;align-items:center;gap:12px}.bf-h .avatar{width:44px;height:44px;font-size:18px;box-shadow:none}.bf-h b{display:block;font:700 17px var(--f);color:#fff}.bf-h small{color:#8D8D96;font-size:12px}
+.bf-sc{display:flex;flex-direction:column;gap:8px;padding:6px 2px}.bf-sc label,.bf-r{display:flex;align-items:center;gap:12px;font:600 15px var(--f);color:#e8e8ee}.bf-sc input,.bf-r input{width:22px;height:22px;accent-color:#D9B24B}.bf-r{padding:8px 4px}.bf-r span{flex:1}.bf-r .avatar{width:40px;height:40px;font-size:16px;box-shadow:none}
+#pls .dbi-r{gap:8px;padding:0}#pls .dbi-r .dbi{flex:1;min-width:0;margin:0}

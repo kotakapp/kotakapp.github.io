@@ -362,7 +362,7 @@ async function openChat(chat) {
   try{ const {data:pc}=await client.from('conversations').select('pinned_message_id').eq('id',chat.id).maybeSingle(); if(pc&&current?.id===chat.id){ pinnedId=pc.pinned_message_id||null; } }catch(e){} loadPins(chat); loadStatus(chat);
 }
 const nameOf=uid=>{ if(uid===me.id) return 'Вы'; const p=(currentChat()?.participants||[]).find(x=>x.user_id===uid)?.profiles; return p?.display_name||p?.username||'Участник'; };
-const previewOf=m=>m?(m.deleted_at?'Сообщение удалено':callPrev(m)?callPrev(m):/^\[\[gif\]\]/.test(m.content||'')?'GIF':/^\[\[bud\]\]/.test(m.content||'')?'💼 Мой бюджет':/^\[\[debt\]\]/.test(m.content||'')?'🤝 Долг / счёт':(m.message_type==='text'&&ymFind(m.content))?'♪ Яндекс Музыка':m.message_type==='voice'?'Голосовое':m.message_type==='image'?(m.content==='[[stk]]'?'Стикер':'Фото'):m.message_type==='video'?'Видео':String(m.content||'Вложение').slice(0,90)):'Сообщение';
+const previewOf=m=>m?(m.deleted_at?'Сообщение удалено':callPrev(m)?callPrev(m):/^\[\[gif\]\]/.test(m.content||'')?'GIF':/^\[\[bud\]\]/.test(m.content||'')?'💼 Мой бюджет':/^\[\[plan\]\]/.test(m.content||'')?'📅 Совместный план':/^\[\[debt\]\]/.test(m.content||'')?'🤝 Долг / счёт':(m.message_type==='text'&&ymFind(m.content))?'♪ Яндекс Музыка':m.message_type==='voice'?'Голосовое':m.message_type==='image'?(m.content==='[[stk]]'?'Стикер':'Фото'):m.message_type==='video'?'Видео':String(m.content||'Вложение').slice(0,90)):'Сообщение';
 function quoteHtml(id){ const o=msgMap.get(id); return `<div class="q" data-goto="${esc(id)}"><b>${o?esc(nameOf(o.sender_id)):'Ответ'}</b> ${esc(previewOf(o))}</div>`; }
 async function fillQuote(div,id){
   if(msgMap.has(id)) return;
@@ -398,6 +398,7 @@ function fillMessage(div,m){
   const ci=callInfo(m);
   const body=ci?callHtml(ci):(m.message_type==='text'&&/^\[\[gif\]\]https:\/\//.test(m.content||''))?gifHtml(m)
     :(m.message_type==='text'&&/^\[\[bud\]\]\{/.test(m.content||''))?budHtml(m)
+    :(m.message_type==='text'&&/^\[\[plan\]\]\{/.test(m.content||''))?planHtml(m)
     :(m.message_type==='text'&&/^\[\[debt\]\]\{/.test(m.content||''))?debtHtml(m)
     :(m.message_type==='text'&&ymFind(m.content))?ymHtml(m)
     :(m.once&&['image','video','voice'].includes(m.message_type))?onceHtml(m,mine)
@@ -526,7 +527,7 @@ let lastFail=null;
 async function sendMessage(event) {
   event.preventDefault(); if(rec){ stopRecording(true); return; }
   const content=$('text').value.trim(); if(!content||!current) return;
-  if(budCmd(content)||dbtCmd(content)) return;
+  if(budCmd(content)||dbtCmd(content)||plnCmd(content)) return;
   if(editing){
     const ed=editing, old=msgMap.get(ed.id);
     if(old && old.content===content){ cancelEdit(); return; }
@@ -1811,7 +1812,7 @@ async function togglePush(){
     toast('Уведомления включены'); updatePushBtn();
   }catch(e){ toast('Уведомления: '+(e.message||e)); }
 }
-const APP_VERSION='0.61.0';
+const APP_VERSION='0.63.0';
 async function runDiag(){
   const out=[]; const t=async(name,fn)=>{ try{ const r=await fn(); out.push((r&&r.error?'[FAIL] ':'[OK] ')+name+(r&&r.error?': '+r.error.message:'')); }catch(e){ out.push('[FAIL] '+name+': '+(e.message||e)); } };
   await t('messages.reply_to_id',()=>client.from('messages').select('id,reply_to_id').limit(1));
@@ -1971,7 +1972,7 @@ const POLICY=[
 ['Изменения','Если правила изменятся, мы обновим этот текст и дату вверху страницы.'],
 ];
 const SETTINGS=[
-  {id:'account',t:'Аккаунт',i:'user',rows:[{t:'Управление профилем',i:'user',go:'edit'},{t:'Статус',i:'user',vf:()=>myStatus()||'Не задан',go:'mystatus'},{t:'Мой бюджет',i:'db',act:'budget'},{t:'Синхронизация бюджета',i:'db',act:'budsync'},{t:'Выйти из аккаунта',i:'out',act:'logout',danger:1}]},
+  {id:'account',t:'Аккаунт',i:'user',rows:[{t:'Управление профилем',i:'user',go:'edit'},{t:'Статус',i:'user',vf:()=>myStatus()||'Не задан',go:'mystatus'},{t:'Мой бюджет',i:'db',act:'budget'},{t:'Друзья бюджета',i:'db',act:'budfr'},{t:'Синхронизация бюджета',i:'db',act:'budsync'},{t:'Выйти из аккаунта',i:'out',act:'logout',danger:1}]},
   {id:'privacy',t:'Конфиденциальность',i:'lock',rows:[{t:'Активные сеансы',go:'sessions'},{t:'Скрытые чаты',go:'hidchats'},{t:'Видимость статуса',vf:()=>PVL.privacy_status[me?.privacy_status||'all']||'Все',go:'pv-status'},{t:'Кто может писать',vf:()=>PVL.privacy_write[me?.privacy_write||'all']||'Все',go:'pv-write'},{t:'Видимость профиля',v:'Все',soon:1},{t:'Чёрный список',go:'blocklist'},{t:'Блокировка пользователей',go:'blockuser'}]},
   {id:'notif',t:'Уведомления',i:'bell',extra:()=>batTip(),rows:[{t:'Получать уведомления',sw:1,act:'push'},{t:'Звук сообщений',sw:1,act:'snd'},{t:'Звук уведомлений',go:'sndmsg',vf:()=>sndSel(SND_MSG,'snd_msg').n},{t:'Рингтон звонка',go:'sndring',vf:()=>sndSel(SND_RING,'snd_ring').n},{t:'Предпросмотр текста',sw:1,act:'prev'},{t:'Вибрация',sw:1,act:'vib'},{t:'Уведомления отдельных чатов',go:'mute'}]},
   {id:'chats',t:'Настройки чатов',i:'chat',rows:[{t:'Размер текста',seg:'fs'},{t:'Быстрая реакция (двойной тап)',go:'qrx',vf:()=>qrxGet()},{t:'Обои',go:'wp'},{t:'Цвет сообщений',go:'bubbles'},{t:'Тема',seg:'theme'},{t:'Настроить свою тему',go:'ctheme'},{t:'Клавиатура после отправки',seg:'kb'},{t:'Автовоспроизведение видео',sw:1,act:'autoplay'},{t:'Автозагрузка медиа',sw:1,act:'autoload'},{t:'Отображение времени сообщений',sw:1,act:'time'}]},
@@ -2080,6 +2081,7 @@ $('sp-body').onclick=async e=>{
   if(g) return openSettings(g);
   if(a==='budget') return openBudget();
   if(a==='budsync') return bsSheet();
+  if(a==='budfr') return bfSheet();
   if(a==='logout'){ if(!confirm('Выйти из аккаунта?')) return; document.querySelectorAll('.page').forEach(p=>p.hidden=true); pageDepth=0; return logout(); }
   if(a==='push'){ if(!IS_NATIVE&&!pushOn) return appPromo('web'); if(!pushAvail) return toast('Уведомления недоступны в этом браузере'); return togglePush(); }
   if(a in SWD){ setPref(a,pref(a,SWD[a])==='1'?'0':'1'); if(a==='vib'&&pref('vib','1')==='1') navigator.vibrate?.(60); if(a==='snd'&&pref('snd','1')==='1') beep(); applyPrefs(); return renderPage(); }
@@ -3106,14 +3108,14 @@ async function openContactForm(uid){
 let budDirty=false; const BUD_CUR={KZT:'₸',RUB:'₽',EUR:'€',USD:'$',KGS:'сом'}, BUD_P=['неделя','месяц','3 месяца','год'], BUD_MN=['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'];
 const budRead=(k,d)=>{ try{ const v=localStorage.getItem(k); return v==null?d:JSON.parse(v); }catch(e){ return d; } };
 const budFmt=n=>new Intl.NumberFormat('ru-RU',{maximumFractionDigits:0}).format(Math.round(n)).replace(/[\u00a0\u202f]/g,' ');
-function budCalc(p){
+function budCalc(p,nt){
   const txs=budRead('txs',null); if(!Array.isArray(txs)) return null;
   const now=new Date(), today=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1), y=now.getFullYear(), mo=now.getMonth();
   let st, lb; p=+p; if(!(p>=0&&p<=3)) p=1;
   if(p===0){ st=new Date(y,mo,now.getDate()-6); lb='7 дней'; } else if(p===1){ st=new Date(y,mo,1); lb=BUD_MN[mo]+' '+y; } else if(p===2){ st=new Date(y,mo-2,1); lb='3 месяца'; } else { st=new Date(y,0,1); lb=y+' год'; }
   let bal=0,inc=0,exp=0; const cat={};
   txs.forEach(t=>{ const d=new Date(t.d), a=+t.a||0; if(isNaN(d)||d>=today) return; bal+=t.i?a:-a; if(t.tr||d<st) return; if(t.i) inc+=a; else{ exp+=a; const k=(t.e||'')+'|'+(t.c||'Другое'); cat[k]=(cat[k]||0)+a; } });
-  const top=Object.entries(cat).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k,v])=>{ const [e,c]=k.split('|'); return [e,c,Math.round(v)]; });
+  const top=Object.entries(cat).sort((a,b)=>b[1]-a[1]).slice(0,nt||3).map(([k,v])=>{ const [e,c]=k.split('|'); return [e,c,Math.round(v)]; });
   let code='KZT'; try{ code=localStorage.getItem('cur')||'KZT'; }catch(e){}
   return {v:1,p,lb,cur:BUD_CUR[code]||'₸',b:Math.round(bal),i:Math.round(inc),e:Math.round(exp),top};
 }
@@ -3164,7 +3166,7 @@ const dbtOkSet=()=>{ try{ return new Set(JSON.parse(localStorage.getItem('kotak_
 function budAddDebt(t,who,a,due,note){
   const arr=budRead('debts',[]); const list=Array.isArray(arr)?arr:[];
   list.push({id:'d'+Date.now()+Math.floor(Math.random()*1000),who:String(who||'Контакт').slice(0,40),a:Math.round(a*100)/100,due:due||dbtDue(30),notify:true,lead:1,created:Date.now(),rem:'',t:t==='lent'?'lent':'owe',bal:false});
-  try{ localStorage.setItem('debts',JSON.stringify(list)); budDirty=true; return true; }catch(e){ toast('Не удалось записать в бюджет'); return false; }
+  try{ localStorage.setItem('debts',JSON.stringify(list)); budDirty=true; budSched(); return true; }catch(e){ toast('Не удалось записать в бюджет'); return false; }
 }
 function dbtCmd(c){
   const m=c.match(/^\/(долг|занял|debt|owe|разделить|split)(?:\s+(.*))?$/i); if(!m) return false;
@@ -3207,7 +3209,7 @@ function debtHtml(m){
   else if((k==='lent')===mine){ title=mine?'Вам должны':'Вы должны'; line=mine?`${other} · вам вернуть`:`${me_} · нужно вернуть`; col=mine?'p':'x'; }
   else{ title=mine?'Вы должны':'Вам должны'; line=mine?`${other} · нужно вернуть`:`${me_} · вам вернуть`; col=mine?'x':'p'; }
   const ok=dbtOkSet().has(m.id), due=d.due&&/^\d{4}-\d\d-\d\d$/.test(d.due)?d.due.split('-').reverse().join('.'):'';
-  const foot=mine?`<button type="button" class="bw-btn" data-dremind="${esc(m.id)}">Напомнить</button>`:(ok?'<div class="bw-f">✓ Записано в «Мой бюджет»</div>':`<button type="button" class="bw-btn" data-drec="${esc(m.id)}">Записать в мой бюджет</button>`);
+  const foot=mine?`<button type="button" class="bw-btn" data-dremind="${esc(m.id)}">Напомнить</button>`:(ok?'<div class="bw-f">✓ Записано в «Мой бюджет»</div>':`<button type="button" class="bw-btn" data-drec="${esc(m.id)}">Записать и напомнить</button>`)+(due?'<div class="bw-f">🔔 Напомним обоим за день до срока</div>':'');
   return `<div class="bw bw-d"><div class="bw-h"><i class="bw-lg"></i><b>Мой бюджет</b><small>${esc(title)}</small></div><div class="bw-l">${esc(line)}</div><div class="bw-b${col==='x'?' neg':''}">${budFmt(amount)}<i>${cur}</i></div>${d.n?`<div class="bw-c"><span>${esc(String(d.n).slice(0,60))}</span></div>`:''}${due?`<div class="bw-c"><span>Срок</span><b>${due}</b></div>`:''}${foot}</div>`;
 }
 document.addEventListener('click',e=>{
@@ -3218,6 +3220,8 @@ document.addEventListener('click',e=>{
   const a=d.k==='split'?d.a/Math.max(2,d.pe||2):d.a; const t=d.k==='owe'?'lent':'owe'; if(budAddDebt(t,name,a,d.due||dbtDue(30))){ const s=dbtOkSet(); s.add(id); try{ localStorage.setItem('kotak_dbtok',JSON.stringify([...s].slice(-200))); }catch(x){} toast('Записано в «Мой бюджет»'); r.outerHTML='<div class="bw-f">✓ Записано в «Мой бюджет»</div>'; }
 },true);
 /* ---- шифрованная синхронизация бюджета ---- */
+/* ---- 0.63.0 ---- */
+function budSched(){ const fr=$('bud-fr'); if(!fr) return; if(!fr.getAttribute('src')) fr.src='budget.html?embed=1'; else { try{ fr.contentWindow.location.reload(); }catch(e){ fr.src=fr.src; } } budDirty=false; }
 const BS_KEYS=['txs','cc','debts','accs','friends','subs','shops','salh','salcfg','recs','plans','loans','limits','items','fx','cuts','car','carrem','name','cur'];
 const bsGet=()=>{ const o={}; BS_KEYS.forEach(k=>{ const v=localStorage.getItem(k); if(v!=null) o[k]=v; }); return JSON.stringify(o); };
 const bsHash=s=>{ let h=5381; for(let i=0;i<s.length;i++) h=((h<<5)+h+s.charCodeAt(i))|0; return h>>>0; };
@@ -3229,7 +3233,7 @@ async function bsDerive(pass,salt){ const km=await crypto.subtle.importKey('raw'
 const bsImport=raw=>crypto.subtle.importKey('raw',b64d(raw),'AES-GCM',false,['encrypt','decrypt']);
 async function bsEnc(key,text){ const iv=crypto.getRandomValues(new Uint8Array(12)); const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(text)); return {iv:b64e(iv),data:b64e(ct)}; }
 const bsDec=async(key,iv,data)=>new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(iv)},key,b64d(data)));
-function bsApply(js){ const o=JSON.parse(js); BS_KEYS.forEach(k=>{ if(o[k]!=null) localStorage.setItem(k,o[k]); else localStorage.removeItem(k); }); budDirty=true; }
+function bsApply(js){ setTimeout(()=>budSched(),300); const o=JSON.parse(js); BS_KEYS.forEach(k=>{ if(o[k]!=null) localStorage.setItem(k,o[k]); else localStorage.removeItem(k); }); budDirty=true; }
 async function bsPush(st,key,local,expect){
   const e=await bsEnc(key,local), rev=expect+1, row={user_id:me.id,salt:st.salt,iv:e.iv,data:e.data,rev,updated_at:new Date().toISOString()};
   let r; if(expect===0) r=await client.from('budget_sync').insert(row).select('rev'); else r=await client.from('budget_sync').update(row).eq('user_id',me.id).eq('rev',expect).select('rev');
@@ -3278,3 +3282,114 @@ function bsSheet(){
 { const _ln2=loadNicks; loadNicks=async function(){ await _ln2(); bsSync(false).catch(()=>{}); }; }
 { const bp=$('budpage'); if(bp) new MutationObserver(()=>{ if(bp.hidden) bsSync(false).catch(()=>{}); }).observe(bp,{attributes:true,attributeFilter:['hidden']}); }
 document.addEventListener('visibilitychange',()=>{ if(document.hidden) bsSync(false).catch(()=>{}); });
+
+/* ======== 0.62.0: друзья «Мой бюджет» онлайн + уведомления бюджета через KotakApp ======== */
+let bfTab='f', bfOut=new Set(), bfIn=[], bfInit=false, bfHash=0, bfT=0;
+const bfScope=()=>{ try{ return Object.assign({bal:1,flow:1,cats:1},JSON.parse(localStorage.getItem('kotak_bfs')||'{}')); }catch(e){ return {bal:1,flow:1,cats:1}; } };
+function bfPayload(){ const d=budCalc(1,5); if(!d) return null; const s=bfScope(), o={v:1,lb:d.lb,cur:d.cur}; if(s.bal) o.b=d.b; if(s.flow){ o.i=d.i; o.e=d.e; } if(s.cats) o.top=d.top; return o; }
+async function bfPush(force){
+  if(!me||!client||!bfOut.size) return; const pl=bfPayload(); if(!pl) return; const h=bsHash(JSON.stringify(pl)); if(!force&&h===bfHash) return;
+  const {error}=await client.from('budget_share').update({payload:pl,updated_at:new Date().toISOString()}).eq('owner_id',me.id); if(!error) bfHash=h;
+}
+async function bfLoad(){
+  if(!me||!client) return; const [o,i]=await Promise.all([client.from('budget_share').select('viewer_id').eq('owner_id',me.id),client.from('budget_share').select('owner_id,payload,updated_at').eq('viewer_id',me.id)]);
+  if(o.error||i.error) return false; bfOut=new Set((o.data||[]).map(r=>r.viewer_id)); bfIn=i.data||[]; await ctFetchProfiles(bfIn.map(r=>r.owner_id).concat([...bfOut])); return true;
+}
+function bfStart(){
+  if(bfInit||!me||!client) return; bfInit=true;
+  bfLoad().then(()=>{ bfPush(true); if(document.getElementById('bfs')) bfDraw(); }).catch(()=>{});
+  try{ client.channel('bf-'+me.id).on('postgres_changes',{event:'*',schema:'public',table:'budget_share',filter:'viewer_id=eq.'+me.id},p=>{ if(p.eventType==='INSERT'){ ctFetchProfiles([p.new.owner_id]).then(()=>toast((ctName(p.new.owner_id))+' открыл(а) тебе свой бюджет')); } bfLoad().then(()=>{ if(document.getElementById('bfs')) bfDraw(); }); }).subscribe(); }catch(e){}
+  clearInterval(bfT); bfT=setInterval(()=>{ const bp=$('budpage'); if(bp&&!bp.hidden) bfPush(false).catch(()=>{}); },40000);
+}
+{ const _ln3=loadNicks; loadNicks=async function(){ await _ln3(); bfStart(); }; }
+{ const bp=$('budpage'); if(bp) new MutationObserver(()=>{ if(bp.hidden) bfPush(false).catch(()=>{}); }).observe(bp,{attributes:true,attributeFilter:['hidden']}); }
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) bfPush(false).catch(()=>{}); });
+const bfAgo=t=>{ const m=Math.floor((Date.now()-new Date(t))/6e4); return m<1?'только что':m<60?m+' мин назад':m<1440?Math.floor(m/60)+' ч назад':Math.floor(m/1440)+' дн назад'; };
+function bfCard(r){
+  const d=r.payload||{}, n=x=>Number.isFinite(+x)?+x:0, cur=esc(String(d.cur||'₸').slice(0,4)), nm=ctName(r.owner_id), p=ctProf[r.owner_id]||{}, has=k=>d[k]!=null;
+  return `<div class="bw bf-c"><div class="bf-h">${avatar(nm,false,p.avatar_url||'')}<div><b>${esc(nm)}</b><small>${esc(String(d.lb||''))} · ${bfAgo(r.updated_at)}</small></div></div>
+  ${has('b')?`<div class="bw-l">Баланс</div><div class="bw-b${n(d.b)<0?' neg':''}">${n(d.b)<0?'−':''}${budFmt(Math.abs(n(d.b)))}<i>${cur}</i></div>`:''}
+  ${has('i')?`<div class="bw-r"><div><small>Доходы</small><b class="bw-p">+${budFmt(n(d.i))}</b></div><div><small>Расходы</small><b class="bw-x">−${budFmt(n(d.e))}</b></div></div>`:''}
+  ${(Array.isArray(d.top)?d.top:[]).slice(0,5).map(t=>`<div class="bw-c"><span>${esc(String(t[0]||'').slice(0,4))} ${esc(String(t[1]||'').slice(0,18))}</span><b>${budFmt(n(t[2]))}</b></div>`).join('')}
+  ${!has('b')&&!has('i')&&!has('top')?'<div class="bw-l">Друг пока ничего не показывает</div>':''}</div>`;
+}
+function bfCands(){ const ids=ctOk?[...ctMap.keys()]:chats.filter(c=>c.type==='direct'&&c.otherId).map(c=>c.otherId); return [...new Set(ids)].filter(x=>x!==me.id); }
+function bfDraw(){
+  const o=document.getElementById('bfs'); if(!o) return; const sc=bfScope();
+  const body=bfTab==='f'
+    ? (bfIn.length?bfIn.slice().sort((a,b)=>new Date(b.updated_at)-new Date(a.updated_at)).map(bfCard).join(''):'<p class="muted" style="padding:16px;text-align:center">Пока никто не открыл тебе свой бюджет. Попроси друга включить доступ: «Мой бюджет» → Друзья → Мой доступ.</p>')
+    : `<p class="muted tiny">Что видят друзья, которым ты открыл доступ. Операции и заметки не передаются, только итоги за текущий месяц. Данные хранятся в облаке в открытом виде и видны только выбранным друзьям (в отличие от шифрованной синхронизации).</p>
+       <div class="bf-sc">${[['bal','Баланс'],['flow','Доходы и расходы'],['cats','Топ категорий']].map(([k,t])=>`<label><input type="checkbox" data-sc="${k}" ${sc[k]?'checked':''}><span>${t}</span></label>`).join('')}</div>
+       <div class="bpk-l">${bfCands().map(id=>`<label class="bf-r">${avatar(ctName(id),false,(ctProf[id]||{}).avatar_url||'')}<span>${esc(ctName(id))}</span><input type="checkbox" data-v="${esc(id)}" ${bfOut.has(id)?'checked':''}></label>`).join('')||'<p class="muted" style="padding:14px">Добавь людей в контакты, чтобы открыть им бюджет.</p>'}</div>`;
+  o.innerHTML=`<div class="bpv-c"><div class="bpv-t">Друзья «Мой бюджет»</div><div class="bpv-chips"><button type="button" data-t="f" class="${bfTab==='f'?'on':''}">Бюджеты друзей${bfIn.length?' · '+bfIn.length:''}</button><button type="button" data-t="m" class="${bfTab==='m'?'on':''}">Мой доступ${bfOut.size?' · '+bfOut.size:''}</button></div><div class="bf-b">${body}</div><div class="bpv-a"><button type="button" data-a="x">Закрыть</button></div></div>`;
+}
+async function bfSheet(){
+  document.getElementById('bfs')?.remove(); const o=document.createElement('div'); o.id='bfs'; o.className='bpv'; document.body.appendChild(o); bfTab='f'; bfDraw();
+  const ok=await bfLoad(); if(ok===false){ o.querySelector('.bf-b').innerHTML='<p class="muted" style="padding:16px;text-align:center">Нужен SQL v37 в Supabase</p>'; } else bfDraw();
+  o.onclick=e=>{ const t=e.target.closest('[data-t]'); if(t){ bfTab=t.dataset.t; return bfDraw(); } if(e.target===o||e.target.closest('[data-a="x"]')) o.remove(); };
+  o.onchange=async e=>{ const sc=e.target.dataset.sc, v=e.target.dataset.v;
+    if(sc){ const s=bfScope(); s[sc]=e.target.checked?1:0; localStorage.setItem('kotak_bfs',JSON.stringify(s)); bfPush(true).catch(()=>{}); return; }
+    if(!v) return; e.target.disabled=true;
+    try{
+      if(e.target.checked){ const pl=bfPayload(); if(!pl){ e.target.checked=false; return toast('Сначала добавь операции в «Мой бюджет»'); }
+        const {error}=await client.from('budget_share').upsert({owner_id:me.id,viewer_id:v,payload:pl,updated_at:new Date().toISOString()},{onConflict:'owner_id,viewer_id'}); if(error) throw error; bfOut.add(v); bfHash=bsHash(JSON.stringify(pl));
+        const c=chats.find(x=>x.type==='direct'&&x.otherId===v); if(c) budSend(c.id,'🔓 Я открыл(а) тебе доступ к своему бюджету. Смотри: «Мой бюджет» → Друзья.').catch(()=>{}); toast('Доступ открыт'); }
+      else{ const {error}=await client.from('budget_share').delete().eq('owner_id',me.id).eq('viewer_id',v); if(error) throw error; bfOut.delete(v); toast('Доступ закрыт'); }
+      bfDraw();
+    }catch(err){ e.target.checked=!e.target.checked; toast('Ошибка: '+(err.message||err)+(/budget_share|relation|permission/.test(err.message||'')?' (выполни SQL v37)':'')); }
+    e.target.disabled=false; };
+}
+$('bud-fb').onclick=()=>bfSheet();
+/* уведомления бюджета: тап по уведомлению открывает «Мой бюджет» */
+try{ const LN=window.Capacitor?.Plugins?.LocalNotifications; if(LN&&LN.addListener) LN.addListener('localNotificationActionPerformed',()=>{ try{ openBudget(); }catch(e){} }); }catch(e){}
+
+/* ===== 0.63.0: совместные планы с напоминанием обоим ===== */
+const PLN_OK='kotak_plnok', plnOkSet=()=>{ try{ return new Set(JSON.parse(localStorage.getItem(PLN_OK)||'[]')); }catch(e){ return new Set(); } };
+function budAddPlan(d){
+  const arr=budRead('plans',[]); const list=Array.isArray(arr)?arr:[];
+  const key=String(d.k||''); if(key&&list.some(p=>p.src===key)) return true;
+  list.push({id:'p'+Date.now()+Math.floor(Math.random()*1000),t:d.t==='sp'?'sp':'ev',n:String(d.n||'План').slice(0,40),e:String(d.e||'🎉').slice(0,8),h:42,a:Math.max(0,+d.a||0),sv:0,d:d.d,tm:d.tm||'',pl:String(d.pl||'').slice(0,60),notify:true,lead:Math.max(0,Math.min(20160,+d.lead||1440)),ac:'cash',done:false,fired:false,src:key});
+  try{ localStorage.setItem('plans',JSON.stringify(list)); budDirty=true; budSched(); return true; }catch(e){ toast('Не удалось записать в бюджет'); return false; }
+}
+function plnCmd(c){
+  const m=c.match(/^\/(план|plan|встреча)(?:\s+(.*))?$/i); if(!m) return false;
+  const tx=$('text'); tx.value=''; tx.style.height=''; try{ saveDraft(); }catch(e){} syncBtns();
+  plnSheet(current.id,{n:(m[2]||'').trim()}); return true;
+}
+function plnSheet(cid,st){
+  document.getElementById('pls')?.remove(); const cur=dbtCur(); st=Object.assign({t:'ev',n:'',d:dbtDue(1),tm:'19:00',a:'',pl:'',lead:1440,rec:true},st);
+  const o=document.createElement('div'); o.id='pls'; o.className='bpv';
+  const LD=[[60,'За 1 час'],[180,'За 3 часа'],[1440,'За день'],[4320,'За 3 дня']];
+  o.innerHTML=`<div class="bpv-c"><div class="bpv-t">Совместный план · напомним всем</div><div class="bpv-chips"><button type="button" data-t="ev" class="${st.t==='ev'?'on':''}">Мероприятие</button><button type="button" data-t="sp" class="${st.t==='sp'?'on':''}">Общий платёж</button></div>
+  <input class="dbi" id="pl-n" maxlength="40" placeholder="Что планируем" value="${esc(st.n)}">
+  <div class="dbi-r"><input class="dbi" id="pl-d" type="date" value="${st.d}"><input class="dbi" id="pl-tm" type="time" value="${st.tm}"></div>
+  <input class="dbi" id="pl-a" inputmode="decimal" placeholder="Сумма, ${cur} (необязательно)">
+  <input class="dbi" id="pl-p" maxlength="60" placeholder="Место (необязательно)">
+  <div class="bpv-chips" id="pl-l">${LD.map(x=>`<button type="button" data-l="${x[0]}" class="${st.lead===x[0]?'on':''}">${x[1]}</button>`).join('')}</div>
+  <label class="dbs-ck"><input type="checkbox" id="pl-r" checked><span>Добавить в мои планы с напоминанием</span></label>
+  <div class="bpv-a"><button type="button" data-a="x">Отмена</button><button type="button" data-a="go" class="go">Отправить</button></div></div>`;
+  document.body.appendChild(o);
+  o.onclick=async e=>{
+    const tb=e.target.closest('[data-t]'); if(tb){ st.t=tb.dataset.t; o.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',b===tb)); return; }
+    const lb=e.target.closest('[data-l]'); if(lb){ st.lead=+lb.dataset.l; o.querySelectorAll('[data-l]').forEach(b=>b.classList.toggle('on',b===lb)); return; }
+    const a=e.target.closest('[data-a]')?.dataset.a; if(e.target===o||a==='x') return o.remove();
+    if(a==='go'){ const n=o.querySelector('#pl-n').value.trim(), dd=o.querySelector('#pl-d').value; if(!n) return toast('Введите название'); if(!dd) return toast('Укажите дату');
+      const amt=dbtNum(o.querySelector('#pl-a').value)||parseFloat(String(o.querySelector('#pl-a').value).replace(',','.'))||0;
+      const d={v:1,t:st.t,n:n.slice(0,40),d:dd,tm:o.querySelector('#pl-tm').value||'',a:amt>0?Math.round(amt*100)/100:0,pl:o.querySelector('#pl-p').value.trim().slice(0,60),lead:st.lead,cur:cur,who:me.display_name||me.username||'',k:'k'+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36)};
+      const rec=o.querySelector('#pl-r').checked;
+      if(!(await budSend(cid,'[[plan]]'+JSON.stringify(d)))) return; o.remove();
+      if(rec&&budAddPlan(d)){ const s=plnOkSet(); s.add(d.k); try{ localStorage.setItem(PLN_OK,JSON.stringify([...s].slice(-200))); }catch(x){} toast('Добавлено в планы · напомним'); } } };
+}
+function planHtml(m){
+  let d; try{ d=JSON.parse(String(m.content).slice(9)); }catch(e){ return '<div class="bw">План</div>'; } if(!d||typeof d!=='object') d={};
+  const mine=m.sender_id===me?.id, cur=esc(String(d.cur||'₸').slice(0,4)), ok=mine||plnOkSet().has(String(d.k||m.id));
+  const dt=d.d&&/^\d{4}-\d\d-\d\d$/.test(d.d)?d.d.split('-').reverse().join('.')+(d.tm?' · '+esc(String(d.tm).slice(0,5)):''):'';
+  const ld={60:'за 1 час',180:'за 3 часа',1440:'за день',4320:'за 3 дня'}[+d.lead]||'заранее';
+  const foot=ok?`<div class="bw-f">✓ В ваших планах · напомним ${ld}</div>`:`<button type="button" class="bw-btn" data-plok="${esc(m.id)}">Добавить в мои планы 🔔</button>`;
+  return `<div class="bw bw-d"><div class="bw-h"><i class="bw-lg"></i><b>Мой бюджет</b><small>${d.t==='sp'?'Общий платёж':'Совместный план'}</small></div><div class="bw-l">${esc(String(d.n||'План').slice(0,40))}</div>${d.a>0?`<div class="bw-b">${budFmt(+d.a)}<i>${cur}</i></div>`:''}${dt?`<div class="bw-c"><span>Когда</span><b>${dt}</b></div>`:''}${d.pl?`<div class="bw-c"><span>Где</span><b>${esc(String(d.pl).slice(0,60))}</b></div>`:''}${foot}</div>`;
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-plok]'); if(!b) return; e.stopPropagation(); e.preventDefault();
+  const m=msgMap.get(b.dataset.plok); if(!m) return; let d; try{ d=JSON.parse(String(m.content).slice(9)); }catch(x){ return; }
+  d.k=String(d.k||m.id); if(budAddPlan(d)){ const s=plnOkSet(); s.add(d.k); try{ localStorage.setItem(PLN_OK,JSON.stringify([...s].slice(-200))); }catch(x){} toast('Добавлено · напомним'); b.outerHTML='<div class="bw-f">✓ В ваших планах · напомним</div>'; }
+},true);

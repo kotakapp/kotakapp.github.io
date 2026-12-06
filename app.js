@@ -685,7 +685,7 @@ async function toggleVoice(btn){
 
 let roomPushed=false, cardPushed=false;
 function closeRoom(){ secRoom=false; applySecure(); updateFlagChip(); rsClose(); pinnedId=null; pinList=[]; pinIdx=0; $('pin-bar').hidden=true; $('card').hidden=true; cardPushed=false; cancelEdit(); stopTyping(); stopRecording(false); stopVoice(); $('app').dataset.view='list'; current=null; replyTo=null; $('reply-bar').hidden=true; $('room').hidden=true; $('empty').hidden=false; renderChats(); }
-window.addEventListener('popstate',()=>{ if(lbSkip>0){ lbSkip--; return; } if(lbPushed){ lbPushed=false; lbHide(); return; } if(pageDepth>0){ pageDepth--; const o=[...document.querySelectorAll('.page:not([hidden])')].pop(); if(o) o.hidden=true; return; } if(!$('card').hidden){ $('card').hidden=true; cardPushed=false; return; } roomPushed=false; if($('app').dataset.view==='room') closeRoom(); });
+window.addEventListener('popstate',()=>{ if(typeof svPop==='function'&&svPop()) return; if(lbSkip>0){ lbSkip--; return; } if(lbPushed){ lbPushed=false; lbHide(); return; } if(pageDepth>0){ pageDepth--; const o=[...document.querySelectorAll('.page:not([hidden])')].pop(); if(o) o.hidden=true; return; } if(!$('card').hidden){ $('card').hidden=true; cardPushed=false; return; } roomPushed=false; if($('app').dataset.view==='room') closeRoom(); });
 function setTab(tab) { if(tab==='profile') setTimeout(()=>loadMyStories().catch(()=>{}),0);
   for(const name of ['chats','contacts','settings','profile']) $('pane-'+name).hidden=name!==tab;
   $('side').dataset.tab=tab;
@@ -1808,7 +1808,7 @@ async function togglePush(){
     toast('Уведомления включены'); updatePushBtn();
   }catch(e){ toast('Уведомления: '+(e.message||e)); }
 }
-const APP_VERSION='0.58.0';
+const APP_VERSION='0.59.0';
 async function runDiag(){
   const out=[]; const t=async(name,fn)=>{ try{ const r=await fn(); out.push((r&&r.error?'[FAIL] ':'[OK] ')+name+(r&&r.error?': '+r.error.message:'')); }catch(e){ out.push('[FAIL] '+name+': '+(e.message||e)); } };
   await t('messages.reply_to_id',()=>client.from('messages').select('id,reply_to_id').limit(1));
@@ -2297,7 +2297,7 @@ function openStory(list,i,opts){
   let ov=document.getElementById('sv'); if(!ov){ ov=document.createElement('div'); ov.id='sv'; ov.className='sv'; ov.onclick=svClick; document.body.appendChild(ov); }
   ov.hidden=false; renderStoryView();
 }
-function closeStory(){ const ov=document.getElementById('sv'); if(ov){ ov.querySelectorAll('video').forEach(v=>v.pause()); ov.hidden=true; ov.innerHTML=''; } stView=null; renderChats(); }
+function closeStoryCore(){ const ov=document.getElementById('sv'); if(ov){ ov.querySelectorAll('video').forEach(v=>v.pause()); ov.hidden=true; ov.innerHTML=''; } stView=null; renderChats(); }
 function renderStoryView(){
   const ov=document.getElementById('sv'); if(!ov||!stView) return; const {list,i}=stView, x=list[i]; markSeen(x.id);
   const prog=list.map((_,k)=>`<i class="${k<i?'d':k===i?'c':''}"></i>`).join('');
@@ -2857,8 +2857,8 @@ function ymClick(b){ const card=b.closest('.ymc'); if(!card) return; const url=c
   const box=card.querySelector('.ymc-pl'); box.innerHTML=`<iframe src="${esc(emb)}" width="100%" height="${Number(b.dataset.h)||120}" frameborder="0" allow="clipboard-write; autoplay" loading="lazy" style="border:0;border-radius:12px"></iframe><button type="button" data-ym="open">Открыть в Яндекс Музыке</button>`; }
 
 /* ======== 0.58.0: истории как в Telegram — лента кружков, плеер, редактор с превью, приватность ======== */
-const stProf={}, stSeenViews=new Set(), stNoPoster=new Set(); let stMuted=false, stDraft=null;
-const STDUR=5000, STPRIV={all:'Все',chats:'Только мои чаты',nobody:'Никто'};
+let svPushed=false, ctMap=new Map(), ctOk=false; const ctProf={}; const stProf={}, stSeenViews=new Set(), stNoPoster=new Set(); let stMuted=false, stDraft=null;
+const STDUR=5000, STPRIV={all:'Все',chats:'Только мои контакты',nobody:'Никто'};
 const stPosterOf=p=>p+'.jpg';
 async function stPrefetch(list){
   const need=[], posters=new Set(); (list||[]).forEach(x=>{ if(!x.media_path) return; [x.media_path,x.kind==='video'?stPosterOf(x.media_path):null].forEach(p=>{ if(!p||stNoPoster.has(p)) return; const c=urlStories.get(p); if(c&&c.exp>Date.now()) return; need.push(p); if(p!==x.media_path) posters.add(p); }); });
@@ -2876,7 +2876,7 @@ async function loadStoriesMap(){
   if(!me||!client||Date.now()-lastStories<20000) return; lastStories=Date.now();
   const {data,error}=await client.from('stories').select('id,user_id,kind,text,media_path,bg,created_at').gt('created_at',new Date(Date.now()-864e5).toISOString()).order('created_at',{ascending:true});
   if(error){ storiesBy={}; renderStRow(); return; }
-  const m={}; (data||[]).forEach(x=>{ (m[x.user_id]=m[x.user_id]||[]).push(x); });
+  const m={}; (data||[]).forEach(x=>{ if(ctOk&&x.user_id!==me.id&&!ctMap.has(x.user_id)) return; (m[x.user_id]=m[x.user_id]||[]).push(x); });
   const same=JSON.stringify(Object.keys(m).map(k=>[k,m[k].map(x=>x.id)]))===JSON.stringify(Object.keys(storiesBy).map(k=>[k,storiesBy[k].map(x=>x.id)]));
   storiesBy=m;
   const ids=Object.keys(m).filter(u=>u!==me.id&&!stProf[u]);
@@ -2905,13 +2905,13 @@ function openStory(list,i,opts){
   if(u<0){ q=[stEntry(uid,list,opts.name)]; u=0; }
   stView={q,u,i:Math.min(i||0,q[u].list.length-1),raf:0};
   let ov=document.getElementById('sv'); if(!ov){ ov=document.createElement('div'); ov.id='sv'; ov.className='sv'; document.body.appendChild(ov); svBind(ov); }
-  ov.hidden=false; svShow();
+  ov.hidden=false; if(!svPushed){ history.pushState({sv:1},''); svPushed=true; } svShow();
 }
 function svBind(ov){
   ov.onclick=e=>{ const a=e.target.closest('[data-sv]'); if(!a) return; const k=a.dataset.sv;
-    if(k==='close') closeStory(); else if(k==='del') deleteStory(); else if(k==='views') svViews();
+    if(k==='close') closeStory(); else if(k==='del') deleteStory(); else if(k==='views') svViews(); else if(k==='heart'){ stSend('','❤️').then(ok=>{ if(ok){ const h=document.createElement('div'); h.className='svpop'; h.textContent='❤️'; ov.appendChild(h); setTimeout(()=>h.remove(),900); } }); } else if(k==='send') svReply();
     else if(k==='snd'){ stMuted=!stMuted; if(stView?.vid) stView.vid.muted=stMuted; a.classList.toggle('off',stMuted); } else if(k==='x'){ document.getElementById('svs')?.remove(); svPause(false); } };
-  ov.onpointerdown=e=>{ if(e.target.closest('button,.svsh')) return; ov._p={x:e.clientX,y:e.clientY,hold:false}; clearTimeout(ov._h); ov._h=setTimeout(()=>{ if(ov._p){ ov._p.hold=true; svPause(true); } },220); };
+  ov.onpointerdown=e=>{ if(e.target.closest('button,input,.svsh,.svrb')) return; ov._p={x:e.clientX,y:e.clientY,hold:false}; clearTimeout(ov._h); ov._h=setTimeout(()=>{ if(ov._p){ ov._p.hold=true; svPause(true); } },220); };
   const end=(e,cancel)=>{ const p=ov._p; ov._p=null; clearTimeout(ov._h); if(!p) return; if(p.hold) svPause(false); if(cancel) return;
     const dx=e.clientX-p.x, dy=e.clientY-p.y, ax=Math.abs(dx), ay=Math.abs(dy);
     if(dy>90&&ay>ax) return closeStory(); if(ax>70&&ax>ay) return dx<0?svUser(1):svUser(-1); if(p.hold||ax>25||ay>25) return;
@@ -2926,7 +2926,8 @@ function svShow(){
   if(!E.own&&!stSeenViews.has(x.id)){ stSeenViews.add(x.id); client.from('story_views').insert({story_id:String(x.id),viewer_id:me.id}).then(()=>{},()=>{}); }
   const bars=list.map((_,k)=>`<i class="${k<s.i?'d':k===s.i?'c':''}"><u></u></i>`).join('');
   const isV=x.kind==='video', body=x.kind==='text'?`<div class="svt" style="background:${x.bg||stBgs[0]}"><p>${esc(x.text||'')}</p></div>`:`<div class="svm" id="sv-m"></div>${x.text?`<div class="svc">${esc(x.text)}</div>`:''}<div class="svl" id="sv-l"><i></i></div>`;
-  ov.innerHTML=`<div class="svp">${bars}</div><div class="svh">${avatar(E.name,false,E.av)}<div class="svn"><b>${esc(E.name)}</b><span>${stAge(x)<DAY?stAgo(x):stWhen(x)}</span></div>${isV?`<button type="button" data-sv="snd" class="${stMuted?'off':''}" aria-label="Звук"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="w" d="M16 8.500a5 5 0 0 1 0 7M18.500 6a8.500 8.500 0 0 1 0 12"/></svg></button>`:''}${E.own?`<button type="button" data-sv="del" aria-label="Удалить">${icn('trash')}</button>`:''}<button type="button" data-sv="close" aria-label="Закрыть">${icn('close')}</button></div>${body}${E.own?`<div class="svb"><button type="button" data-sv="views" id="sv-v">${icn('eye')}<b>0</b></button></div>`:''}`;
+  ov.innerHTML=`<div class="svp">${bars}</div><div class="svh">${avatar(E.name,false,E.av)}<div class="svn"><b>${esc(E.name)}</b><span>${stAge(x)<DAY?stAgo(x):stWhen(x)}</span></div>${isV?`<button type="button" data-sv="snd" class="${stMuted?'off':''}" aria-label="Звук"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="w" d="M16 8.500a5 5 0 0 1 0 7M18.500 6a8.500 8.500 0 0 1 0 12"/></svg></button>`:''}${E.own?`<button type="button" data-sv="del" aria-label="Удалить">${icn('trash')}</button>`:''}<button type="button" data-sv="close" aria-label="Закрыть">${icn('close')}</button></div>${body}${E.own?`<div class="svb"><button type="button" data-sv="views" id="sv-v">${icn('eye')}<b>0</b></button></div>`:`<div class="svb svrb"><input id="sv-rp" maxlength="500" placeholder="Ответить…" autocomplete="off"><button type="button" data-sv="send" id="sv-snd" hidden>➤</button><button type="button" data-sv="heart" aria-label="Нравится">❤️</button></div>`}`;
+  { const ri=document.getElementById('sv-rp'); if(ri){ ri.onfocus=()=>svPause(true); ri.onblur=()=>setTimeout(()=>{ if(document.activeElement!==ri&&!document.getElementById('svs')) svPause(false); },150); ri.oninput=()=>{ const b=document.getElementById('sv-snd'); if(b) b.hidden=!ri.value.trim(); }; ri.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); svReply(); } }; } }
   if(E.own) client.from('story_views').select('viewer_id',{count:'exact',head:true}).eq('story_id',String(x.id)).then(r=>{ const b=document.querySelector('#sv-v b'); if(b&&s.x===x&&typeof r.count==='number') b.textContent=r.count; },()=>{});
   const go=()=>{ if(stView!==s||s.x!==x) return; s.ready=true; document.getElementById('sv-l')?.remove(); };
   if(x.kind==='text') go();
@@ -3033,5 +3034,65 @@ async function publishStory(btn){
 }
 /* настройка: кто видит мои истории */
 PVL.story_privacy=STPRIV;
-SETTINGS.push(radioPage('pv-story','Кто видит мои истории','story_privacy',[['all','Все'],['chats','Только мои чаты'],['nobody','Никто']],'«Только мои чаты»: истории увидят те, с кем у тебя есть общий чат. «Никто»: видишь только ты. Заблокированные не видят истории. Проверяется на сервере.'));
+SETTINGS.push(radioPage('pv-story','Кто видит мои истории','story_privacy',[['all','Все'],['chats','Только мои контакты'],['nobody','Никто']],'«Только мои контакты»: истории увидят только те, кого ты добавил в контакты. «Никто»: видишь только ты. Заблокированные не видят истории. Проверяется на сервере.'));
 { const pr=SETTINGS.find(s=>s.id==='privacy'); if(pr&&!pr.rows.some(r=>r.go==='pv-story')) pr.rows.splice(Math.max(0,pr.rows.findIndex(r=>r.go==='pv-write')+1),0,{t:'Кто видит мои истории',vf:()=>STPRIV[me?.story_privacy||'all']||'Все',go:'pv-story'}); }
+
+/* ======== 0.59.0: контакты как в Telegram, истории только контактов, ответы и реакции, «назад» в плеере ======== */
+function closeStory(){ if(svPushed){ history.back(); return; } closeStoryCore(); }
+function svPop(){ if(!svPushed) return false; svPushed=false; closeStoryCore(); return true; }
+async function svReply(){ const i=document.getElementById('sv-rp'); const t=(i?.value||'').trim(); if(!t) return; if(await stSend(t,'')){ i.value=''; i.blur(); const b=document.getElementById('sv-snd'); if(b) b.hidden=true; } }
+async function stSend(text,emoji){
+  const s=stView, E=s?.q?.[s.u], x=s?.x; if(!x||!E||E.own) return false;
+  try{
+    let cid=chats.find(c=>c.type==='direct'&&c.otherId===E.uid)?.id;
+    if(!cid){ const r=await client.rpc('create_direct_conversation',{target_user_id:E.uid}); if(r.error) throw r.error; cid=r.data; }
+    const ctx=x.text?('«'+x.text.slice(0,40)+(x.text.length>40?'…':'')+'»'):(x.kind==='video'?'видео':'фото');
+    const row={conversation_id:cid,sender_id:me.id,content:(emoji?emoji+' Реакция на историю ':'↩️ Ответ на историю ')+ctx+(text?'\n'+text:''),message_type:'text'}; stampRow(row,cid);
+    const {error}=await client.from('messages').insert(row); if(error) throw error;
+    loadChats().catch(()=>{}); toast(emoji?'Реакция отправлена':'Ответ отправлен'); return true;
+  }catch(e){ toast('Не отправлено: '+(e.message||e)); return false; }
+}
+/* контакты */
+const ctName=id=>{ const r=ctMap.get(id); const f=r?[r.first_name,r.last_name].filter(Boolean).join(' '):''; return f||nicks.get(id)||ctProf[id]?.display_name||ctProf[id]?.username||'Пользователь'; };
+async function ctFetchProfiles(ids){ ids=ids.filter(id=>id&&!ctProf[id]); if(!ids.length) return; try{ const {data}=await client.from('profiles').select('id,username,display_name,avatar_url').in('id',ids); (data||[]).forEach(p=>ctProf[p.id]=p); }catch(e){} }
+async function loadContacts(){
+  if(!me||!client) return; const {data,error}=await client.from('contacts').select('*');
+  if(error){ ctOk=false; return; } ctOk=true; ctMap=new Map((data||[]).map(r=>[r.contact_id,r]));
+  await ctFetchProfiles([...ctMap.keys()]); renderContacts(); lastStories=0; loadStoriesMap().catch(()=>{});
+}
+{ const _ln=loadNicks; loadNicks=async function(){ await _ln(); await loadContacts().catch(()=>{}); }; }
+function renderContacts(){
+  const q=userQuery(); let html;
+  if(q.length>=2){
+    html='<li class="sec">Результаты поиска</li>'+((contactHits||[]).map(u=>`<li><button class="item${vipOf(u.username)?' owner-item'+pinkCls(vipOf(u.username)):''}" data-user="${u.id}">${avatar(u.display_name||u.username,online.has(u.id),u.avatar_url,vipOf(u.username),u.id)}<div class="meta"><div class="name">${nameHtml(u.display_name||u.username,u.username)}</div><div class="last">@${esc(u.username)}</div></div>${ctOk?`<span class="ctplus${ctMap.has(u.id)?' in':''}" data-ctadd="${u.id}" role="button" aria-label="Контакт">${ctMap.has(u.id)?'✓':'+'}</span>`:''}<span class="go">Написать</span></button></li>`).join('')||'<li class="muted" style="padding:20px">Пользователи не найдены.</li>');
+  } else if(ctOk){
+    const rows=[...ctMap.keys()].map(id=>({id,n:ctName(id),p:ctProf[id]||{}})).filter(r=>!q||(r.n+' '+(r.p.username||'')).toLowerCase().includes(q)).sort((a,b)=>a.n.localeCompare(b.n,'ru'));
+    html='<li class="sec">Контакты · '+rows.length+'</li>'+(rows.map(r=>{ const on=online.has(r.id); return `<li><button class="item${vipOf(r.p.username)?' owner-item'+pinkCls(vipOf(r.p.username)):''}" data-user="${r.id}">${avatar(r.n,on,r.p.avatar_url,vipOf(r.p.username),r.id)}<div class="meta"><div class="name">${nameHtml(r.n,r.p.username)}</div><div class="st ${on?'on':''}"><i></i>${on?'В сети':'Не в сети'}</div></div><span class="ctplus in" data-ctadd="${r.id}" role="button" aria-label="Изменить">✎</span></button></li>`; }).join('')||`<li class="muted" style="padding:20px">${q?'Среди контактов никого нет. Введи ещё символ, чтобы искать по всем пользователям.':'Контактов пока нет. Найди человека по @username и нажми «+».'}</li>`);
+  } else {
+    const seen=new Set(); const cs=chats.filter(c=>c.type==='direct'&&c.otherId&&!seen.has(c.otherId)&&seen.add(c.otherId)&&(!q||(c.title+' '+(c.otherUsername||'')).toLowerCase().includes(q)));
+    html='<li class="sec">Контакты</li>'+(cs.map(c=>{ const on=online.has(c.otherId); return `<li><button class="item" data-user="${c.otherId}">${avatar(c.title,on,c.otherAvatar,vipOf(c.otherUsername),c.otherId)}<div class="meta"><div class="name">${nameHtml(c.title,c.otherUsername)}</div><div class="st ${on?'on':''}"><i></i>${on?'В сети':'Не в сети'}</div></div></button></li>`; }).join('')||'<li class="muted" style="padding:20px">Контактов пока нет.</li>');
+  }
+  $('contact-list').innerHTML=html;
+}
+document.addEventListener('click',e=>{ const a=e.target.closest?.('[data-ctadd],[data-ct]'); if(!a||!me) return; e.preventDefault(); e.stopPropagation(); openContactForm(a.dataset.ctadd||a.dataset.ct); },true);
+async function openContactForm(uid){
+  if(!ctOk) return toast('Нужен SQL v35 (контакты)');
+  await ctFetchProfiles([uid]); if(!ctProf[uid]){ const c=chats.find(x=>x.otherId===uid); if(c) ctProf[uid]={id:uid,username:c.otherUsername,display_name:c.title,avatar_url:c.otherAvatar}; }
+  const p=ctProf[uid]||{}, r=ctMap.get(uid), base=p.display_name||p.username||'', first=r?r.first_name||'':base, isNew=!r;
+  document.getElementById('ctf')?.remove();
+  const d=document.createElement('div'); d.id='ctf'; d.className='sted ctf';
+  d.innerHTML=`<div class="sted-top"><button type="button" data-c="x" aria-label="Назад"><svg viewBox="0 0 24 24" style="width:24px;height:24px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M15 5l-7 7 7 7"/></svg></button><b>${isNew?'Новый контакт':'Контакт'}</b><button type="button" class="sted-priv ctf-ok" data-c="ok">${isNew?'Создать':'Сохранить'}</button></div>
+  <div class="ctf-b"><div class="ctf-card"><div class="ctf-h">${avatar(base,false,p.avatar_url||'')}<div><b>@${esc(p.username||'')}</b><small>${online.has(uid)?'в сети':'был(а) недавно'}</small></div></div><input id="ctf-f" maxlength="40" placeholder="Имя" value="${esc(first)}"><input id="ctf-l" maxlength="40" placeholder="Фамилия (необязательно)" value="${esc(r?.last_name||'')}"></div>
+  <div class="ctf-card"><input id="ctf-n" maxlength="200" placeholder="Заметка" value="${esc(r?.note||'')}"></div><p class="muted tiny">Заметку и имя видите только вы. Истории контактов показываются в ленте сверху.</p>${isNew?'':'<button type="button" class="ctf-del" data-c="del">Удалить из контактов</button>'}</div>`;
+  document.body.appendChild(d);
+  d.onclick=async e=>{ const a=e.target.closest('[data-c]'); if(!a) return; const k=a.dataset.c;
+    if(k==='x') return d.remove();
+    if(k==='del'){ if(!confirm('Удалить из контактов?')) return; const {error}=await client.from('contacts').delete().eq('contact_id',uid); if(error) return toast(sqlErr(error)); await client.from('contact_names').delete().eq('target_id',uid).then(()=>{},()=>{}); }
+    else{ const f=$('ctf-f').value.trim().slice(0,40), l=$('ctf-l').value.trim().slice(0,40), n=$('ctf-n').value.trim().slice(0,200); if(!f) return toast('Введите имя');
+      const {error}=await client.from('contacts').upsert({owner_id:me.id,contact_id:uid,first_name:f,last_name:l||null,note:n||null},{onConflict:'owner_id,contact_id'}); if(error) return toast(sqlErr(error)+' (нужен SQL v35)');
+      const full=(f+' '+l).trim(); if(full&&full!==base) await client.from('contact_names').upsert({owner_id:me.id,target_id:uid,name:full},{onConflict:'owner_id,target_id'}).then(()=>{},()=>{}); else await client.from('contact_names').delete().eq('target_id',uid).then(()=>{},()=>{}); }
+    d.remove(); await loadNicks().catch(()=>{}); try{ await loadChats(); }catch(e2){} renderContacts(); renderStRow(); if(!$('card').hidden) renderCard(); toast(k==='del'?'Контакт удалён':'Контакт сохранён');
+  };
+}
+{ const _rc=renderCard; renderCard=function(){ _rc(); try{ const c=currentChat(); if(!c||c.type==='group'||!c.otherId||!ctOk) return; const inC=ctMap.has(c.otherId);
+  $('card-info').insertAdjacentHTML('beforeend',`<button type="button" class="irow ctbtn" data-ct="${c.otherId}"><svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="3.500"/><path d="M3.500 19c.6-3.500 3-5.500 6.500-5.500M17 9v6M14 12h6"/></svg><span>${inC?'Изменить контакт':'Добавить в контакты'}</span></button>`); }catch(e){} }; }

@@ -1302,3 +1302,15 @@ html.light .str-av,html.light .str-plus{border-color:#fff;background:#fff}html.l
 .sted-bot input{width:100%;padding:13px 16px;border-radius:24px;background:#ffffff1a;color:#fff;font:16px var(--f);border:0}.sted-bot input[hidden]{display:none}
 .sted-row{display:flex;align-items:center;gap:10px}.sted-row>button{display:flex;align-items:center;gap:7px;padding:11px 14px;border-radius:22px;background:#ffffff1a;color:#fff;font:600 14px var(--f)}.sted-row .ic{width:20px;height:20px;margin:0}
 .sted-row .sted-go{margin-left:auto;background:#168bff;padding:12px 22px;font-size:15px}.sted-row .sted-go:disabled{opacity:.4}
+
+/* ---- 0.59.0 ---- */
+.svrb{gap:8px;padding:0 12px;justify-content:stretch}.svrb input{flex:1;min-width:0;padding:12px 16px;border-radius:24px;background:#000a;color:#fff;font:16px var(--f);border:1px solid #ffffff40}.svrb input::placeholder{color:#ffffffa0}
+.svrb button{width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:50%;font-size:22px}.svrb button[hidden]{display:none}
+.svpop{position:absolute;left:50%;bottom:20%;z-index:9;font-size:84px;pointer-events:none;animation:svpop .9s ease-out forwards}@keyframes svpop{0%{transform:translate(-50%,0) scale(.4);opacity:0}25%{opacity:1;transform:translate(-50%,-30px) scale(1.2)}100%{transform:translate(-50%,-160px) scale(1);opacity:0}}
+.ctplus{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:#168bff;color:#fff;font:700 20px/1 var(--f);margin-right:6px}.ctplus.in{background:#168bff26;color:var(--ac,#168bff);font-size:16px}
+.ctbtn{display:flex!important;align-items:center;gap:16px;color:var(--ac,#168bff)}.ctbtn svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.ctbtn span{font:500 17px var(--f)}
+.ctf-b{padding:6px 14px;overflow:auto;display:flex;flex-direction:column;gap:12px}
+.ctf-card{background:#ffffff14;border-radius:22px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.ctf-h{display:flex;align-items:center;gap:14px;padding-bottom:6px}.ctf-h .avatar{width:64px;height:64px;font-size:26px;box-shadow:none}.ctf-h b{font:700 20px var(--f);display:block}.ctf-h small{color:#ffffff90}
+.ctf-card input{width:100%;background:none;border:0;border-top:1px solid #ffffff1f;color:#fff;font:17px var(--f);padding:13px 0 6px;outline:0}.ctf-h+input{border-top:0}
+.ctf-del{margin-top:6px;padding:15px;border-radius:20px;background:#ffffff14;color:#ff5b5b;font:600 16px var(--f)}

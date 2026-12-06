@@ -362,7 +362,7 @@ async function openChat(chat) {
   try{ const {data:pc}=await client.from('conversations').select('pinned_message_id').eq('id',chat.id).maybeSingle(); if(pc&&current?.id===chat.id){ pinnedId=pc.pinned_message_id||null; } }catch(e){} loadPins(chat); loadStatus(chat);
 }
 const nameOf=uid=>{ if(uid===me.id) return 'Вы'; const p=(currentChat()?.participants||[]).find(x=>x.user_id===uid)?.profiles; return p?.display_name||p?.username||'Участник'; };
-const previewOf=m=>m?(m.deleted_at?'Сообщение удалено':callPrev(m)?callPrev(m):/^\[\[gif\]\]/.test(m.content||'')?'GIF':/^\[\[bud\]\]/.test(m.content||'')?'💼 Мой бюджет':(m.message_type==='text'&&ymFind(m.content))?'♪ Яндекс Музыка':m.message_type==='voice'?'Голосовое':m.message_type==='image'?(m.content==='[[stk]]'?'Стикер':'Фото'):m.message_type==='video'?'Видео':String(m.content||'Вложение').slice(0,90)):'Сообщение';
+const previewOf=m=>m?(m.deleted_at?'Сообщение удалено':callPrev(m)?callPrev(m):/^\[\[gif\]\]/.test(m.content||'')?'GIF':/^\[\[bud\]\]/.test(m.content||'')?'💼 Мой бюджет':/^\[\[debt\]\]/.test(m.content||'')?'🤝 Долг / счёт':(m.message_type==='text'&&ymFind(m.content))?'♪ Яндекс Музыка':m.message_type==='voice'?'Голосовое':m.message_type==='image'?(m.content==='[[stk]]'?'Стикер':'Фото'):m.message_type==='video'?'Видео':String(m.content||'Вложение').slice(0,90)):'Сообщение';
 function quoteHtml(id){ const o=msgMap.get(id); return `<div class="q" data-goto="${esc(id)}"><b>${o?esc(nameOf(o.sender_id)):'Ответ'}</b> ${esc(previewOf(o))}</div>`; }
 async function fillQuote(div,id){
   if(msgMap.has(id)) return;
@@ -398,6 +398,7 @@ function fillMessage(div,m){
   const ci=callInfo(m);
   const body=ci?callHtml(ci):(m.message_type==='text'&&/^\[\[gif\]\]https:\/\//.test(m.content||''))?gifHtml(m)
     :(m.message_type==='text'&&/^\[\[bud\]\]\{/.test(m.content||''))?budHtml(m)
+    :(m.message_type==='text'&&/^\[\[debt\]\]\{/.test(m.content||''))?debtHtml(m)
     :(m.message_type==='text'&&ymFind(m.content))?ymHtml(m)
     :(m.once&&['image','video','voice'].includes(m.message_type))?onceHtml(m,mine)
     :(m.message_type==='file')?fileHtml(m)
@@ -525,7 +526,7 @@ let lastFail=null;
 async function sendMessage(event) {
   event.preventDefault(); if(rec){ stopRecording(true); return; }
   const content=$('text').value.trim(); if(!content||!current) return;
-  if(budCmd(content)) return;
+  if(budCmd(content)||dbtCmd(content)) return;
   if(editing){
     const ed=editing, old=msgMap.get(ed.id);
     if(old && old.content===content){ cancelEdit(); return; }
@@ -1810,7 +1811,7 @@ async function togglePush(){
     toast('Уведомления включены'); updatePushBtn();
   }catch(e){ toast('Уведомления: '+(e.message||e)); }
 }
-const APP_VERSION='0.60.0';
+const APP_VERSION='0.61.0';
 async function runDiag(){
   const out=[]; const t=async(name,fn)=>{ try{ const r=await fn(); out.push((r&&r.error?'[FAIL] ':'[OK] ')+name+(r&&r.error?': '+r.error.message:'')); }catch(e){ out.push('[FAIL] '+name+': '+(e.message||e)); } };
   await t('messages.reply_to_id',()=>client.from('messages').select('id,reply_to_id').limit(1));
@@ -1970,7 +1971,7 @@ const POLICY=[
 ['Изменения','Если правила изменятся, мы обновим этот текст и дату вверху страницы.'],
 ];
 const SETTINGS=[
-  {id:'account',t:'Аккаунт',i:'user',rows:[{t:'Управление профилем',i:'user',go:'edit'},{t:'Статус',i:'user',vf:()=>myStatus()||'Не задан',go:'mystatus'},{t:'Мой бюджет',i:'db',act:'budget'},{t:'Выйти из аккаунта',i:'out',act:'logout',danger:1}]},
+  {id:'account',t:'Аккаунт',i:'user',rows:[{t:'Управление профилем',i:'user',go:'edit'},{t:'Статус',i:'user',vf:()=>myStatus()||'Не задан',go:'mystatus'},{t:'Мой бюджет',i:'db',act:'budget'},{t:'Синхронизация бюджета',i:'db',act:'budsync'},{t:'Выйти из аккаунта',i:'out',act:'logout',danger:1}]},
   {id:'privacy',t:'Конфиденциальность',i:'lock',rows:[{t:'Активные сеансы',go:'sessions'},{t:'Скрытые чаты',go:'hidchats'},{t:'Видимость статуса',vf:()=>PVL.privacy_status[me?.privacy_status||'all']||'Все',go:'pv-status'},{t:'Кто может писать',vf:()=>PVL.privacy_write[me?.privacy_write||'all']||'Все',go:'pv-write'},{t:'Видимость профиля',v:'Все',soon:1},{t:'Чёрный список',go:'blocklist'},{t:'Блокировка пользователей',go:'blockuser'}]},
   {id:'notif',t:'Уведомления',i:'bell',extra:()=>batTip(),rows:[{t:'Получать уведомления',sw:1,act:'push'},{t:'Звук сообщений',sw:1,act:'snd'},{t:'Звук уведомлений',go:'sndmsg',vf:()=>sndSel(SND_MSG,'snd_msg').n},{t:'Рингтон звонка',go:'sndring',vf:()=>sndSel(SND_RING,'snd_ring').n},{t:'Предпросмотр текста',sw:1,act:'prev'},{t:'Вибрация',sw:1,act:'vib'},{t:'Уведомления отдельных чатов',go:'mute'}]},
   {id:'chats',t:'Настройки чатов',i:'chat',rows:[{t:'Размер текста',seg:'fs'},{t:'Быстрая реакция (двойной тап)',go:'qrx',vf:()=>qrxGet()},{t:'Обои',go:'wp'},{t:'Цвет сообщений',go:'bubbles'},{t:'Тема',seg:'theme'},{t:'Настроить свою тему',go:'ctheme'},{t:'Клавиатура после отправки',seg:'kb'},{t:'Автовоспроизведение видео',sw:1,act:'autoplay'},{t:'Автозагрузка медиа',sw:1,act:'autoload'},{t:'Отображение времени сообщений',sw:1,act:'time'}]},
@@ -2078,6 +2079,7 @@ $('sp-body').onclick=async e=>{
   if(g==='edit') return openEdit();
   if(g) return openSettings(g);
   if(a==='budget') return openBudget();
+  if(a==='budsync') return bsSheet();
   if(a==='logout'){ if(!confirm('Выйти из аккаунта?')) return; document.querySelectorAll('.page').forEach(p=>p.hidden=true); pageDepth=0; return logout(); }
   if(a==='push'){ if(!IS_NATIVE&&!pushOn) return appPromo('web'); if(!pushAvail) return toast('Уведомления недоступны в этом браузере'); return togglePush(); }
   if(a in SWD){ setPref(a,pref(a,SWD[a])==='1'?'0':'1'); if(a==='vib'&&pref('vib','1')==='1') navigator.vibrate?.(60); if(a==='snd'&&pref('snd','1')==='1') beep(); applyPrefs(); return renderPage(); }
@@ -3101,7 +3103,7 @@ async function openContactForm(uid){
   $('card-info').insertAdjacentHTML('beforeend',`<button type="button" class="irow ctbtn" data-ct="${c.otherId}"><svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="3.500"/><path d="M3.500 19c.6-3.500 3-5.500 6.500-5.500M17 9v6M14 12h6"/></svg><span>${inC?'Изменить контакт':'Добавить в контакты'}</span></button>`); }catch(e){} }; }
 
 /* ======== 0.60.0: «Мой бюджет» — вкладка, виджет в чате по команде, отправка из бюджета ======== */
-const BUD_CUR={KZT:'₸',RUB:'₽',EUR:'€',USD:'$',KGS:'сом'}, BUD_P=['неделя','месяц','3 месяца','год'], BUD_MN=['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'];
+let budDirty=false; const BUD_CUR={KZT:'₸',RUB:'₽',EUR:'€',USD:'$',KGS:'сом'}, BUD_P=['неделя','месяц','3 месяца','год'], BUD_MN=['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'];
 const budRead=(k,d)=>{ try{ const v=localStorage.getItem(k); return v==null?d:JSON.parse(v); }catch(e){ return d; } };
 const budFmt=n=>new Intl.NumberFormat('ru-RU',{maximumFractionDigits:0}).format(Math.round(n)).replace(/[\u00a0\u202f]/g,' ');
 function budCalc(p){
@@ -3120,7 +3122,7 @@ function budCard(d){
   return `<div class="bw" data-bud="1"><div class="bw-h"><i class="bw-lg"></i><b>Мой бюджет</b><small>${esc(String(d.lb||'').slice(0,30))}</small></div><div class="bw-l">Баланс</div><div class="bw-b${b<0?' neg':''}">${b<0?'−':''}${budFmt(Math.abs(b))}<i>${esc(String(d.cur||'₸').slice(0,4))}</i></div><div class="bw-bar"><u style="width:${Math.round(i/tot*100)}%"></u></div><div class="bw-r"><div><small>Доходы</small><b class="bw-p">+${budFmt(i)}</b></div><div><small>Расходы</small><b class="bw-x">−${budFmt(e)}</b></div></div>${(Array.isArray(d.top)?d.top:[]).slice(0,3).map(t=>`<div class="bw-c"><span>${esc(String(t[0]||'').slice(0,4))} ${esc(String(t[1]||'').slice(0,18))}</span><b>${budFmt(n(t[2]))}</b></div>`).join('')}<div class="bw-f">Открыть «Мой бюджет» ›</div></div>`;
 }
 function budHtml(m){ let d; try{ d=JSON.parse(String(m.content).slice(7)); }catch(e){ return '<div class="bw">Мой бюджет</div>'; } return budCard(d&&typeof d==='object'?d:{}); }
-function openBudget(){ const p=$('budpage'); if(!p||!p.hidden) return; const fr=$('bud-fr'); if(!fr.getAttribute('src')) fr.src='budget.html?embed=1'; $('menu').hidden=true; openPage(p); }
+function openBudget(){ const p=$('budpage'); if(!p||!p.hidden) return; const fr=$('bud-fr'); if(!fr.getAttribute('src')) fr.src='budget.html?embed=1'; else if(budDirty){ try{ fr.contentWindow.location.reload(); }catch(e){ fr.src=fr.src; } } budDirty=false; $('menu').hidden=true; openPage(p); }
 $('bud-back').onclick=()=>closePage();
 $('m-bud').onclick=()=>openBudget();
 document.addEventListener('click',e=>{ if(e.target.closest('[data-bud]')&&!e.target.closest('#bpv')) openBudget(); });
@@ -3152,3 +3154,127 @@ window.addEventListener('message',e=>{
   if(e.origin!==location.origin) return; const d=e.data; if(!d||d.kotak!=='bud-share'||!me) return;
   budPickChat(async c=>{ const content=d.kind==='widget'?(budCalc(d.p)?'[[bud]]'+JSON.stringify(budCalc(d.p)):null):String(d.text||'').slice(0,4000); if(!content) return toast('В «Мой бюджет» пока нет операций'); if(await budSend(c.id,content)) toast('Отправлено в чат «'+c.title+'»'); });
 });
+
+/* ======== 0.61.0: долги и счета в чате (/долг, /занял, /разделить) + шифрованная синхронизация бюджета ======== */
+const dbtNum=t=>{ if(t==null) return NaN; t=String(t).toLowerCase().replace(',','.'); const m=t.match(/^(\d+(?:\.\d+)?)(к|k|тыс)?$/); return m?Math.round(parseFloat(m[1])*(m[2]?1000:1)*100)/100:NaN; };
+const dbtYmd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const dbtDue=days=>{ const t=new Date(); return dbtYmd(new Date(t.getFullYear(),t.getMonth(),t.getDate()+days)); };
+const dbtCur=()=>{ let c='KZT'; try{ c=localStorage.getItem('cur')||'KZT'; }catch(e){} return BUD_CUR[c]||'₸'; };
+const dbtOkSet=()=>{ try{ return new Set(JSON.parse(localStorage.getItem('kotak_dbtok')||'[]')); }catch(e){ return new Set(); } };
+function budAddDebt(t,who,a,due,note){
+  const arr=budRead('debts',[]); const list=Array.isArray(arr)?arr:[];
+  list.push({id:'d'+Date.now()+Math.floor(Math.random()*1000),who:String(who||'Контакт').slice(0,40),a:Math.round(a*100)/100,due:due||dbtDue(30),notify:true,lead:1,created:Date.now(),rem:'',t:t==='lent'?'lent':'owe',bal:false});
+  try{ localStorage.setItem('debts',JSON.stringify(list)); budDirty=true; return true; }catch(e){ toast('Не удалось записать в бюджет'); return false; }
+}
+function dbtCmd(c){
+  const m=c.match(/^\/(долг|занял|debt|owe|разделить|split)(?:\s+(.*))?$/i); if(!m) return false;
+  const w=m[1].toLowerCase(), k=(w==='занял'||w==='owe')?'owe':(w==='разделить'||w==='split')?'split':'lent', parts=(m[2]||'').trim().split(/\s+/).filter(Boolean);
+  const a=dbtNum(parts[0]); let people=2, rest=parts.slice(1);
+  if(k==='split'&&rest.length&&/^\d{1,2}$/.test(rest[0])){ people=Math.max(2,Math.min(50,+rest[0])); rest=rest.slice(1); }
+  const tx=$('text'); tx.value=''; tx.style.height=''; try{ saveDraft(); }catch(e){} syncBtns();
+  dbtSheet(current.id,{k,a:isNaN(a)?'':a,people,n:rest.join(' ')}); return true;
+}
+function dbtSheet(cid,st){
+  document.getElementById('dbs')?.remove(); const c=chats.find(x=>x.id===cid), direct=c&&c.type!=='group', cur=dbtCur(); st=Object.assign({k:'lent',a:'',people:2,n:'',days:30,rec:true},st);
+  if(!direct&&st.k!=='split') st.k='split';
+  const o=document.createElement('div'); o.id='dbs'; o.className='bpv';
+  const draw=()=>{ const a=dbtNum(st.a)||parseFloat(st.a)||0, share=st.k==='split'&&st.people>0?Math.round(a/st.people*100)/100:0;
+    o.innerHTML=`<div class="bpv-c"><div class="bpv-t">Долг и счета · «Мой бюджет»</div><div class="bpv-chips">${direct?`<button type="button" data-k="lent" class="${st.k==='lent'?'on':''}">Мне должны</button><button type="button" data-k="owe" class="${st.k==='owe'?'on':''}">Я должен</button>`:''}<button type="button" data-k="split" class="${st.k==='split'?'on':''}">Разделить счёт</button></div>
+    <input class="dbi" id="dbs-a" inputmode="decimal" placeholder="Сумма, ${cur}" value="${esc(String(st.a))}">
+    ${st.k==='split'?`<div class="dbi-r"><span>Человек (с тобой)</span><div class="dbi-n"><button type="button" data-pp="-1">−</button><b>${st.people}</b><button type="button" data-pp="1">+</button></div></div><div class="dbs-share">${a?`С каждого: <b>${budFmt(share)} ${cur}</b>`:'Введи сумму счёта'}</div>`:`<div class="bpv-chips">${[7,14,30,90].map(d=>`<button type="button" data-d="${d}" class="${st.days===d?'on':''}">${d===7?'Неделя':d===14?'2 недели':d===30?'Месяц':'3 месяца'}</button>`).join('')}</div>`}
+    <input class="dbi" id="dbs-n" maxlength="60" placeholder="За что (необязательно)" value="${esc(st.n)}">
+    <label class="dbs-ck"><input type="checkbox" id="dbs-r" ${st.rec?'checked':''}><span>Записать в мой бюджет${direct?'':' (только в личных чатах)'}</span></label>
+    <div class="bpv-a"><button type="button" data-a="x">Отмена</button><button type="button" data-a="go" class="go">Отправить</button></div></div>`;
+    const ai=o.querySelector('#dbs-a'); ai.oninput=()=>{ st.a=ai.value; const a2=dbtNum(ai.value)||parseFloat(ai.value)||0; const sh=o.querySelector('.dbs-share'); if(sh) sh.innerHTML=a2?`С каждого: <b>${budFmt(Math.round(a2/st.people*100)/100)} ${cur}</b>`:'Введи сумму счёта'; };
+    o.querySelector('#dbs-n').oninput=e=>{ st.n=e.target.value; }; o.querySelector('#dbs-r').onchange=e=>{ st.rec=e.target.checked; }; };
+  draw(); document.body.appendChild(o);
+  o.onclick=async e=>{
+    const kb=e.target.closest('[data-k]'); if(kb){ st.k=kb.dataset.k; return draw(); } const db=e.target.closest('[data-d]'); if(db){ st.days=+db.dataset.d; return draw(); }
+    const pp=e.target.closest('[data-pp]'); if(pp){ st.people=Math.max(2,Math.min(50,st.people+(+pp.dataset.pp))); return draw(); }
+    const a=e.target.closest('[data-a]')?.dataset.a; if(e.target===o||a==='x') return o.remove();
+    if(a==='go'){ const amt=dbtNum(st.a)||parseFloat(String(st.a).replace(',','.')); if(!(amt>0)) return toast('Введите сумму'); const note=String(st.n||'').trim().slice(0,60), due=dbtDue(st.days||30);
+      const d={v:1,k:st.k,a:Math.round(amt*100)/100,n:note,cur:dbtCur(),who:me.display_name||me.username||''}; if(st.k==='split'){ d.pe=st.people; } else d.due=due;
+      if(!(await budSend(cid,'[[debt]]'+JSON.stringify(d)))) return; o.remove();
+      if(st.rec&&direct){ const who=c.title, share=Math.round(amt/(st.k==='split'?st.people:1)*100)/100; if(st.k==='split') budAddDebt('lent',who,share,dbtDue(30)); else budAddDebt(st.k,who,amt,due); toast('Записано в «Мой бюджет»'); } } };
+}
+function debtHtml(m){
+  let d; try{ d=JSON.parse(String(m.content).slice(8)); }catch(e){ return '<div class="bw">Долг</div>'; } if(!d||typeof d!=='object') d={};
+  const mine=m.sender_id===me?.id, n=x=>Number.isFinite(+x)?+x:0, a=n(d.a), cur=esc(String(d.cur||'₸').slice(0,4)), k=d.k==='owe'?'owe':d.k==='split'?'split':'lent', pe=Math.max(2,n(d.pe)||2);
+  const c=chats.find(x=>x.id===m.conversation_id), other=esc(c?.title||'контакт'), me_=esc(String(d.who||'').slice(0,30)||'контакт');
+  const amount=k==='split'?Math.round(a/pe*100)/100:a;
+  let title,line,col;
+  if(k==='split'){ title='Счёт поделён'; line=mine?`Счёт ${budFmt(a)} ${cur} на ${pe} чел. · с каждого`:`${me_} делит счёт ${budFmt(a)} ${cur} на ${pe} чел. · с вас`; col=mine?'p':'x'; }
+  else if((k==='lent')===mine){ title=mine?'Вам должны':'Вы должны'; line=mine?`${other} · вам вернуть`:`${me_} · нужно вернуть`; col=mine?'p':'x'; }
+  else{ title=mine?'Вы должны':'Вам должны'; line=mine?`${other} · нужно вернуть`:`${me_} · вам вернуть`; col=mine?'x':'p'; }
+  const ok=dbtOkSet().has(m.id), due=d.due&&/^\d{4}-\d\d-\d\d$/.test(d.due)?d.due.split('-').reverse().join('.'):'';
+  const foot=mine?`<button type="button" class="bw-btn" data-dremind="${esc(m.id)}">Напомнить</button>`:(ok?'<div class="bw-f">✓ Записано в «Мой бюджет»</div>':`<button type="button" class="bw-btn" data-drec="${esc(m.id)}">Записать в мой бюджет</button>`);
+  return `<div class="bw bw-d"><div class="bw-h"><i class="bw-lg"></i><b>Мой бюджет</b><small>${esc(title)}</small></div><div class="bw-l">${esc(line)}</div><div class="bw-b${col==='x'?' neg':''}">${budFmt(amount)}<i>${cur}</i></div>${d.n?`<div class="bw-c"><span>${esc(String(d.n).slice(0,60))}</span></div>`:''}${due?`<div class="bw-c"><span>Срок</span><b>${due}</b></div>`:''}${foot}</div>`;
+}
+document.addEventListener('click',e=>{
+  const r=e.target.closest('[data-drec]'), rm=e.target.closest('[data-dremind]'); if(!r&&!rm) return; e.stopPropagation(); e.preventDefault();
+  const id=(r||rm).dataset.drec||(r||rm).dataset.dremind, m=msgMap.get(id); if(!m) return; let d; try{ d=JSON.parse(String(m.content).slice(8)); }catch(x){ return; }
+  const c=chats.find(x=>x.id===m.conversation_id), name=c?.title||d.who||'Контакт';
+  if(rm){ budSend(m.conversation_id,'🔔 Напоминание о долге: '+budFmt(d.k==='split'?d.a/(d.pe||2):d.a)+' '+(d.cur||'₸')+(d.n?' · '+d.n:'')+(d.due?', срок '+d.due.split('-').reverse().join('.'):'')).then(ok=>ok&&toast('Напоминание отправлено')); return; }
+  const a=d.k==='split'?d.a/Math.max(2,d.pe||2):d.a; const t=d.k==='owe'?'lent':'owe'; if(budAddDebt(t,name,a,d.due||dbtDue(30))){ const s=dbtOkSet(); s.add(id); try{ localStorage.setItem('kotak_dbtok',JSON.stringify([...s].slice(-200))); }catch(x){} toast('Записано в «Мой бюджет»'); r.outerHTML='<div class="bw-f">✓ Записано в «Мой бюджет»</div>'; }
+},true);
+/* ---- шифрованная синхронизация бюджета ---- */
+const BS_KEYS=['txs','cc','debts','accs','friends','subs','shops','salh','salcfg','recs','plans','loans','limits','items','fx','cuts','car','carrem','name','cur'];
+const bsGet=()=>{ const o={}; BS_KEYS.forEach(k=>{ const v=localStorage.getItem(k); if(v!=null) o[k]=v; }); return JSON.stringify(o); };
+const bsHash=s=>{ let h=5381; for(let i=0;i<s.length;i++) h=((h<<5)+h+s.charCodeAt(i))|0; return h>>>0; };
+const b64e=b=>{ let s=''; new Uint8Array(b).forEach(x=>s+=String.fromCharCode(x)); return btoa(s); };
+const b64d=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+const bsState=()=>{ try{ const s=JSON.parse(localStorage.getItem('kotak_bs')||'null'); return s&&s.on?s:null; }catch(e){ return null; } };
+const bsSave=s=>localStorage.setItem('kotak_bs',JSON.stringify(s));
+async function bsDerive(pass,salt){ const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey']); return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:150000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},true,['encrypt','decrypt']); }
+const bsImport=raw=>crypto.subtle.importKey('raw',b64d(raw),'AES-GCM',false,['encrypt','decrypt']);
+async function bsEnc(key,text){ const iv=crypto.getRandomValues(new Uint8Array(12)); const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(text)); return {iv:b64e(iv),data:b64e(ct)}; }
+const bsDec=async(key,iv,data)=>new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(iv)},key,b64d(data)));
+function bsApply(js){ const o=JSON.parse(js); BS_KEYS.forEach(k=>{ if(o[k]!=null) localStorage.setItem(k,o[k]); else localStorage.removeItem(k); }); budDirty=true; }
+async function bsPush(st,key,local,expect){
+  const e=await bsEnc(key,local), rev=expect+1, row={user_id:me.id,salt:st.salt,iv:e.iv,data:e.data,rev,updated_at:new Date().toISOString()};
+  let r; if(expect===0) r=await client.from('budget_sync').insert(row).select('rev'); else r=await client.from('budget_sync').update(row).eq('user_id',me.id).eq('rev',expect).select('rev');
+  if(r.error) throw r.error; if(!r.data||!r.data.length) return false;
+  st.rev=rev; st.hash=bsHash(local); bsSave(st); return true;
+}
+async function bsSync(manual){
+  const st=bsState(); if(!st||!me||!client||!crypto?.subtle) return 'off'; const key=await bsImport(st.key), local=bsGet(), lh=bsHash(local);
+  const {data:row,error}=await client.from('budget_sync').select('*').maybeSingle(); if(error) throw error;
+  if(!row){ return (await bsPush(st,key,local,0))?'push':'conflict'; }
+  const chL=lh!==st.hash, chR=row.rev!==st.rev;
+  if(!chL&&!chR) return 'same';
+  if(chL&&!chR){ return (await bsPush(st,key,local,row.rev))?'push':'conflict'; }
+  const pull=async()=>{ const txt=await bsDec(key,row.iv,row.data); bsApply(txt); st.rev=row.rev; st.hash=bsHash(bsGet()); bsSave(st); return 'pull'; };
+  if(!chL&&chR) return pull();
+  if(!manual) return 'conflict';
+  if(confirm('Данные бюджета изменены и здесь, и в облаке.\nОК — взять облачные (локальные заменятся)\nОтмена — оставить с этого устройства')) return pull();
+  st.rev=row.rev; bsSave(st); return (await bsPush(st,key,local,row.rev))?'push':'conflict';
+}
+async function bsEnable(pass){
+  if(!crypto?.subtle) throw new Error('Браузер не поддерживает шифрование'); const {data:row,error}=await client.from('budget_sync').select('*').maybeSingle(); if(error) throw error;
+  const local=bsGet();
+  if(row){ const salt=b64d(row.salt), key=await bsDerive(pass,salt); let txt; try{ txt=await bsDec(key,row.iv,row.data); }catch(e){ throw new Error('Неверная фраза'); }
+    if(Object.keys(JSON.parse(local)).length&&bsHash(local)!==bsHash(txt)&&!confirm('В облаке уже есть бюджет. Загрузить его? Данные на этом устройстве будут заменены.')) throw new Error('Отменено');
+    bsApply(txt); const raw=b64e(await crypto.subtle.exportKey('raw',key)); bsSave({on:1,key:raw,salt:row.salt,rev:row.rev,hash:bsHash(bsGet())}); return 'pull'; }
+  const salt=crypto.getRandomValues(new Uint8Array(16)), key=await bsDerive(pass,salt), st={on:1,key:b64e(await crypto.subtle.exportKey('raw',key)),salt:b64e(salt),rev:0,hash:0};
+  if(!(await bsPush(st,key,local,0))) throw new Error('Не удалось записать в облако'); return 'push';
+}
+function bsSheet(){
+  document.getElementById('bss')?.remove(); const o=document.createElement('div'); o.id='bss'; o.className='bpv'; const st=bsState();
+  const msg=t=>{ const m=o.querySelector('.bss-m'); if(m) m.textContent=t; };
+  o.innerHTML=`<div class="bpv-c"><div class="bpv-t">Синхронизация «Мой бюджет»</div><p class="muted tiny" style="text-align:center">Данные шифруются на устройстве фразой, которую знаешь только ты. В облаке лежит только шифртекст. Забыл фразу — облачную копию не восстановить.</p>
+  ${st?`<div class="bss-s">Включена · версия в облаке ${st.rev}</div><div class="bss-m"></div><div class="bpv-a"><button type="button" data-a="now" class="go">Синхронизировать</button></div><div class="bpv-a"><button type="button" data-a="off">Отключить на этом устройстве</button><button type="button" data-a="del">Удалить облачную копию</button></div>`
+  :`<input class="dbi" id="bss-p" type="password" placeholder="Фраза шифрования (от 6 символов)" autocomplete="new-password"><input class="dbi" id="bss-p2" type="password" placeholder="Повтори фразу (при первом включении)" autocomplete="new-password"><div class="bss-m"></div><div class="bpv-a"><button type="button" data-a="on" class="go">Включить</button></div>`}
+  <div class="bpv-a"><button type="button" data-a="x">Закрыть</button></div></div>`;
+  document.body.appendChild(o);
+  o.onclick=async e=>{ const a=e.target.closest('[data-a]')?.dataset.a; if(e.target===o||a==='x') return o.remove(); if(!a) return;
+    try{
+      if(a==='on'){ const p=o.querySelector('#bss-p').value, p2=o.querySelector('#bss-p2').value; if(p.length<6) return msg('Фраза слишком короткая'); const {data:ex}=await client.from('budget_sync').select('rev').maybeSingle(); if(!ex&&p!==p2) return msg('Фразы не совпадают'); msg('Шифрую и синхронизирую…'); const r=await bsEnable(p); toast(r==='pull'?'Бюджет загружен из облака':'Бюджет отправлен в облако'); o.remove(); bsSheet(); }
+      else if(a==='now'){ msg('Синхронизирую…'); const r=await bsSync(true); toast({same:'Всё уже синхронно',push:'Отправлено в облако',pull:'Загружено из облака',conflict:'Конфликт, повтори'}[r]||'Готово'); o.remove(); bsSheet(); }
+      else if(a==='off'){ if(!confirm('Отключить синхронизацию на этом устройстве? Данные останутся.')) return; localStorage.removeItem('kotak_bs'); o.remove(); bsSheet(); }
+      else if(a==='del'){ if(!confirm('Удалить зашифрованную копию из облака? Данные на устройствах останутся.')) return; const {error}=await client.from('budget_sync').delete().eq('user_id',me.id); if(error) throw error; localStorage.removeItem('kotak_bs'); toast('Облачная копия удалена'); o.remove(); bsSheet(); }
+    }catch(err){ msg('Ошибка: '+(err.message||err)+(/budget_sync|relation|permission/.test(err.message||'')?' (выполни SQL v36)':'')); }
+  };
+}
+{ const _ln2=loadNicks; loadNicks=async function(){ await _ln2(); bsSync(false).catch(()=>{}); }; }
+{ const bp=$('budpage'); if(bp) new MutationObserver(()=>{ if(bp.hidden) bsSync(false).catch(()=>{}); }).observe(bp,{attributes:true,attributeFilter:['hidden']}); }
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) bsSync(false).catch(()=>{}); });

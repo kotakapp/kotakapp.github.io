@@ -1332,3 +1332,15 @@ html.light .str-av,html.light .str-plus{border-color:#fff;background:#fff}html.l
 .bpv-t{font:700 18px var(--f);text-align:center}.bpv-chips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.bpv-chips button{padding:8px 14px;border-radius:16px;background:#ffffff14;color:#fff;font:600 14px var(--f)}.bpv-chips .on{background:#D9B24B;color:#1a1400}
 .bpv-w{display:flex;justify-content:center}.bpv-a{display:flex;gap:10px}.bpv-a button{flex:1;padding:14px;border-radius:16px;background:#ffffff14;color:#fff;font:700 16px var(--f)}.bpv-a .go{background:linear-gradient(135deg,#E9CE7E,#B8902A);color:#1a1400}
 .bpk-l{display:flex;flex-direction:column;max-height:50vh;overflow:auto}.bpk-l button{display:flex;align-items:center;gap:12px;padding:10px 6px;color:#fff;font:600 16px var(--f);text-align:left;border-radius:14px}.bpk-l button:active{background:#ffffff14}.bpk-l .avatar{width:42px;height:42px;font-size:17px;box-shadow:none}
+
+/* ---- 0.61.0 ---- */
+.m:has(.bw){background:transparent!important;box-shadow:none!important;border:0!important;padding:0!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.m:has(.bw)::before,.m:has(.bw)::after{display:none!important}
+.budp .page-head .round{background:#ffffff0d!important;border:1px solid #D9B24B66!important;box-shadow:none!important;color:#D9B24B!important}.budp .page-head .round svg{stroke:#D9B24B;fill:none;stroke-width:2.2}
+.bw-btn{display:block;width:100%;margin-top:12px;padding:11px;border-radius:14px;background:linear-gradient(135deg,#E9CE7E,#B8902A);color:#1a1400;font:700 14px var(--f);text-align:center}
+.bw-d .bw-l{text-transform:none;letter-spacing:0;font-size:13px}
+.dbi{width:100%;padding:13px 16px;border-radius:16px;background:#ffffff12;border:1px solid #ffffff1f;color:#fff;font:17px var(--f);outline:0}.dbi:focus{border-color:#D9B24B}
+.dbi-r{display:flex;align-items:center;justify-content:space-between;padding:4px 4px}.dbi-n{display:flex;align-items:center;gap:14px}.dbi-n button{width:38px;height:38px;border-radius:50%;background:#ffffff14;color:#fff;font:700 20px var(--f)}.dbi-n b{min-width:28px;text-align:center;font-size:20px}
+.dbs-share{text-align:center;color:#c9c9d2;font-size:15px}.dbs-share b{color:#F6E7B0;font-size:20px}
+.dbs-ck{display:flex;align-items:center;gap:10px;font-size:14px;color:#d8d8de}.dbs-ck input{width:20px;height:20px;accent-color:#D9B24B}
+.bss-s{text-align:center;color:#8FBF9F;font-weight:600}.bss-m{min-height:18px;text-align:center;color:#F6E7B0;font-size:14px}

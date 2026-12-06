@@ -1,7 +1,7 @@
-// KotakApp service worker 0.59.0
+// KotakApp service worker 0.60.0
 // Сеть в первую очередь, кэш только как запасной вариант (офлайн).
 // Supabase, звонки и любые чужие домены не трогаем.
-const CACHE = 'kotak-0.59.0';
+const CACHE = 'kotak-0.60.0';
 const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'i18n.js', 'config.js', 'manifest.webmanifest', 'icon-192.png', 'logo-mark.png'];
 
 self.addEventListener('install', (e) => {

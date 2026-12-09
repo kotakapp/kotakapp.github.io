@@ -1812,7 +1812,7 @@ async function togglePush(){
     toast('Уведомления включены'); updatePushBtn();
   }catch(e){ toast('Уведомления: '+(e.message||e)); }
 }
-const APP_VERSION='0.63.0';
+const APP_VERSION='0.64.0';
 async function runDiag(){
   const out=[]; const t=async(name,fn)=>{ try{ const r=await fn(); out.push((r&&r.error?'[FAIL] ':'[OK] ')+name+(r&&r.error?': '+r.error.message:'')); }catch(e){ out.push('[FAIL] '+name+': '+(e.message||e)); } };
   await t('messages.reply_to_id',()=>client.from('messages').select('id,reply_to_id').limit(1));
@@ -3220,7 +3220,7 @@ document.addEventListener('click',e=>{
   const a=d.k==='split'?d.a/Math.max(2,d.pe||2):d.a; const t=d.k==='owe'?'lent':'owe'; if(budAddDebt(t,name,a,d.due||dbtDue(30))){ const s=dbtOkSet(); s.add(id); try{ localStorage.setItem('kotak_dbtok',JSON.stringify([...s].slice(-200))); }catch(x){} toast('Записано в «Мой бюджет»'); r.outerHTML='<div class="bw-f">✓ Записано в «Мой бюджет»</div>'; }
 },true);
 /* ---- шифрованная синхронизация бюджета ---- */
-/* ---- 0.63.0 ---- */
+/* ---- 0.64.0 ---- */
 function budSched(){ const fr=$('bud-fr'); if(!fr) return; if(!fr.getAttribute('src')) fr.src='budget.html?embed=1'; else { try{ fr.contentWindow.location.reload(); }catch(e){ fr.src=fr.src; } } budDirty=false; }
 const BS_KEYS=['txs','cc','debts','accs','friends','subs','shops','salh','salcfg','recs','plans','loans','limits','items','fx','cuts','car','carrem','name','cur'];
 const bsGet=()=>{ const o={}; BS_KEYS.forEach(k=>{ const v=localStorage.getItem(k); if(v!=null) o[k]=v; }); return JSON.stringify(o); };
@@ -3343,7 +3343,7 @@ $('bud-fb').onclick=()=>bfSheet();
 /* уведомления бюджета: тап по уведомлению открывает «Мой бюджет» */
 try{ const LN=window.Capacitor?.Plugins?.LocalNotifications; if(LN&&LN.addListener) LN.addListener('localNotificationActionPerformed',()=>{ try{ openBudget(); }catch(e){} }); }catch(e){}
 
-/* ===== 0.63.0: совместные планы с напоминанием обоим ===== */
+/* ===== 0.64.0: совместные планы с напоминанием обоим ===== */
 const PLN_OK='kotak_plnok', plnOkSet=()=>{ try{ return new Set(JSON.parse(localStorage.getItem(PLN_OK)||'[]')); }catch(e){ return new Set(); } };
 function budAddPlan(d){
   const arr=budRead('plans',[]); const list=Array.isArray(arr)?arr:[];

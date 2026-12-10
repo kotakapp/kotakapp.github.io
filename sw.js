@@ -1,8 +1,10 @@
 // KotakApp service worker 0.64.0
-// Сеть в первую очередь, кэш только как запасной вариант (офлайн).
+// Страницы: сеть в первую очередь, кэш как запасной вариант (офлайн).
+// Файлы текущей версии (?v=) и картинки: сразу из кэша, это ускоряет запуск.
 // Supabase, звонки и любые чужие домены не трогаем.
 const CACHE = 'kotak-0.64.0';
-const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'i18n.js', 'config.js', 'manifest.webmanifest', 'icon-192.png', 'logo-mark.png'];
+const VER = CACHE.replace('kotak-', '');
+const SHELL = ['./', 'index.html', 'styles.css?v=' + VER, 'app.js?v=' + VER, 'i18n.js?v=' + VER, 'config.js?v=' + VER, 'manifest.webmanifest', 'icon-192.png', 'logo-mark.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
@@ -26,6 +28,17 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;      // Supabase, CDN и т.д.
   if (req.headers.has('range')) return;                  // видео/аудио кусками
+  // Файлы этого релиза (?v=версия) и картинки не меняются до следующей версии: берём из кэша мгновенно.
+  const fixed = url.searchParams.get('v') === VER || /\.(png|jpe?g|webp|svg|ico|woff2?)$/i.test(url.pathname);
+  if (fixed) {
+    e.respondWith(
+      caches.match(req).then((hit) => hit || fetch(req).then((res) => {
+        if (res && res.ok && res.type === 'basic') { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {}); }
+        return res;
+      }))
+    );
+    return;
+  }
   e.respondWith(
     fetch(req)
       .then((res) => {

@@ -303,12 +303,13 @@ function renderChatsNow() {
   const total=chats.reduce((s,c)=>s+unreadOf(c),0); document.title=total?`(${total}) KotakApp`:'KotakApp';
   const q=$('q').value.trim().toLowerCase();
   const vis=chats.filter(c=>!c.gone||current?.id===c.id), act=vis.filter(c=>!c.archived), arc=vis.filter(c=>c.archived); const base=chatFilter==='archive'?arc:act;
-  $('chat-list').innerHTML=base.filter(c=>c.title.toLowerCase().includes(q)&&chatMatch(c)).map(c=>{
+  const _clh=base.filter(c=>c.title.toLowerCase().includes(q)&&chatMatch(c)).map(c=>{
     const n=unreadOf(c), typing=isTyping(c), mineLast=!!c.last&&c.last.sender_id===me.id&&!c.last.deleted_at;
     const dr=(!typing&&current?.id!==c.id)?getDraft(c.id):''; const prev=typing?typWord(c)+'<span class="tdots"></span>':dr?'<span class="drf">Черновик:</span> '+esc(dr.slice(0,90)):c.last?(c.last.deleted_at?icn('ban')+'Сообщение удалено':callPrev(c.last)?icn('phone')+esc(callPrev(c.last)):c.last.message_type==='voice'?icn('mic')+'Голосовое':c.last.message_type==='image'?icn('photo')+'Фото':c.last.message_type==='video'?icn('video')+'Видео':esc(c.last.content||'Вложение')):'Сообщений пока нет';
     const tk=mineLast?`<span class="tick ${tickFor(c,c.last.created_at)}">${tickSvg(tickFor(c,c.last.created_at))}</span>`:'';
     return `<li><button class="item ${current?.id===c.id?'on':''}${c.type==='direct'&&vipOf(c.otherUsername)?' owner-item'+pinkCls(vipOf(c.otherUsername)):''}" data-chat="${c.id}">${avatar(c.title,c.type==='direct'&&online.has(c.otherId),c.type==='direct'?c.otherAvatar:'',c.type==='direct'&&vipOf(c.otherUsername),c.type==='direct'?c.otherId:'')}<div class="meta"><div class="row"><span class="name">${nameHtml(c.title,c.type==='direct'?c.otherUsername:'')}</span><span class="when ${n?'new':''}">${tk}${c.last?time(c.last.created_at):''}</span></div><div class="row2"><div class="last ${typing?'typing':''}">${prev}</div>${c.pinned_at?'<i class="pinic">'+icn('pin')+'</i>':''}${badge(c)}</div></div></button></li>`;
   }).join('')||`<li class="muted" style="padding:20px">${chatFilter==='archive'?'Архив пуст. Чтобы убрать чат в архив, удерживайте его в списке.':chatFilter==='unread'?'Непрочитанных чатов нет.':chatFilter!=='all'&&chats.length?'В этом разделе чатов нет.':'Чатов пока нет. Найди друзей во вкладке «Контакты».'}</li>`;
+  { const cl=$('chat-list'); if(window._clh!==_clh||!cl.children.length){ window._clh=_clh; cl.innerHTML=_clh; } }
   renderChips(); const cn=$('cnt'); if(cn){ cn.textContent=act.length; cn.hidden=!act.length; } const an=$('acnt'); if(an){ an.textContent=arc.length; an.hidden=!arc.length; } if(chatFilter==='archive') openArchPull(false);
   renderContacts();
 }
@@ -1313,7 +1314,7 @@ async function stkDel(k){
 function stkRender(d,tab){
   const list=stkItems();
   d.innerHTML=`<div class="stkp-b"><div class="stkp-t"><button type="button" data-t="s" class="${tab==='s'?'on':''}">Стикеры</button><button type="button" data-t="e" class="${tab==='e'?'on':''}">Смайлики</button><button type="button" data-t="x" class="stkp-x" aria-label="Закрыть">✕</button></div><div class="stkp-g">`+(tab==='s'
-    ?`<button type="button" class="stkp-add" data-a="new">＋<span>Нарисовать</span></button><button type="button" class="stkp-add" data-a="up">🖼<span>Загрузить</span></button>`+list.map(x=>`<button type="button" class="stkp-i" data-k="${x.k}"><img src="${esc(x.u)}" alt="" loading="lazy"></button>`).join('')
+    ?`<button type="button" class="stkp-add" data-a="new">＋<span>Нарисовать</span></button><button type="button" class="stkp-add" data-a="up">🖼<span>Загрузить</span></button>`+list.map(x=>`<button type="button" class="stkp-i" data-k="${x.k}"><img decoding="async" src="${esc(x.u)}" alt="" loading="lazy"></button>`).join('')
     :BIGEMO.map(x=>`<button type="button" class="stkp-e" data-em="${x}">${x}</button>`).join(''))+`</div>${tab==='s'&&list.length?'<p class="tiny muted" style="text-align:center;margin:6px 0 2px">Удержи свой стикер, чтобы удалить</p>':''}</div>`;
 }
 function openStickers(tab){
@@ -1391,7 +1392,7 @@ function mediaPreview(f){
   const isV=f.type.startsWith('video/'); if(!isV&&!f.type.startsWith('image/')) return toast('Можно отправлять только фото и видео');
   document.getElementById('mpv')?.remove();
   const u=URL.createObjectURL(f), d=document.createElement('div'); d.id='mpv'; d.className='own-ov';
-  d.innerHTML=`<div class="own-card stn-card" role="dialog"><div class="mpv-m">${isV?`<video src="${u}" controls playsinline muted></video>`:`<img src="${u}" alt="">`}</div><textarea id="mpv-cap" maxlength="1000" rows="2" placeholder="Добавить подпись…"></textarea><button type="button" class="own-btn pri" data-n="go">Отправить</button><button type="button" class="own-btn" data-n="x">Отмена</button></div>`;
+  d.innerHTML=`<div class="own-card stn-card" role="dialog"><div class="mpv-m">${isV?`<video src="${u}" controls playsinline muted></video>`:`<img decoding="async" src="${u}" alt="">`}</div><textarea id="mpv-cap" maxlength="1000" rows="2" placeholder="Добавить подпись…"></textarea><button type="button" class="own-btn pri" data-n="go">Отправить</button><button type="button" class="own-btn" data-n="x">Отмена</button></div>`;
   const close=()=>{ URL.revokeObjectURL(u); d.remove(); };
   d.onclick=e=>{ const a=e.target.closest('[data-n]'); if(a?.dataset.n==='go'){ const c=$('mpv-cap').value; close(); sendMedia(f,c); } else if(a?.dataset.n==='x'||e.target===d) close(); };
   document.body.appendChild(d); $('mpv-cap').value=$('text').value; setTimeout(()=>$('mpv-cap').focus(),50);
@@ -1620,7 +1621,7 @@ function appPromo(mode){
   const btns=web
     ?(isIOS?'':`<button type="button" class="pbtn main" data-p="apk">Скачать для Android</button>`)+`<button type="button" class="pbtn ghost" data-p="tg">Наш Telegram-канал</button><button type="button" class="pbtn link" data-p="close">Позже</button>`
     :`<button type="button" class="pbtn main" data-p="settings">Открыть настройки</button><button type="button" class="pbtn ghost" data-p="tg">Подписаться на канал новостей</button><button type="button" class="pbtn link" data-p="close">Позже</button>`;
-  h.innerHTML=`<div class="pcard"><img src="logo-mark.png" alt="" width="84" height="81">${body}<div class="pbtns">${btns}</div></div>`;
+  h.innerHTML=`<div class="pcard"><img decoding="async" src="logo-mark.png" alt="" width="84" height="81">${body}<div class="pbtns">${btns}</div></div>`;
   const close=()=>{ h.classList.add('out'); setTimeout(()=>h.remove(),200); };
   h.onclick=e=>{
     if(e.target===h) return close();
@@ -2034,7 +2035,7 @@ function batTip(){
 }
 function renderPage(){
   const s=SETTINGS.find(x=>x.id===curPage); if(!s) return; $('sp-title').textContent=s.t;
-  const head=s.about?`<div class="abt"><img src="logo-mark.png" alt="" width="90" height="87"><b>Kotak<span style="color:var(--pr)">App</span></b><span class="muted">Версия ${APP_VERSION}</span></div>`:'';
+  const head=s.about?`<div class="abt"><img decoding="async" src="logo-mark.png" alt="" width="90" height="87"><b>Kotak<span style="color:var(--pr)">App</span></b><span class="muted">Версия ${APP_VERSION}</span></div>`:'';
   $('sp-body').innerHTML=s.custom?s.custom():head+'<div class="card2">'+s.rows.map(rowHtml).join('')+'</div>'+(s.extra?s.extra():'');
   if(s.after) s.after().catch(()=>{});
 }
@@ -2141,7 +2142,7 @@ SETTINGS.push(
    const b=()=>$('as-box'); let rows;
    try{ const {data,error}=await client.from('stickers').select('id,user_id,path').order('id',{ascending:false}).limit(200); if(error) throw error; rows=data||[]; }catch(e){ if(b()) b().innerHTML=msg0('Ошибка: '+esc(sqlErr(e))); return; }
    if(!b()||curPage!=='adm-stk') return;
-   b().innerHTML=rows.length?'<p class="tiny muted" style="padding:0 6px">Нажми на стикер, чтобы удалить его у всех.</p><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:8px">'+rows.map(s=>`<button type="button" data-adm="stk-del" data-id="${s.id}" data-path="${esc(s.path)}" style="background:none;border:0;padding:0;text-align:center"><img src="${esc(stkUrl(s.path))}" alt="" loading="lazy" style="width:100%;border-radius:10px"><small class="muted">${esc(nameById(s.user_id))}</small></button>`).join('')+'</div>':msg0('Стикеров пока нет.');
+   b().innerHTML=rows.length?'<p class="tiny muted" style="padding:0 6px">Нажми на стикер, чтобы удалить его у всех.</p><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:8px">'+rows.map(s=>`<button type="button" data-adm="stk-del" data-id="${s.id}" data-path="${esc(s.path)}" style="background:none;border:0;padding:0;text-align:center"><img decoding="async" src="${esc(stkUrl(s.path))}" alt="" loading="lazy" style="width:100%;border-radius:10px"><small class="muted">${esc(nameById(s.user_id))}</small></button>`).join('')+'</div>':msg0('Стикеров пока нет.');
  }}
 );
 function ticketsHtml(){
@@ -2262,7 +2263,7 @@ async function saveProfileEdit(){
 $('ed-user').oninput=checkUsername; $('ed-save').onclick=saveProfileEdit; $('p-edit').onclick=openEdit;
 $('pav').onclick=()=>{ $('av-sheet').hidden=false; };
 $('av-change').onclick=()=>{ $('av-sheet').hidden=true; $('av-file').click(); };
-$('av-view').onclick=()=>{ $('av-sheet').hidden=true; if(!me?.avatar_url) return; $('lb-body').innerHTML=`<img src="${esc(me.avatar_url)}" alt="Фото профиля">`; $('lb').hidden=false; };
+$('av-view').onclick=()=>{ $('av-sheet').hidden=true; if(!me?.avatar_url) return; $('lb-body').innerHTML=`<img decoding="async" src="${esc(me.avatar_url)}" alt="Фото профиля">`; $('lb').hidden=false; };
 $('av-remove').onclick=()=>{ $('av-sheet').hidden=true; removeAvatar(); };
 $('av-close').onclick=()=>{ $('av-sheet').hidden=true; };
 $('av-sheet').onclick=e=>{ if(e.target===$('av-sheet')) $('av-sheet').hidden=true; };
@@ -2310,7 +2311,7 @@ function renderStoryView(){
   const prog=list.map((_,k)=>`<i class="${k<i?'d':k===i?'c':''}"></i>`).join('');
   const body=x.kind==='text'?`<div class="svt" style="background:${x.bg||stBgs[0]}"><p>${esc(x.text||'')}</p></div>`:`<div class="svm" id="sv-m"></div>${x.text?`<div class="svc">${esc(x.text)}</div>`:''}`;
   ov.innerHTML=`<div class="svp">${prog}</div><div class="svh"><b>${esc(stView.name)}</b><span>${stAge(x)<DAY?stLeft(x):stWhen(x)}</span>${stView.own?`<button type="button" data-sv="del" aria-label="Удалить">${icn('trash')}</button>`:''}<button type="button" data-sv="close" aria-label="Закрыть">${icn('close')}</button></div>${body}`;
-  if(x.kind!=='text') storyUrl(x.media_path).then(u=>{ const m=document.getElementById('sv-m'); if(!m||stView?.list[stView.i]!==x) return; m.innerHTML=x.kind==='video'?`<video src="${esc(u)}" controls autoplay playsinline></video>`:`<img src="${esc(u)}" alt="История">`; }).catch(()=>{ const m=document.getElementById('sv-m'); if(m) m.textContent='Файл недоступен'; });
+  if(x.kind!=='text') storyUrl(x.media_path).then(u=>{ const m=document.getElementById('sv-m'); if(!m||stView?.list[stView.i]!==x) return; m.innerHTML=x.kind==='video'?`<video src="${esc(u)}" controls autoplay playsinline></video>`:`<img decoding="async" src="${esc(u)}" alt="История">`; }).catch(()=>{ const m=document.getElementById('sv-m'); if(m) m.textContent='Файл недоступен'; });
 }
 function svClick(e){
   const a=e.target.closest('[data-sv]');
@@ -2443,7 +2444,7 @@ async function openOnce(id){
 function showOnce(m,url,bucket,path){
   document.getElementById('once-v')?.remove(); secView=true; applySecure();
   const kind=m.message_type, round=kind==='video'&&Number(m.media_duration_ms)>0, d=document.createElement('div'); d.id='once-v'; d.className='once-v';
-  const media=kind==='image'?`<img src="${esc(url)}" alt="" draggable="false">`:kind==='video'?`<video src="${esc(url)}" autoplay playsinline ${round?'':'controls'} controlsList="nodownload noplaybackrate" disablePictureInPicture class="${round?'rnd':''}"></video>`:`<div class="ov-voice"><div class="ov-ring"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div><audio src="${esc(url)}" autoplay></audio><div class="ov-bar"><i></i></div></div>`;
+  const media=kind==='image'?`<img decoding="async" src="${esc(url)}" alt="" draggable="false">`:kind==='video'?`<video src="${esc(url)}" autoplay playsinline ${round?'':'controls'} controlsList="nodownload noplaybackrate" disablePictureInPicture class="${round?'rnd':''}"></video>`:`<div class="ov-voice"><div class="ov-ring"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div><audio src="${esc(url)}" autoplay></audio><div class="ov-bar"><i></i></div></div>`;
   d.innerHTML=`<div class="ov-top"><span>${icn('eye')}${ONCE_LBL(m)} · одноразовое</span><button type="button" class="ov-x" aria-label="Закрыть">${icn('close')}</button></div><div class="ov-body">${media}</div><div class="ov-note">Файл будет удалён после закрытия</div>`;
   let closed=false; const close=()=>{ if(closed) return; closed=true; d.classList.add('out'); setTimeout(()=>d.remove(),260); secView=false; applySecure();
     client.storage.from(bucket).remove([path]).catch(()=>{}); };
@@ -2816,7 +2817,7 @@ function gifOpen(){ if(!current) return; document.getElementById('gifp')?.remove
   const g=d.querySelector('#gif-g'), key=GIPHY(); let t=null;
   const load=async q=>{ if(!key){ g.innerHTML='<p class="muted" style="padding:16px">Чтобы включить GIF, получи бесплатный ключ на developers.giphy.com и впиши его в config.js как GIPHY_KEY.</p>'; return; } g.innerHTML='<p class="muted" style="padding:16px">Загрузка…</p>';
     try{ const u=q?`https://api.giphy.com/v1/gifs/search?api_key=${key}&q=${encodeURIComponent(q)}&limit=30&rating=pg-13`:`https://api.giphy.com/v1/gifs/trending?api_key=${key}&limit=30&rating=pg-13`; const j=await (await fetch(u)).json();
-      g.innerHTML=(j.data||[]).map(x=>{ const p=x.images?.fixed_height_small?.url||x.images?.fixed_height?.url, s=x.images?.downsized_medium?.url||x.images?.original?.url; return p&&s?`<button type="button" data-u="${esc(s)}"><img src="${esc(p)}" loading="lazy" alt=""></button>`:''; }).join('')||'<p class="muted" style="padding:16px">Ничего не найдено</p>'; }catch(e){ g.innerHTML='<p class="muted" style="padding:16px">Не удалось загрузить</p>'; } };
+      g.innerHTML=(j.data||[]).map(x=>{ const p=x.images?.fixed_height_small?.url||x.images?.fixed_height?.url, s=x.images?.downsized_medium?.url||x.images?.original?.url; return p&&s?`<button type="button" data-u="${esc(s)}"><img decoding="async" src="${esc(p)}" loading="lazy" alt=""></button>`:''; }).join('')||'<p class="muted" style="padding:16px">Ничего не найдено</p>'; }catch(e){ g.innerHTML='<p class="muted" style="padding:16px">Не удалось загрузить</p>'; } };
   d.onclick=async e=>{ if(e.target===d||e.target.id==='gif-x'){ d.remove(); return; } const b=e.target.closest('[data-u]'); if(!b) return; d.remove(); await sendGif(b.dataset.u); };
   d.querySelector('#gif-q').addEventListener('input',e=>{ clearTimeout(t); t=setTimeout(()=>load(e.target.value.trim()),400); }); load(''); }
 async function sendGif(u){ if(!/^https:\/\//.test(u)||!current) return; const row={conversation_id:current.id,sender_id:me.id,content:'[[gif]]'+u,message_type:'text'}; stampRow(row,current.id); const {data,error}=await client.from('messages').insert(row).select().single(); if(error) return toast('GIF: '+error.message); if(!msgMap.has(data.id)) appendMessage(data); loadChats().catch(()=>{}); }
@@ -2995,7 +2996,7 @@ $('st-grid').onclick=e=>{ const b=e.target.closest('.stt'); if(!b) return; openS
 function stRenderStage(){
   const d=stDraft, st=$('sted-stage'); if(!st) return; const cap=$('stn-cap');
   if(d.text){ st.innerHTML=`<div class="sted-t" style="background:${stBgs[d.bg]}"><textarea id="stn-text" maxlength="200" placeholder="Напишите что-нибудь…">${esc(d.txt||'')}</textarea></div><div class="sted-pal">${stBgs.map((g,i)=>`<button type="button" data-e="bg" data-i="${i}" class="${i===d.bg?'on':''}" style="background:${g}"></button>`).join('')}</div>`; $('stn-text').oninput=e=>{ d.txt=e.target.value; }; }
-  else if(d.file){ st.innerHTML=`<div class="sted-m">${d.video?`<video src="${d.url}" autoplay loop muted playsinline></video>`:`<img src="${d.url}" alt="">`}</div>`; }
+  else if(d.file){ st.innerHTML=`<div class="sted-m">${d.video?`<video src="${d.url}" autoplay loop muted playsinline></video>`:`<img decoding="async" src="${d.url}" alt="">`}</div>`; }
   else st.innerHTML=`<div class="sted-empty"><button type="button" data-e="file">${icn('photo')}<span>Фото или видео</span></button><button type="button" data-e="text"><b>Aa</b><span>Текстовая история</span></button></div>`;
   cap.hidden=!d.file; $('stn-go').disabled=!(d.file||d.text);
 }

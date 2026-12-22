@@ -228,7 +228,7 @@ const DATA=`
 Зарегистрироваться|Тіркелу|Sign up
 Выйти из аккаунта?|Аккаунттан шығасыз ба?|Log out?
 Удалить обращение?|Өтінішті жою керек пе?|Delete this request?
-Создатель KotakApp|KotakApp жасаушысы|KotakApp creator
+Создатель SPHERA|SPHERA жасаушысы|SPHERA creator
 Записать голосовое|Дауыстық жазу|Record voice message
 Сообщить об ошибке|Қате туралы хабарлау|Report a bug
 Автозагрузка медиа|Медианы автожүктеу|Auto-download media
@@ -362,8 +362,8 @@ const DATA=`
 Официальный аккаунт владельца|Иесінің ресми аккаунты|Official owner account
 Голосовых сообщений пока нет.|Дауыстық хабарламалар әзірге жоқ.|No voice messages yet.
 Можно ли восстановить пароль?|Құпиясөзді қалпына келтіруге бола ма?|Can I recover my password?
-Написать владельцу в KotakApp|KotakApp-та иесіне жазу|Message the owner in KotakApp
-Войди в свой аккаунт KotakApp|KotakApp аккаунтыңа кір|Log in to your KotakApp account
+Написать владельцу в SPHERA|SPHERA-та иесіне жазу|Message the owner in SPHERA
+Войди в свой аккаунт SPHERA|SPHERA аккаунтыңа кір|Log in to your SPHERA account
 Сколько хранятся фото и видео?|Фото мен бейне қанша сақталады?|How long are photos and videos kept?
 Выбери хотя бы одного участника|Кемінде бір қатысушыны таңда|Choose at least one member
 Нет аккаунта? Зарегистрироваться|Аккаунтыңыз жоқ па? Тіркелу|No account? Sign up
@@ -390,7 +390,7 @@ Username: 3–24 символа, только a-z, 0-9 и _.|Username: 3–24 т
 Идеи, ошибки и вопросы можно писать прямо сюда.|Идея, қате және сұрақтарды осында жаза аласыз.|Ideas, bugs and questions can be sent right here.
 Запись голоса не поддерживается в этом браузере.|Бұл браузерде дауыс жазу қолдау таппайды.|Voice recording isn't supported in this browser.
 Файл не выбран. Можно опубликовать только текст.|Файл таңдалмады. Тек мәтінді жариялауға болады.|No file chosen. You can publish text only.
-KotakApp не предназначен для детей младше 13 лет.|KotakApp 13 жасқа дейінгі балаларға арналмаған.|KotakApp is not intended for children under 13.
+SPHERA не предназначен для детей младше 13 лет.|SPHERA 13 жасқа дейінгі балаларға арналмаған.|SPHERA is not intended for children under 13.
 Чатов пока нет. Найди друзей во вкладке «Контакты».|Чаттар әзірге жоқ. Достарыңды «Контактілер» қойындысынан тап.|No chats yet. Find friends in the “Contacts” tab.
 Supabase не загрузился. Проверь интернет-соединение.|Supabase жүктелмеді. Интернет байланысын тексер.|Supabase failed to load. Check your internet connection.
 История видна друзьям 24 часа, потом попадает в архив|Тарих достарға 24 сағат көрінеді, содан кейін мұрағатқа түседі|A story is visible to friends for 24 hours, then goes to the archive
@@ -446,20 +446,20 @@ Username|Username|Username
 Всего аккаунтов|Барлық аккаунттар|Total accounts
 . Разреши его для сайта в настройках браузера.|. Браузер баптауларында сайтқа рұқсат бер.|. Allow it for this site in browser settings.
  (выполни SQL из чата в Supabase)| (чаттағы SQL-ді Supabase-те орында)| (run the SQL from the chat in Supabase)
-Официальное приложение KotakApp|Ресми KotakApp қолданбасы|Official KotakApp app
-Для получения уведомлений нужно скачать официальное приложение KotakApp.|Хабарландыру алу үшін ресми KotakApp қолданбасын жүктеп алу керек.|To get notifications, download the official KotakApp app.
+Официальное приложение SPHERA|Ресми SPHERA қолданбасы|Official SPHERA app
+Для получения уведомлений нужно скачать официальное приложение SPHERA.|Хабарландыру алу үшін ресми SPHERA қолданбасын жүктеп алу керек.|To get notifications, download the official SPHERA app.
 Звонки и сообщения будут приходить, даже когда приложение закрыто.|Қоңыраулар мен хабарламалар қолданба жабық болса да келеді.|Calls and messages will arrive even when the app is closed.
 Приложение пока доступно только для Android.|Қолданба әзірге тек Android үшін қолжетімді.|The app is currently available for Android only.
 Скачать для Android|Android үшін жүктеу|Download for Android
 Наш Telegram-канал|Біздің Telegram-арна|Our Telegram channel
 Позже|Кейінірек|Later
-Добро пожаловать в KotakApp|KotakApp-қа қош келдіңіз|Welcome to KotakApp
+Добро пожаловать в SPHERA|SPHERA-қа қош келдіңіз|Welcome to SPHERA
 Чтобы не пропускать сообщения и звонки, включите уведомления:|Хабарлама мен қоңырауды жібермеу үшін хабарландыруды қосыңыз:|To never miss messages and calls, turn on notifications:
 Откройте «Настройки» → «Уведомления»|«Баптаулар» → «Хабарландырулар» ашыңыз|Open Settings → Notifications
 Нажмите «Получать уведомления» и разрешите доступ|«Хабарландыру алу» түймесін басып, рұқсат беріңіз|Tap "Get notifications" and allow access
 Открыть настройки|Баптауларды ашу|Open settings
 Получать уведомления|Хабарландыру алу|Get notifications
-Telegram-канал KotakApp|KotakApp Telegram-арнасы|KotakApp Telegram channel
+Telegram-канал SPHERA|SPHERA Telegram-арнасы|SPHERA Telegram channel
 Подписаться на канал новостей|Жаңалықтар арнасына жазылу|Subscribe to the news channel
 Архив пуст. Чтобы убрать чат в архив, удерживайте его в списке.|Архив бос. Чатты архивке жіберу үшін оны тізімде басып тұрыңыз.|The archive is empty. To archive a chat, press and hold it in the list.
 Закрепить чат|Чатты бекіту|Pin chat

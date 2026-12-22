@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "KotakApp",
-  "short_name": "Kotak",
+  "name": "SPHERA",
+  "short_name": "SPHERA",
   "lang": "ru",
   "start_url": "/",
   "scope": "/",
@@ -32,5 +32,5 @@
       "purpose": "maskable"
     }
   ],
-  "description": "KotakApp — мессенджер"
+  "description": "SPHERA — современный мессенджер"
 }

@@ -1,6 +1,6 @@
 {
-  "appId": "app.kotak.messenger",
-  "appName": "KotakApp",
+  "appId": "app.sphera.messenger",
+  "appName": "SPHERA",
   "webDir": "www",
   "backgroundColor": "#050914",
   "server": { "androidScheme": "https" },

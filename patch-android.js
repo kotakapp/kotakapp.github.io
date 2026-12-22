@@ -1,4 +1,4 @@
-var JAVA_MAIN=String.raw`package app.kotak.messenger;
+var JAVA_MAIN=String.raw`package app.sphera.messenger;
 
 import android.Manifest;
 import android.app.NotificationManager;
@@ -97,7 +97,7 @@ public class MainActivity extends BridgeActivity {
   }
 }
 `;
-var JAVA_SVC=String.raw`package app.kotak.messenger;
+var JAVA_SVC=String.raw`package app.sphera.messenger;
 
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -283,7 +283,7 @@ public class KotakMessagingService extends FirebaseMessagingService {
 }
 `;
 
-var JAVA_RCV=String.raw`package app.kotak.messenger;
+var JAVA_RCV=String.raw`package app.sphera.messenger;
 
 import android.app.Notification;
 import android.content.BroadcastReceiver;
@@ -384,7 +384,7 @@ fs.writeFileSync(path.join(res,'mipmap-anydpi-v26/ic_launcher.xml'),AD); fs.writ
 fs.writeFileSync(path.join(res,'values/kotak_icon.xml'),'<?xml version="1.0" encoding="utf-8"?>\n<resources>\n  <color name="kotak_icon_bg">#00030A</color>\n</resources>\n');
 
 // ---- v27: нативные push (звонок на экране блокировки, сообщения) ----
-const jd=path.join(A,'src/main/java/app/kotak/messenger'); fs.mkdirSync(jd,{recursive:true});
+const jd=path.join(A,'src/main/java/app/sphera/messenger'); fs.mkdirSync(jd,{recursive:true});
 fs.writeFileSync(path.join(jd,'MainActivity.java'),JAVA_MAIN); fs.writeFileSync(path.join(jd,'KotakMessagingService.java'),JAVA_SVC); fs.writeFileSync(path.join(jd,'KotakActionReceiver.java'),JAVA_RCV);
 let m2=fs.readFileSync(mp,'utf8');
 if(!m2.includes('xmlns:tools')) m2=m2.replace('<manifest ','<manifest xmlns:tools="http://schemas.android.com/tools" ');

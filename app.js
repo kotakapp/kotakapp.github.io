@@ -81,19 +81,37 @@ function validUsername(value) { return /^[a-z0-9_]{3,24}$/.test(value); }
 function setAuthMode(mode) {
   authMode=mode;
   $('auth-title').textContent=mode==='login'?'С возвращением':'Создать аккаунт';
-  $('auth-hint').textContent=mode==='login'?'Войди в свой аккаунт KotakApp':'Придумай уникальный username и пароль';
+  $('auth-hint').textContent=mode==='login'?'Войди в свой аккаунт SPHERA':'Придумай уникальный username и пароль';
   $('auth-submit').textContent=mode==='login'?'Войти':'Зарегистрироваться';
   $('auth-switch').textContent=mode==='login'?'Нет аккаунта? Зарегистрироваться':'Уже есть аккаунт? Войти';
   $('auth-password').autocomplete=mode==='login'?'current-password':'new-password';
   $('auth-error').textContent='';
 }
+function getAuthLock() {
+  try {
+    const lock = Number(localStorage.getItem('sphera_auth_lock') || 0);
+    const now = Date.now();
+    if (lock > now) return Math.ceil((lock - now) / 1000);
+  } catch(e) {}
+  return 0;
+}
+function setAuthLock(seconds) {
+  try {
+    localStorage.setItem('sphera_auth_lock', String(Date.now() + seconds * 1000));
+  } catch(e) {}
+}
 async function authSubmit(event) {
   event.preventDefault();
   if(!client) return $('auth-error').textContent='Не удалось загрузить Supabase. Проверь подключение к интернету.';
+  const locked = getAuthLock();
+  if (locked > 0) {
+    $('auth-error').textContent=`Слишком много попыток входа. Подождите ${locked} сек.`;
+    return;
+  }
   const username=$('auth-username').value.trim().toLowerCase();
   const password=$('auth-password').value;
   if(!validUsername(username)) return $('auth-error').textContent='Username: 3–24 символа, только a-z, 0-9 и _.';
-  if(password.length<8) return $('auth-error').textContent='Пароль должен содержать минимум 8 символов.';
+  if(password.length<8 || password.length>16) return $('auth-error').textContent='Пароль должен быть от 8 до 16 символов.';
   $('auth-submit').disabled=true; $('auth-error').textContent='';
   try {
     if(authMode==='register') {
@@ -107,8 +125,19 @@ async function authSubmit(event) {
       const {error}=await client.auth.signInWithPassword({email:usernameEmail(username),password});
       if(error) throw error;
     }
+    localStorage.setItem('sphera_auth_fails', '0');
     await loadSession();
-  } catch(error) { $('auth-error').textContent=error.message || 'Не удалось выполнить вход.'; }
+  } catch(error) {
+    let fails = Number(localStorage.getItem('sphera_auth_fails') || 0) + 1;
+    localStorage.setItem('sphera_auth_fails', String(fails));
+    if (fails >= 3) {
+      setAuthLock(30);
+      localStorage.setItem('sphera_auth_fails', '0');
+      $('auth-error').textContent='Много неверных попыток. Вход заблокирован на 30 секунд.';
+    } else {
+      $('auth-error').textContent=error.message || 'Не удалось выполнить вход.';
+    }
+  }
   finally { $('auth-submit').disabled=false; }
 }
 async function loadSession() {

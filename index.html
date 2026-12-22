@@ -33,23 +33,23 @@
   }
 }catch(e){}})();
 </script>
-<div class="boot" id="boot"><img class="boot-logo" src="icon-192.png" alt="KotakApp" width="112" height="112"></div>
+<div class="boot" id="boot"><img class="boot-logo" src="icon-192.png" alt="SPHERA" width="112" height="112"></div>
 <div class="auth-wrap" id="auth-wrap">
   <form class="auth-card" id="auth-form">
-    <div class="logo auth-logo"><img class="logo-img" src="logo-mark.png" alt="" width="56" height="54"><span class="wm">Kotak<b>App</b></span></div>
+    <div class="logo auth-logo"><img class="logo-img" src="logo-mark.png" alt="" width="56" height="54"><span class="wm">SPHE<b>RA</b></span></div>
     <h1 id="auth-title">С возвращением</h1>
-    <p class="muted" id="auth-hint">Войди в свой аккаунт KotakApp</p>
+    <p class="muted" id="auth-hint">Войди в свой аккаунт SPHERA</p>
     <label>Username<input id="auth-username" autocomplete="username" minlength="3" maxlength="24" placeholder="например, alex_01" required></label>
-    <label>Пароль<input id="auth-password" type="password" autocomplete="current-password" minlength="8" placeholder="Не менее 8 символов" required></label>
+    <label>Пароль<input id="auth-password" type="password" autocomplete="current-password" minlength="8" maxlength="16" placeholder="От 8 до 16 символов" required></label>
     <button class="primary" id="auth-submit">Войти</button>
     <p class="auth-error" id="auth-error" role="alert"></p>
     <button class="switch-auth" type="button" id="auth-switch">Нет аккаунта? Зарегистрироваться</button>
-    <p class="tiny muted">Регистрация по username. Для восстановления пароля позже добавим подтверждённый способ связи.</p>
+    <p class="tiny muted">Регистрация по username. Безопасный вход в экосистему SPHERA.</p>
   </form>
 </div>
 <div class="app" id="app" data-view="list" hidden>
   <aside class="side" id="side" data-tab="chats">
-    <header class="side-head"><div class="logo"><img class="logo-img" src="logo-mark.png" alt="" width="46" height="44"><span class="wm">Kotak<b>App</b></span></div><span class="head-title">Профиль</span>
+    <header class="side-head"><div class="logo"><img class="logo-img" src="logo-mark.png" alt="" width="46" height="44"><span class="wm">SPHE<b>RA</b></span></div><span class="head-title">Профиль</span>
       <div class="head-btns"><button type="button" class="round" id="h-theme" aria-label="Тема"></button><button type="button" class="round" id="h-menu" aria-label="Меню"><svg viewBox="0 0 24 24" class="fill"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg></button></div>
       <div class="menu" id="menu" hidden><button type="button" id="m-group">Новая группа</button><button type="button" id="m-fav">Избранное</button><button type="button" id="m-calls">История звонков</button><button type="button" id="m-bud">Мой бюджет</button><button type="button" id="m-settings">Настройки</button></div>
     </header>

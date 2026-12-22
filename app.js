@@ -1900,6 +1900,7 @@ function applyPrefs(){
   const th=pref('theme','dark'), lt=th==='light', am=th==='amoled', ct=th==='custom', de=document.documentElement;
   const cl=lt||(ct&&pref('ct_base','dark')==='light'); let ctBg='';
   de.classList.toggle('amoled',am); de.classList.toggle('light',cl); de.classList.toggle('ct',ct);
+  de.classList.toggle('classic',pref('classic','0')==='1');
   for(const p of ['--bg','--s1','--s2','--s3','--sf','--pr','--ac','--glow','--ui']) de.style.removeProperty(p); de.classList.remove('ctui');
   if(ct){ const bg=pref('ct_bg',''), ac=pref('ct_ac','');
     if(HEX6.test(bg)){ ctBg=bg; const st=de.style; st.setProperty('--bg',bg); st.setProperty('--s1',mixHex(bg,'#ffffff',cl?.6:.04)); st.setProperty('--s2',mixHex(bg,'#ffffff',cl?.6:.08)); st.setProperty('--s3',cl?mixHex(bg,'#000000',.06):mixHex(bg,'#ffffff',.13)); if(cl) st.setProperty('--sf',bg); }
@@ -2005,7 +2006,7 @@ const SETTINGS=[
   {id:'account',t:'Аккаунт',i:'user',rows:[{t:'Управление профилем',i:'user',go:'edit'},{t:'Статус',i:'user',vf:()=>myStatus()||'Не задан',go:'mystatus'},{t:'Мой бюджет',i:'db',act:'budget'},{t:'Друзья бюджета',i:'db',act:'budfr'},{t:'Синхронизация бюджета',i:'db',act:'budsync'},{t:'Выйти из аккаунта',i:'out',act:'logout',danger:1}]},
   {id:'privacy',t:'Конфиденциальность',i:'lock',rows:[{t:'Активные сеансы',go:'sessions'},{t:'Скрытые чаты',go:'hidchats'},{t:'Видимость статуса',vf:()=>PVL.privacy_status[me?.privacy_status||'all']||'Все',go:'pv-status'},{t:'Кто может писать',vf:()=>PVL.privacy_write[me?.privacy_write||'all']||'Все',go:'pv-write'},{t:'Видимость профиля',v:'Все',soon:1},{t:'Чёрный список',go:'blocklist'},{t:'Блокировка пользователей',go:'blockuser'}]},
   {id:'notif',t:'Уведомления',i:'bell',extra:()=>batTip(),rows:[{t:'Получать уведомления',sw:1,act:'push'},{t:'Звук сообщений',sw:1,act:'snd'},{t:'Звук уведомлений',go:'sndmsg',vf:()=>sndSel(SND_MSG,'snd_msg').n},{t:'Рингтон звонка',go:'sndring',vf:()=>sndSel(SND_RING,'snd_ring').n},{t:'Предпросмотр текста',sw:1,act:'prev'},{t:'Вибрация',sw:1,act:'vib'},{t:'Уведомления отдельных чатов',go:'mute'}]},
-  {id:'chats',t:'Настройки чатов',i:'chat',rows:[{t:'Размер текста',seg:'fs'},{t:'Быстрая реакция (двойной тап)',go:'qrx',vf:()=>qrxGet()},{t:'Обои',go:'wp'},{t:'Цвет сообщений',go:'bubbles'},{t:'Тема',seg:'theme'},{t:'Настроить свою тему',go:'ctheme'},{t:'Клавиатура после отправки',seg:'kb'},{t:'Автовоспроизведение видео',sw:1,act:'autoplay'},{t:'Автозагрузка медиа',sw:1,act:'autoload'},{t:'Отображение времени сообщений',sw:1,act:'time'}]},
+  {id:'chats',t:'Настройки чатов',i:'chat',rows:[{t:'Классический дизайн',sw:1,act:'classic'},{t:'Размер текста',seg:'fs'},{t:'Быстрая реакция (двойной тап)',go:'qrx',vf:()=>qrxGet()},{t:'Обои',go:'wp'},{t:'Цвет сообщений',go:'bubbles'},{t:'Тема',seg:'theme'},{t:'Настроить свою тему',go:'ctheme'},{t:'Клавиатура после отправки',seg:'kb'},{t:'Автовоспроизведение видео',sw:1,act:'autoplay'},{t:'Автозагрузка медиа',sw:1,act:'autoload'},{t:'Отображение времени сообщений',sw:1,act:'time'}]},
   {id:'data',t:'Данные и память',i:'db',rows:[{t:'Мои файлы в чатах',go:'files'}]},
   {id:'lang',t:'Язык',i:'globe',rows:[{t:'Русский',lg:'ru'},{t:'Қазақша',lg:'kk'},{t:'English',lg:'en'}]},
   {id:'about',t:'О приложении',i:'info',about:1,rows:[{t:'Telegram-канал KotakApp',i:'chat',url:'https://t.me/kotak_app'},{t:'Поддержка',go:'support'},{t:'Политика конфиденциальности',go:'policy'}]},
@@ -2043,7 +2044,7 @@ SETTINGS.push(
  {id:'fb-idea',t:'Предложить улучшение',parent:'help',hidden:1,custom:()=>fbBox('idea')}
 );
 applyPrefs();
-const swOn=a=>a==='push'?pushOn:pref(a,SWD[a])==='1';
+const swOn=a=>a==='push'?pushOn:a==='classic'?pref('classic','0')==='1':pref(a,SWD[a])==='1';
 function rowHtml(r){
   if(r.seg){ const f=pref(r.seg,SEGD[r.seg]); return `<div class="srow"><span class="tx">${r.t}</span><span class="segs">${SEGS[r.seg].map(([k,n])=>`<button type="button" data-seg="${r.seg}" data-v="${k}" class="${f===k?'on':''}">${n}</button>`).join('')}</span></div>`; }
   const ic=r.i?`<span class="ic">${ico(r.i)}</span>`:'';
@@ -2114,6 +2115,7 @@ $('sp-body').onclick=async e=>{
   if(a==='budfr') return bfSheet();
   if(a==='logout'){ if(!confirm('Выйти из аккаунта?')) return; document.querySelectorAll('.page').forEach(p=>p.hidden=true); pageDepth=0; return logout(); }
   if(a==='push'){ if(!IS_NATIVE&&!pushOn) return appPromo('web'); if(!pushAvail) return toast('Уведомления недоступны в этом браузере'); return togglePush(); }
+  if(a==='classic'){ setPref('classic',pref('classic','0')==='1'?'0':'1'); applyPrefs(); return renderPage(); }
   if(a in SWD){ setPref(a,pref(a,SWD[a])==='1'?'0':'1'); if(a==='vib'&&pref('vib','1')==='1') navigator.vibrate?.(60); if(a==='snd'&&pref('snd','1')==='1') beep(); applyPrefs(); return renderPage(); }
   if(a==='diag') return runDiag();
   if(a&&a.startsWith('lang:')) return setLang(a.slice(5));

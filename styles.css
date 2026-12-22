@@ -1351,3 +1351,9 @@ html.light .str-av,html.light .str-plus{border-color:#fff;background:#fff}html.l
 .bf-c{width:100%!important;cursor:default}.bf-h{display:flex;align-items:center;gap:12px}.bf-h .avatar{width:44px;height:44px;font-size:18px;box-shadow:none}.bf-h b{display:block;font:700 18px var(--f);color:#fff}.bf-h small{color:#8D8D96;font-size:12px}
 .bf-sc{display:flex;flex-direction:column;gap:8px;padding:8px 2px}.bf-sc label,.bf-r{display:flex;align-items:center;gap:12px;font:600 16px var(--f);color:#e8e8ee}.bf-sc input,.bf-r input{width:22px;height:22px;accent-color:#D9B24B}.bf-r{padding:8px 4px}.bf-r span{flex:1}.bf-r .avatar{width:40px;height:40px;font-size:16px;box-shadow:none}
 #pls .dbi-r{gap:8px;padding:0}#pls .dbi-r .dbi{flex:1;min-width:0;margin:0}
+
+/* ---- Classic Design Mode ---- */
+html.classic *{border-radius:6px!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important}
+html.classic .card2,html.classic .auth-card,html.classic .menu{background:var(--s1)!important;border:1px solid var(--line2)!important}
+html.classic button{border-radius:6px!important}
+

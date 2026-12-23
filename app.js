@@ -170,6 +170,43 @@ async function loadSession() {
   startCalls();
   cleanupMedia();
   checkAdmin();
+  startUpdateListener();
+}
+
+let updateCh=null;
+function startUpdateListener(){
+  if(updateCh) return;
+  updateCh=client.channel('sphera-updates')
+    .on('broadcast',{event:'update'},({payload})=>{
+      showUpdateModal(payload?.apk, payload?.version);
+    })
+    .subscribe();
+}
+async function adminBroadcastUpdate(){
+  if(!confirm('Отправить всем пользователям плашку с требованием обновить приложение?')) return;
+  try{
+    const ch=client.channel('sphera-updates');
+    await ch.subscribe(async (status)=>{
+      if(status==='SUBSCRIBED'){
+        await ch.send({type:'broadcast',event:'update',payload:{version:APP_VERSION,apk:'https://github.com/kotakapp/kotakapp.github.io/raw/main/KotakApp-release.apk'}});
+        toast('Уведомление об обновлении отправлено всем пользователям!');
+        await client.removeChannel(ch);
+      }
+    });
+  }catch(e){
+    toast('Ошибка отправки: '+(e.message||e));
+  }
+}
+function showUpdateModal(apkUrl,version){
+  let m=$('update-modal');
+  if(!m){
+    m=document.createElement('div');
+    m.id='update-modal';
+    m.className='own-ov';
+    m.innerHTML=`<div class="own-card" role="dialog" aria-modal="true"><div class="own-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></div><h3>Требуется обновление SPHERA</h3><p>Администратор выпустил новую версию приложения (${version||'26.0.0'}). Для продолжения работы необходимо обновить приложение.</p><a class="own-btn pri" href="${apkUrl||'https://github.com/kotakapp/kotakapp.github.io/raw/main/KotakApp-release.apk'}" target="_blank" rel="noopener">Скачать APK</a><button class="own-x" type="button" onclick="document.getElementById('update-modal').hidden=true" style="background:none;color:var(--mu);margin-top:8px">Позже</button></div>`;
+    document.body.appendChild(m);
+  }
+  m.hidden=false;
 }
 
 async function loadHidden(){
@@ -2118,6 +2155,7 @@ $('sp-body').onclick=async e=>{
   if(a==='classic'){ setPref('classic',pref('classic','0')==='1'?'0':'1'); applyPrefs(); return renderPage(); }
   if(a in SWD){ setPref(a,pref(a,SWD[a])==='1'?'0':'1'); if(a==='vib'&&pref('vib','1')==='1') navigator.vibrate?.(60); if(a==='snd'&&pref('snd','1')==='1') beep(); applyPrefs(); return renderPage(); }
   if(a==='diag') return runDiag();
+  if(a==='adm-broadcast') return adminBroadcastUpdate();
   if(a&&a.startsWith('lang:')) return setLang(a.slice(5));
 };
 async function setLang(code){
@@ -2161,7 +2199,7 @@ SETTINGS.push(
  {id:'blockuser',t:'Блокировка пользователей',parent:'privacy',hidden:1,custom:()=>'<p class="tiny muted" style="padding:0 6px">Заблокированный не сможет писать тебе в личку, а ты ему, пока не разблокируешь. В группах блок не действует.</p><label class="fld"><span>Username</span><input id="bl-q" placeholder="@username" autocomplete="off" autocapitalize="off" spellcheck="false"></label><div class="card2" id="bl-res">'+msg0('Введи минимум 2 символа.')+'</div>'},
  {id:'policy',t:'Политика конфиденциальности',parent:'about',hidden:1,custom:()=>'<p class="tiny muted" style="padding:0 6px">Обновлено: 28 ноября 2026</p><div class="card2 pol">'+POLICY.map(([h,t])=>`<h4>${h}</h4><p>${t}</p>`).join('')+'</div>'},
  {id:'support',t:'Поддержка',parent:'about',hidden:1,rows:[{t:'Написать владельцу в KotakApp',i:'chat',act:'owner-chat'},{t:'Telegram-канал KotakApp',i:'help',url:'https://t.me/kotak_app'},{t:'Telegram @parabellumkz',i:'help',url:'https://t.me/parabellumkz'},{t:'Сообщить об ошибке',i:'info',go:'fb-bug'},{t:'Предложить улучшение',i:'info',go:'fb-idea'}]},
- {id:'admin',t:'Админ-панель',i:'shield',admin:1,rows:[{t:'Пользователи',i:'user',go:'adm-users'},{t:'Онлайн и лог',i:'info',go:'adm-live'},{t:'Жалобы',i:'shield',go:'adm-reports',vf:()=>{ const n=reportsList.filter(t=>t.status!=='done').length; return n?'Новых: '+n:''; }},{t:'Обращения в поддержку',i:'help',go:'adm-tickets',vf:()=>{ const n=tickets.filter(t=>t.status!=='done').length; return n?'Новых: '+n:''; }},{t:'Стикеры (модерация)',i:'shield',go:'adm-stk'},{t:'SQL Editor (Supabase)',i:'db',url:sbUrl('/sql/new')},{t:'Table Editor',i:'db',url:sbUrl('/editor')},{t:'Auth → Users',i:'db',url:sbUrl('/auth/users')},{t:'Проект Supabase',i:'db',url:sbUrl('')}]},
+ {id:'admin',t:'Админ-панель',i:'shield',admin:1,rows:[{t:'Пользователи',i:'user',go:'adm-users'},{t:'Онлайн и лог',i:'info',go:'adm-live'},{t:'Жалобы',i:'shield',go:'adm-reports',vf:()=>{ const n=reportsList.filter(t=>t.status!=='done').length; return n?'Новых: '+n:''; }},{t:'Обращения в поддержку',i:'help',go:'adm-tickets',vf:()=>{ const n=tickets.filter(t=>t.status!=='done').length; return n?'Новых: '+n:''; }},{t:'Стикеры (модерация)',i:'shield',go:'adm-stk'},{t:'Объявить об обновлении (всем)',i:'shield',act:'adm-broadcast'},{t:'SQL Editor (Supabase)',i:'db',url:sbUrl('/sql/new')},{t:'Table Editor',i:'db',url:sbUrl('/editor')},{t:'Auth → Users',i:'db',url:sbUrl('/auth/users')},{t:'Проект Supabase',i:'db',url:sbUrl('')}]},
  {id:'adm-users',t:'Пользователи',parent:'admin',hidden:1,custom:()=>'<p class="tiny muted" style="padding:0 6px">Пароли в Supabase хранятся только в виде необратимого хеша: посмотреть их нельзя, приложение их не получает. Сбросить пароль можно в Supabase → Authentication → Users.</p><div class="card2" id="adm-box">'+msg0('Загружаю…')+'</div>',after:async()=>{
    let err=''; try{ await loadAdmUsers(); }catch(e){ err=e.message||String(e); } const b=$('adm-box'); if(!b||curPage!=='adm-users') return;
    b.innerHTML=err?msg0('Ошибка: '+esc(err)+'. Выполнены ли SQL и добавлен ли owner в app_admins?'):`<div class="srow"><span class="tx">Всего аккаунтов</span><span class="val">${admUsers.length}</span></div>`+admUsers.map(u=>`<div class="srow"><span class="tx">${esc(u.display_name||u.username)} ${online.has(u.id)?'<i class="ond"></i>':''}<small class="muted">@${esc(u.username)}${u.banned?' · ЗАБЛОКИРОВАН':''} · рег. ${dt(u.created_at)} · вход ${dt(u.last_sign_in_at)}</small></span>${u.id===me.id?'':`<span class="tka"><button type="button" data-adm="chat" data-id="${u.id}" data-name="${esc(u.display_name||u.username)}">Написать</button><button type="button" data-adm="ban" data-id="${u.id}">${u.banned?'Разбан':'Бан'}</button></span>`}</div>`).join('');

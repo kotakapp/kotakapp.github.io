@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SPHERA — Чаты без номера телефона</title>
-  <meta name="description" content="Вход по логину, синхронизация через Supabase, веб-версия и Android APK v1.0." />
+  <meta name="description" content="Вход по логину, моментальная синхронизация, веб-версия и Android APK v1.0." />
   <style>
     :root {
       --bg: #eef3f8;
@@ -347,43 +347,6 @@
       color: var(--muted);
     }
 
-    .sha {
-      margin-top: 12px;
-      padding: 10px 12px;
-      border-radius: 12px;
-      background: var(--surface-soft);
-      border: 1px solid var(--line);
-    }
-
-    .sha-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-family: var(--mono);
-      font-size: 11px;
-      color: var(--muted);
-      margin-bottom: 6px;
-    }
-
-    .copy-btn {
-      border: 1px solid var(--line);
-      background: var(--surface);
-      color: var(--accent);
-      border-radius: 999px;
-      padding: 2px 10px;
-      font-size: 11px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    code.sha-val {
-      display: block;
-      font-family: var(--mono);
-      font-size: 11px;
-      word-break: break-all;
-      color: var(--ink);
-    }
-
     /* Feed-style features */
     .feed {
       background: var(--surface);
@@ -479,8 +442,8 @@
       </div>
       <div class="wrap hero-inner">
         <div class="pill">v1.0 • Android готов</div>
-        <h1>Чаты без номера телефона и лишнего шума.</h1>
-        <p class="hero-sub">Вход по логину, быстрая доставка через Supabase и веб-клиент в браузере.</p>
+        <h1>Общение без лишнего шума и номеров.</h1>
+        <p class="hero-sub">Быстрый вход по логину, мгновенная синхронизация и удобный веб-клиент в вашем браузере.</p>
         <div class="hero-cta">
           <a class="btn btn-primary" href="sphera-v1.0.apk" download>Скачать APK (44 МБ)</a>
           <a class="btn btn-secondary" href="app.html" target="_blank" rel="noopener">Открыть в браузере</a>
@@ -492,7 +455,7 @@
       <div class="wrap">
         <div class="section-head">
           <h2>Платформы</h2>
-          <p class="section-lead">Текущий статус сборок и дистрибуции.</p>
+          <p class="section-lead">Актуальные версии и статус сборок.</p>
         </div>
 
         <div class="platforms-grid">
@@ -500,18 +463,11 @@
             <div>
               <span class="tag tag-ready">Релиз готов</span>
               <h3>SPHERA для Android</h3>
-              <p>Отдельный клиент с пуш-уведомлениями, историями на 24 часа и личным учётом трат.</p>
-              <div class="meta">1.0.0 · 44 МБ · Android 8.0+</div>
+              <p>Нативный клиент с пуш-уведомлениями, ежедневными историями и личным трекером бюджета.</p>
+              <div class="meta">v1.0.0 · 44 МБ · Android 8.0+</div>
               <div class="qr-row">
                 <div class="qr-box" aria-hidden="true"></div>
-                <div class="qr-text">Наведите камеру на QR, чтобы скачать APK</div>
-              </div>
-              <div class="sha">
-                <div class="sha-head">
-                  <span>SHA-256</span>
-                  <button class="copy-btn" type="button" data-copy-sha>Копировать</button>
-                </div>
-                <code class="sha-val" id="sha256-value">a8f9b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1</code>
+                <div class="qr-text">Сканируйте камеру для загрузки APK на смартфон</div>
               </div>
             </div>
             <a class="btn btn-primary" href="sphera-v1.0.apk" download>Скачать APK</a>
@@ -519,20 +475,20 @@
 
           <article class="card">
             <div>
-              <span class="tag">В работе</span>
-              <h3>Windows — в работе</h3>
-              <p>Отдельный клиент для ПК ещё не собран. Сейчас можно открыть чаты в браузере.</p>
+              <span class="tag">В разработке</span>
+              <h3>Windows</h3>
+              <p>Десктопный клиент находится в активной разработке. Воспользуйтесь веб-версией прямо сейчас.</p>
             </div>
             <a class="btn btn-secondary" href="app.html" target="_blank" rel="noopener">Открыть в браузере</a>
           </article>
 
           <article class="card">
             <div>
-              <span class="tag">В работе</span>
-              <h3>Linux — в работе</h3>
-              <p>Собираем нативный клиент; форматы <code>.AppImage</code> и <code>.deb</code> планируем после стабилизации базы.</p>
+              <span class="tag">В планах</span>
+              <h3>Linux</h3>
+              <p>Пакеты под Linux (AppImage и deb) появятся в следующих обновлениях экосистемы.</p>
             </div>
-            <a class="btn btn-secondary" href="https://github.com/kotakapp/kotakapp.github.io/releases" target="_blank" rel="noopener">Следить за релизом</a>
+            <a class="btn btn-secondary" href="app.html" target="_blank" rel="noopener">Открыть в браузере</a>
           </article>
         </div>
       </div>
@@ -541,44 +497,44 @@
     <section id="features">
       <div class="wrap">
         <div class="section-head">
-          <h2>Что уже работает</h2>
-          <p class="section-lead">Базовые функции релиза v1.0.</p>
+          <h2>Возможности релиза</h2>
+          <p class="section-lead">Ключевые особенности версии v1.0.</p>
         </div>
 
         <div class="feed">
           <div class="feed-item">
             <div class="feed-dot">01</div>
             <div>
-              <div class="feed-title">Синхронизация через Supabase</div>
-              <div class="feed-desc">Сообщения и статусы обновляются в реальном времени без тяжёлого фона.</div>
+              <div class="feed-title">Мгновенная синхронизация</div>
+              <div class="feed-desc">Диалоги, контакты и статусы обновляются в реальном времени на всех устройствах.</div>
             </div>
           </div>
           <div class="feed-item">
             <div class="feed-dot">02</div>
             <div>
-              <div class="feed-title">Вход по username</div>
-              <div class="feed-desc">Аккаунт не привязан к SIM-карте; ключи и модель защиты опишите отдельно в документации.</div>
+              <div class="feed-title">Вход по логину (username)</div>
+              <div class="feed-desc">Никакой привязки к сим-картам или личным номерам телефонов.</div>
             </div>
           </div>
           <div class="feed-item">
             <div class="feed-dot">03</div>
             <div>
-              <div class="feed-title">Светлая и тёмная темы</div>
-              <div class="feed-desc">Аккуратная сетка, читаемые отступы, без перегруженных панелей.</div>
+              <div class="feed-title">Адаптивный интерфейс</div>
+              <div class="feed-desc">Чистый и отзывчивый дизайн со светлой и тёмной палитрой.</div>
             </div>
           </div>
           <div class="feed-item">
             <div class="feed-dot">04</div>
             <div>
-              <div class="feed-title">Истории и большие чаты</div>
-              <div class="feed-desc">Статусы исчезают через 24 часа, группы — до 200 000 участников.</div>
+              <div class="feed-title">Истории и группы</div>
+              <div class="feed-desc">Публикуйте моменты на 24 часа и общайтесь в чатах без ограничений.</div>
             </div>
           </div>
           <div class="feed-item">
             <div class="feed-dot">05</div>
             <div>
-              <div class="feed-title">Заметки и учёт расходов</div>
-              <div class="feed-desc">Личный блокнот для черновиков и простой трекер бюджета вынесены в отдельные разделы.</div>
+              <div class="feed-title">Избранное и бюджет</div>
+              <div class="feed-desc">Личные заметки, черновики и удобный встроенный учёт финансов.</div>
             </div>
           </div>
         </div>
@@ -588,12 +544,11 @@
 
   <footer>
     <div class="wrap footer-row">
-      <div>© 2026 SPHERA</div>
+      <div>© 2026 SPHERA Messenger</div>
       <nav class="footer-links" aria-label="Ссылки в подвале">
-        <a href="app.html" target="_blank" rel="noopener">Веб-версия</a>
-        <a href="#android">APK</a>
-        <a href="https://github.com/kotakapp" target="_blank" rel="noopener">GitHub</a>
-        <a href="#features">Как устроено шифрование</a>
+        <a href="app.html" target="_blank" rel="noopener">Веб-клиент</a>
+        <a href="#android">Скачать APK</a>
+        <a href="#features">О возможностях</a>
       </nav>
     </div>
   </footer>
@@ -607,21 +562,6 @@
       };
       window.addEventListener("scroll", updateScroll, { passive: true });
       updateScroll();
-    }
-
-    const copyBtn = document.querySelector("[data-copy-sha]");
-    const shaEl = document.getElementById("sha256-value");
-    if (copyBtn && shaEl) {
-      copyBtn.addEventListener("click", async () => {
-        try {
-          await navigator.clipboard.writeText(shaEl.textContent.trim());
-          const prev = copyBtn.textContent;
-          copyBtn.textContent = "Скопировано";
-          setTimeout(() => { copyBtn.textContent = prev; }, 1500);
-        } catch {
-          copyBtn.textContent = "Ошибка";
-        }
-      });
     }
   </script>
 </body>

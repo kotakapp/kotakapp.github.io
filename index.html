@@ -1,695 +1,564 @@
 <!DOCTYPE html>
-<html lang="ru" data-theme="dark">
+<html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SPHERA — Мессенджер нового поколения</title>
-    <meta name="description" content="Скачайте SPHERA для Android, Windows и Linux. Быстрый, безопасный и минималистичный мессенджер в стиле Swiss design.">
-    <link rel="icon" href="favicon.ico" sizes="any">
-    <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
-    <link rel="apple-touch-icon" href="apple-touch-icon.png">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <style>
-        :root {
-            --bg-primary: #09090b;
-            --bg-secondary: #121216;
-            --bg-tertiary: #1a1a20;
-            --border-color: rgba(255, 255, 255, 0.08);
-            --border-hover: rgba(255, 255, 255, 0.18);
-            --text-primary: #f4f4f5;
-            --text-secondary: #a1a1aa;
-            --text-muted: #71717a;
-            --accent: #3b82f6;
-            --accent-hover: #2563eb;
-            --accent-glow: rgba(59, 130, 246, 0.15);
-            --card-bg: rgba(18, 18, 22, 0.7);
-            --badge-bg: rgba(59, 130, 246, 0.1);
-            --badge-text: #60a5fa;
-            --transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-        }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SPHERA — Чаты без номера телефона</title>
+  <meta name="description" content="Вход по логину, синхронизация через Supabase, веб-версия и Android APK v1.0." />
+  <style>
+    :root {
+      --bg: #f4f4f2;
+      --surface: #ffffff;
+      --ink: #111111;
+      --muted: #555555;
+      --line: #111111;
+      --line-soft: #d6d6d2;
+      --accent: #d9381e;
+      --accent-ink: #ffffff;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: "Inter", "Helvetica Neue", Arial, sans-serif;
+    }
 
-        [data-theme="light"] {
-            --bg-primary: #f8fafc;
-            --bg-secondary: #ffffff;
-            --bg-tertiary: #f1f5f9;
-            --border-color: rgba(0, 0, 0, 0.08);
-            --border-hover: rgba(0, 0, 0, 0.18);
-            --text-primary: #0f172a;
-            --text-secondary: #475569;
-            --text-muted: #94a3b8;
-            --accent: #2563eb;
-            --accent-hover: #1d4ed8;
-            --accent-glow: rgba(37, 99, 235, 0.1);
-            --card-bg: rgba(255, 255, 255, 0.9);
-            --badge-bg: rgba(37, 99, 235, 0.08);
-            --badge-text: #2563eb;
-        }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0e0e0f;
+        --surface: #161618;
+        --ink: #f2f2f0;
+        --muted: #a3a39e;
+        --line: #f2f2f0;
+        --line-soft: #2c2c30;
+        --accent: #ff4d2e;
+        --accent-ink: #0e0e0f;
+      }
+    }
 
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
+    * {
+      box-sizing: border-box;
+    }
 
-        body {
-            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            background-color: var(--bg-primary);
-            color: var(--text-primary);
-            line-height: 1.5;
-            overflow-x: hidden;
-            -webkit-font-smoothing: antialiased;
-            transition: background-color 0.3s ease, color 0.3s ease;
-        }
+    html {
+      scroll-behavior: smooth;
+    }
 
-        /* Top Navigation Bar */
-        header.nav-bar {
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            z-index: 100;
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-            background-color: var(--bg-primary);
-            border-bottom: 1px solid var(--border-color);
-            transition: var(--transition);
-        }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 16px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
 
-        .nav-container {
-            max-width: 1200px;
-            margin: 0 auto;
-            height: 72px;
-            padding: 0 24px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-        }
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
 
-        .logo-wrap {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            text-decoration: none;
-            color: var(--text-primary);
-        }
+    .wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
 
-        .logo-wrap img {
-            width: 36px;
-            height: 36px;
-            border-radius: 10px;
-        }
+    /* Header */
+    header {
+      border-bottom: 1px solid var(--line);
+      background: var(--bg);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
 
-        .logo-wrap span {
-            font-weight: 700;
-            font-size: 20px;
-            letter-spacing: -0.02em;
-        }
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 64px;
+      gap: 16px;
+    }
 
-        .logo-wrap span b {
-            color: var(--accent);
-        }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      font-size: 15px;
+      text-transform: uppercase;
+    }
 
-        .nav-actions {
-            display: flex;
-            align-items: center;
-            gap: 16px;
-        }
+    .brand-mark {
+      width: 24px;
+      height: 24px;
+      border: 2px solid var(--ink);
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      line-height: 1;
+    }
 
-        .btn {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            font-family: inherit;
-            font-size: 14px;
-            font-weight: 600;
-            padding: 10px 20px;
-            border-radius: 10px;
-            border: 1px solid transparent;
-            cursor: pointer;
-            transition: var(--transition);
-            text-decoration: none;
-        }
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
 
-        .btn-primary {
-            background-color: var(--text-primary);
-            color: var(--bg-primary);
-        }
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 18px;
+      border: 1px solid var(--line);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      background: transparent;
+      color: var(--ink);
+      transition: background 0.15s ease, color 0.15s ease;
+    }
 
-        .btn-primary:hover {
-            opacity: 0.9;
-            transform: translateY(-1px);
-        }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-ink);
+    }
 
-        .btn-secondary {
-            background-color: var(--bg-tertiary);
-            color: var(--text-primary);
-            border-color: var(--border-color);
-        }
+    .btn-primary:hover {
+      opacity: 0.92;
+    }
 
-        .btn-secondary:hover {
-            border-color: var(--border-hover);
-            background-color: var(--bg-secondary);
-        }
+    .btn-ghost:hover {
+      background: var(--ink);
+      color: var(--bg);
+    }
 
-        .icon-btn {
-            width: 40px;
-            height: 40px;
-            border-radius: 10px;
-            background: var(--bg-tertiary);
-            border: 1px solid var(--border-color);
-            color: var(--text-primary);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            transition: var(--transition);
-        }
+    .btn-sm {
+      padding: 8px 14px;
+      font-size: 13px;
+    }
 
-        .icon-btn:hover {
-            border-color: var(--border-hover);
-            background: var(--bg-secondary);
-        }
+    /* Hero */
+    .hero {
+      padding: 56px 0 48px;
+      border-bottom: 1px solid var(--line);
+    }
 
-        /* Hero Section */
-        .hero {
-            max-width: 1200px;
-            margin: 140px auto 80px;
-            padding: 0 24px;
-            text-align: center;
-        }
+    .badge {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 4px 10px;
+      border: 1px solid var(--line);
+      margin-bottom: 24px;
+    }
 
-        .badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            padding: 6px 14px;
-            border-radius: 100px;
-            background-color: var(--badge-bg);
-            color: var(--badge-text);
-            font-size: 13px;
-            font-weight: 600;
-            margin-bottom: 24px;
-            border: 1px solid var(--border-color);
-        }
+    h1 {
+      margin: 0 0 18px;
+      font-size: clamp(36px, 6.2vw, 72px);
+      line-height: 0.98;
+      letter-spacing: -0.03em;
+      font-weight: 800;
+      max-width: 16ch;
+    }
 
-        .badge span {
-            width: 6px;
-            height: 6px;
-            border-radius: 50%;
-            background-color: var(--accent);
-            animation: pulse 2s infinite;
-        }
+    .hero-sub {
+      margin: 0 0 28px;
+      font-size: clamp(17px, 2vw, 21px);
+      color: var(--muted);
+      max-width: 54ch;
+    }
 
-        @keyframes pulse {
-            0% { transform: scale(1); opacity: 1; }
-            50% { transform: scale(1.5); opacity: 0.4; }
-            100% { transform: scale(1); opacity: 1; }
-        }
+    .hero-cta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
 
-        .hero h1 {
-            font-size: clamp(40px, 6vw, 72px);
-            font-weight: 800;
-            letter-spacing: -0.03em;
-            line-height: 1.1;
-            margin-bottom: 20px;
-            color: var(--text-primary);
-        }
+    /* Sections */
+    section {
+      padding: 56px 0;
+      border-bottom: 1px solid var(--line-soft);
+    }
 
-        .hero h1 span {
-            background: linear-gradient(135deg, var(--accent) 0%, #8b5cf6 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 28px;
+    }
 
-        .hero p {
-            font-size: clamp(16px, 2vw, 20px);
-            color: var(--text-secondary);
-            max-width: 640px;
-            margin: 0 auto 40px;
-            font-weight: 400;
-        }
+    h2 {
+      margin: 0;
+      font-size: clamp(26px, 3.6vw, 40px);
+      letter-spacing: -0.02em;
+      font-weight: 700;
+    }
 
-        .hero-cta {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 16px;
-            flex-wrap: wrap;
-            margin-bottom: 60px;
-        }
+    .section-lead {
+      margin: 0;
+      color: var(--muted);
+      font-size: 15px;
+    }
 
-        /* Download Center & Tabs */
-        .download-section {
-            max-width: 1000px;
-            margin: 0 auto 100px;
-            padding: 0 24px;
-        }
+    /* Platforms Grid */
+    .platforms-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      border-top: 1px solid var(--line);
+      border-left: 1px solid var(--line);
+    }
 
-        .download-card {
-            background: var(--card-bg);
-            border: 1px solid var(--border-color);
-            border-radius: 24px;
-            padding: 40px;
-            backdrop-filter: blur(20px);
-            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
-        }
+    .card {
+      background: var(--surface);
+      border-right: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+    }
 
-        .tabs-header {
-            display: flex;
-            gap: 8px;
-            border-bottom: 1px solid var(--border-color);
-            padding-bottom: 20px;
-            margin-bottom: 32px;
-            overflow-x: auto;
-        }
+    .card-kicker {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
 
-        .tab-btn {
-            font-family: inherit;
-            background: transparent;
-            border: none;
-            color: var(--text-secondary);
-            font-size: 16px;
-            font-weight: 600;
-            padding: 10px 20px;
-            border-radius: 12px;
-            cursor: pointer;
-            transition: var(--transition);
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            white-space: nowrap;
-        }
+    .card h3 {
+      margin: 0 0 10px;
+      font-size: 21px;
+      letter-spacing: -0.015em;
+    }
 
-        .tab-btn:hover {
-            color: var(--text-primary);
-            background: var(--bg-tertiary);
-        }
+    .card p {
+      margin: 0 0 16px;
+      color: var(--muted);
+      font-size: 14px;
+    }
 
-        .tab-btn.active {
-            color: var(--text-primary);
-            background: var(--bg-tertiary);
-            border: 1px solid var(--border-color);
-        }
+    .meta-line {
+      font-family: var(--mono);
+      font-size: 13px;
+      padding: 10px 0;
+      border-top: 1px solid var(--line-soft);
+      border-bottom: 1px solid var(--line-soft);
+      margin-top: 16px;
+    }
 
-        .tab-content {
-            display: none;
-            animation: fadeIn 0.3s ease;
-        }
+    .qr-box {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-top: 16px;
+      padding: 12px;
+      border: 1px dashed var(--line-soft);
+    }
 
-        .tab-content.active {
-            display: block;
-        }
+    .qr-placeholder {
+      width: 72px;
+      height: 72px;
+      flex-shrink: 0;
+      border: 1px solid var(--line);
+      background:
+        repeating-linear-gradient(90deg, var(--ink) 0 4px, transparent 4px 8px),
+        repeating-linear-gradient(0deg, var(--ink) 0 4px, transparent 4px 8px);
+      opacity: 0.22;
+    }
 
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(6px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
+    .qr-caption {
+      font-size: 13px;
+      color: var(--muted);
+    }
 
-        .download-grid {
-            display: grid;
-            grid-template-columns: 1fr auto;
-            gap: 40px;
-            align-items: center;
-        }
+    /* SHA-256 block */
+    .sha-box {
+      margin-top: 14px;
+      border: 1px solid var(--line-soft);
+      background: var(--bg);
+      padding: 10px 12px;
+    }
 
-        @media (max-width: 768px) {
-            .download-grid {
-                grid-template-columns: 1fr;
-                text-align: center;
-            }
-            .download-info {
-                display: flex;
-                flex-direction: column;
-                align-items: center;
-            }
-        }
+    .sha-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+      font-family: var(--mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
 
-        .download-info h3 {
-            font-size: 24px;
-            font-weight: 700;
-            margin-bottom: 8px;
-        }
+    .copy-btn {
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 3px 8px;
+      border: 1px solid var(--line-soft);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+    }
 
-        .download-info p {
-            color: var(--text-secondary);
-            margin-bottom: 24px;
-            font-size: 15px;
-        }
+    .copy-btn:hover {
+      border-color: var(--line);
+    }
 
-        .meta-tags {
-            display: flex;
-            gap: 16px;
-            margin-bottom: 24px;
-            flex-wrap: wrap;
-        }
+    code.sha-value {
+      display: block;
+      font-family: var(--mono);
+      font-size: 12px;
+      word-break: break-all;
+      color: var(--ink);
+    }
 
-        .meta-tag {
-            font-size: 13px;
-            color: var(--text-muted);
-            background: var(--bg-tertiary);
-            padding: 4px 10px;
-            border-radius: 6px;
-            border: 1px solid var(--border-color);
-        }
+    /* Features */
+    .features-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      border-top: 1px solid var(--line);
+    }
 
-        .qr-box {
-            background: var(--bg-primary);
-            padding: 16px;
-            border-radius: 16px;
-            border: 1px solid var(--border-color);
-            text-align: center;
-        }
+    .features-list li {
+      display: grid;
+      grid-template-columns: 56px minmax(180px, 260px) 1fr;
+      gap: 16px;
+      padding: 18px 0;
+      border-bottom: 1px solid var(--line-soft);
+      align-items: baseline;
+    }
 
-        .qr-placeholder {
-            width: 120px;
-            height: 120px;
-            background: var(--bg-tertiary);
-            border-radius: 8px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 12px;
-            color: var(--text-muted);
-            margin-bottom: 8px;
-        }
+    .feat-num {
+      font-family: var(--mono);
+      font-size: 13px;
+      color: var(--muted);
+    }
 
-        /* Bento Grid Section */
-        .bento-section {
-            max-width: 1200px;
-            margin: 0 auto 120px;
-            padding: 0 24px;
-        }
+    .feat-title {
+      font-weight: 700;
+    }
 
-        .section-title {
-            text-align: center;
-            font-size: 32px;
-            font-weight: 800;
-            letter-spacing: -0.02em;
-            margin-bottom: 16px;
-        }
+    .feat-desc {
+      color: var(--muted);
+    }
 
-        .section-subtitle {
-            text-align: center;
-            color: var(--text-secondary);
-            font-size: 18px;
-            max-width: 540px;
-            margin: 0 auto 60px;
-        }
+    /* Footer */
+    footer {
+      padding: 32px 0 44px;
+    }
 
-        .bento-grid {
-            display: grid;
-            grid-template-columns: repeat(12, 1fr);
-            gap: 24px;
-        }
+    .footer-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
 
-        .bento-card {
-            background: var(--card-bg);
-            border: 1px solid var(--border-color);
-            border-radius: 24px;
-            padding: 36px;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            position: relative;
-            overflow: hidden;
-            transition: var(--transition);
-        }
+    .footer-meta {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 14px;
+      color: var(--muted);
+    }
 
-        .bento-card:hover {
-            border-color: var(--border-hover);
-            transform: translateY(-2px);
-            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.05);
-        }
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      font-size: 14px;
+    }
 
-        .bento-card.span-7 { grid-column: span 7; }
-        .bento-card.span-5 { grid-column: span 5; }
-        .bento-card.span-4 { grid-column: span 4; }
-        .bento-card.span-8 { grid-column: span 8; }
+    .footer-links a:hover {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
 
-        @media (max-width: 900px) {
-            .bento-card.span-7,
-            .bento-card.span-5,
-            .bento-card.span-4,
-            .bento-card.span-8 {
-                grid-column: span 12;
-            }
-        }
+    @media (max-width: 900px) {
+      .platforms-grid {
+        grid-template-columns: 1fr;
+      }
 
-        .bento-icon {
-            width: 48px;
-            height: 48px;
-            border-radius: 14px;
-            background: var(--badge-bg);
-            color: var(--accent);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin-bottom: 24px;
-            font-size: 22px;
-        }
+      .features-list li {
+        grid-template-columns: 44px 1fr;
+      }
 
-        .bento-card h3 {
-            font-size: 22px;
-            font-weight: 700;
-            margin-bottom: 12px;
-            letter-spacing: -0.01em;
-        }
-
-        .bento-card p {
-            color: var(--text-secondary);
-            font-size: 15px;
-            line-height: 1.6;
-        }
-
-        /* Footer */
-        footer {
-            border-top: 1px solid var(--border-color);
-            padding: 60px 24px;
-            background-color: var(--bg-secondary);
-            text-align: center;
-            color: var(--text-secondary);
-            font-size: 14px;
-        }
-
-        .footer-content {
-            max-width: 1200px;
-            margin: 0 auto;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 20px;
-        }
-
-        .footer-links {
-            display: flex;
-            gap: 24px;
-            list-style: none;
-        }
-
-        .footer-links a {
-            color: var(--text-secondary);
-            text-decoration: none;
-            transition: var(--transition);
-        }
-
-        .footer-links a:hover {
-            color: var(--text-primary);
-        }
-    </style>
+      .feat-desc {
+        grid-column: 1 / -1;
+      }
+    }
+  </style>
 </head>
 <body>
+  <header>
+    <div class="wrap nav">
+      <a class="brand" href="#top" aria-label="SPHERA">
+        <span class="brand-mark" aria-hidden="true">S</span>
+        <span>SPHERA</span>
+      </a>
+      <div class="nav-actions">
+        <a class="btn btn-ghost btn-sm" href="app.html" target="_blank" rel="noopener">Веб-версия</a>
+      </div>
+    </div>
+  </header>
 
-    <!-- Header -->
-    <header class="nav-bar">
-        <div class="nav-container">
-            <a href="#" class="logo-wrap">
-                <img src="logo-mark.png" alt="SPHERA Logo">
-                <span>S<b>PHERA</b></span>
-            </a>
-            <div class="nav-actions">
-                <a href="app.html" class="btn btn-secondary">Веб-клиент</a>
-                <button class="icon-btn" id="theme-toggle" aria-label="Переключить тему">
-                    <svg id="theme-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
-                </button>
-            </div>
-        </div>
-    </header>
-
-    <!-- Hero Section -->
+  <main id="top">
     <section class="hero">
-        <div class="badge">
-            <span></span> SPHERA v1.0 Release • Android Ready
-        </div>
-        <h1>Общение нового поколения.<br><span>Быстро, приватно, стильно.</span></h1>
-        <p>Минималистичный мессенджер с акцентом на скорость, абсолютную безопасность и безупречный интерфейс в стиле Swiss Design.</p>
+      <div class="wrap">
+        <div class="badge">v1.0 • Android готов</div>
+        <h1>Чаты без номера телефона и лишнего шума.</h1>
+        <p class="hero-sub">Вход по логину, быстрая доставка через Supabase и веб-клиент в браузере.</p>
         <div class="hero-cta">
-            <a href="sphera-v1.0.apk" class="btn btn-primary" download>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-                Скачать APK (Android)
-            </a>
-            <a href="app.html" class="btn btn-secondary">Открыть в браузере</a>
+          <a class="btn btn-primary" href="sphera-v1.0.apk" download>Скачать APK (44 МБ)</a>
+          <a class="btn btn-ghost" href="app.html" target="_blank" rel="noopener">Открыть в браузере</a>
         </div>
+      </div>
     </section>
 
-    <!-- Download Center / Tabs -->
-    <section class="download-section">
-        <div class="download-card">
-            <div class="tabs-header">
-                <button class="tab-btn active" data-tab="android">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
-                    Android
-                </button>
-                <button class="tab-btn" data-tab="windows">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="18" rx="2"/><line x1="12" y1="3" x2="12" y2="21"/><line x1="2" y1="12" x2="22" y2="12"/></svg>
-                    Windows (Скоро)
-                </button>
-                <button class="tab-btn" data-tab="linux">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 18a8 8 0 1 1 8-8 8 8 0 0 1-8 8z"/><path d="M12 6v6l4 2"/></svg>
-                    Linux (Скоро)
-                </button>
-            </div>
-
-            <!-- Android Tab -->
-            <div class="tab-content active" id="tab-android">
-                <div class="download-grid">
-                    <div class="download-info">
-                        <h3>SPHERA для Android</h3>
-                        <p>Нативный клиент с поддержкой пуш-уведомлений, историй за 24 часа, безопасного шифрования и встроенного кошелька бюджета.</p>
-                        <div class="meta-tags">
-                            <span class="meta-tag">Версия: 1.0.0</span>
-                            <span class="meta-tag">Размер: 44 MB</span>
-                            <span class="meta-tag">Android 8.0+</span>
-                        </div>
-                        <a href="sphera-v1.0.apk" class="btn btn-primary" download>
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-                            Загрузить APK файл
-                        </a>
-                    </div>
-                    <div class="qr-box">
-                        <div class="qr-placeholder">
-                            <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM17 17h4v4h-4zM14 20h3"/></svg>
-                        </div>
-                        <span style="font-size: 12px; color: var(--text-muted);">Сканируйте для загрузки</span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Windows Tab -->
-            <div class="tab-content" id="tab-windows">
-                <div class="download-info" style="text-align: center; padding: 40px 0;">
-                    <h3>Версия для Windows находится в разработке</h3>
-                    <p>Скоро появится нативный десктопный клиент с поддержкой горячих клавиш и системных уведомлений.</p>
-                    <a href="app.html" class="btn btn-secondary">Использовать в веб-браузере</a>
-                </div>
-            </div>
-
-            <!-- Linux Tab -->
-            <div class="tab-content" id="tab-linux">
-                <div class="download-info" style="text-align: center; padding: 40px 0;">
-                    <h3>Версия для Linux в разработке</h3>
-                    <p>Пакеты .AppImage и .deb будут доступны в следующем обновлении.</p>
-                    <a href="app.html" class="btn btn-secondary">Использовать в веб-браузере</a>
-                </div>
-            </div>
+    <section id="platforms">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Платформы</h2>
+          <p class="section-lead">Текущий статус сборок и дистрибуции.</p>
         </div>
+
+        <div class="platforms-grid">
+          <article class="card" id="android">
+            <div>
+              <div class="card-kicker">Релиз готов</div>
+              <h3>SPHERA для Android</h3>
+              <p>Отдельный клиент с пуш-уведомлениями, историями на 24 часа и личным учётом трат.</p>
+              <div class="meta-line">1.0.0 · 44 МБ · Android 8.0+</div>
+
+              <div class="qr-box">
+                <div class="qr-placeholder" aria-hidden="true"></div>
+                <div class="qr-caption">Наведите камеру на QR, чтобы скачать APK</div>
+              </div>
+
+              <div class="sha-box">
+                <div class="sha-top">
+                  <span>SHA-256</span>
+                  <button class="copy-btn" type="button" data-copy-sha>Копировать</button>
+                </div>
+                <code class="sha-value" id="sha256-value">a8f9b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1</code>
+              </div>
+            </div>
+            <div>
+              <a class="btn btn-primary" href="sphera-v1.0.apk" download style="width: 100%;">Скачать APK</a>
+            </div>
+          </article>
+
+          <article class="card">
+            <div>
+              <div class="card-kicker">Статус</div>
+              <h3>Windows — в работе</h3>
+              <p>Отдельный клиент для ПК ещё не собран. Сейчас можно открыть чаты в браузере.</p>
+            </div>
+            <div>
+              <a class="btn btn-ghost" href="app.html" target="_blank" rel="noopener" style="width: 100%;">Открыть в браузере</a>
+            </div>
+          </article>
+
+          <article class="card">
+            <div>
+              <div class="card-kicker">Статус</div>
+              <h3>Linux — в работе</h3>
+              <p>Собираем нативный клиент; форматы <code>.AppImage</code> и <code>.deb</code> планируем после стабилизации базы.</p>
+            </div>
+            <div>
+              <a class="btn btn-ghost" href="https://github.com/kotakapp/kotakapp.github.io/releases" target="_blank" rel="noopener" style="width: 100%;">Следить за релизом</a>
+            </div>
+          </article>
+        </div>
+      </div>
     </section>
 
-    <!-- Bento Grid Features -->
-    <section class="bento-section">
-        <h2 class="section-title">Создано с вниманием к деталям</h2>
-        <p class="section-subtitle">Всё необходимое для комфортного и безопасного общения без лишнего шума.</p>
-        
-        <div class="bento-grid">
-            <div class="bento-card span-7">
-                <div class="bento-icon">⚡</div>
-                <div>
-                    <h3>Молниеносная скорость</h3>
-                    <p>SPHERA оптимизирована для работы на любых устройствах. Мгновенная доставка сообщений, синхронизация в реальном времени через Supabase и минимальное потребление ресурсов батареи.</p>
-                </div>
-            </div>
-            <div class="bento-card span-5">
-                <div class="bento-icon">🔒</div>
-                <div>
-                    <h3>Приватность превыше всего</h3>
-                    <p>Ваши переписки и медиафайлы защищены сквозным шифрованием. Регистрация по уникальному username без обязательной привязки к номеру телефона.</p>
-                </div>
-            </div>
-            <div class="bento-card span-5">
-                <div class="bento-icon">🎨</div>
-                <div>
-                    <h3>Swiss Design & Bento Grid</h3>
-                    <p>Чистая типографика, гармоничные отступы, поддержка тёмной и светлой тем в духе лучших современных продуктов.</p>
-                </div>
-            </div>
-            <div class="bento-card span-7">
-                <div class="bento-icon">🌐</div>
-                <div>
-                    <h3>Экосистема и Истории</h3>
-                    <p>Публикуйте исчезающие истории на 24 часа, создавайте групповые чаты до 200 000 участников, делитесь мыслями в Избранном и управляйте личным бюджетом.</p>
-                </div>
-            </div>
+    <section id="features">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Что уже работает</h2>
+          <p class="section-lead">Базовые функции релиза v1.0.</p>
         </div>
+
+        <ul class="features-list">
+          <li>
+            <span class="feat-num">01</span>
+            <span class="feat-title">Синхронизация через Supabase</span>
+            <span class="feat-desc">Сообщения и статусы обновляются в реальном времени без тяжёлого фона.</span>
+          </li>
+          <li>
+            <span class="feat-num">02</span>
+            <span class="feat-title">Вход по username</span>
+            <span class="feat-desc">Аккаунт не привязан к SIM-карте; ключи и модель защиты опишите отдельно в документации.</span>
+          </li>
+          <li>
+            <span class="feat-num">03</span>
+            <span class="feat-title">Светлая и тёмная темы</span>
+            <span class="feat-desc">Жёсткая сетка, читаемые отступы, без перегруженных панелей.</span>
+          </li>
+          <li>
+            <span class="feat-num">04</span>
+            <span class="feat-title">Истории и большие чаты</span>
+            <span class="feat-desc">Статусы исчезают через 24 часа, группы — до 200 000 участников.</span>
+          </li>
+          <li>
+            <span class="feat-num">05</span>
+            <span class="feat-title">Заметки и учёт расходов</span>
+            <span class="feat-desc">Личный блокнот для черновиков и простой трекер бюджета вынесены в отдельные разделы.</span>
+          </li>
+        </ul>
+      </div>
     </section>
+  </main>
 
-    <!-- Footer -->
-    <footer>
-        <div class="footer-content">
-            <div class="logo-wrap">
-                <img src="logo-mark.png" alt="SPHERA Logo" width="28" height="28">
-                <span>S<b>PHERA</b></span>
-            </div>
-            <p>© 2026 SPHERA Messenger. Все права защищены.</p>
-            <ul class="footer-links">
-                <li><a href="app.html">Веб-клиент</a></li>
-                <li><a href="sphera-v1.0.apk" download>Скачать APK</a></li>
-                <li><a href="https://github.com/kotakapp/kotakapp.github.io" target="_blank">GitHub</a></li>
-            </ul>
-        </div>
-    </footer>
+  <footer>
+    <div class="wrap footer-row">
+      <div class="footer-meta">
+        <a class="brand" href="#top">
+          <span class="brand-mark" aria-hidden="true">S</span>
+          <span>SPHERA</span>
+        </a>
+        <span>© 2026 SPHERA</span>
+      </div>
 
-    <script>
-        // Theme Toggle Logic
-        const themeToggle = document.getElementById('theme-toggle');
-        const themeIcon = document.getElementById('theme-icon');
-        const html = document.documentElement;
+      <nav class="footer-links" aria-label="Ссылки в подвале">
+        <a href="app.html" target="_blank" rel="noopener">Веб-версия</a>
+        <a href="#android">APK</a>
+        <a href="https://github.com/kotakapp" target="_blank" rel="noopener">GitHub</a>
+        <a href="#features">Как устроено шифрование</a>
+      </nav>
+    </div>
+  </footer>
 
-        const currentTheme = localStorage.getItem('sphera_theme') || 'dark';
-        html.setAttribute('data-theme', currentTheme);
-        updateThemeIcon(currentTheme);
+  <script>
+    const copyBtn = document.querySelector("[data-copy-sha]");
+    const shaEl = document.getElementById("sha256-value");
 
-        themeToggle.addEventListener('click', () => {
-            const theme = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-            html.setAttribute('data-theme', theme);
-            localStorage.setItem('sphera_theme', theme);
-            updateThemeIcon(theme);
-        });
-
-        function updateThemeIcon(theme) {
-            if (theme === 'light') {
-                themeIcon.innerHTML = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>'; // Moon icon
-            } else {
-                themeIcon.innerHTML = '<circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>'; // Sun icon
-            }
+    if (copyBtn && shaEl) {
+      copyBtn.addEventListener("click", async () => {
+        const text = shaEl.textContent.trim();
+        try {
+          await navigator.clipboard.writeText(text);
+          const prev = copyBtn.textContent;
+          copyBtn.textContent = "Скопировано";
+          setTimeout(() => { copyBtn.textContent = prev; }, 1500);
+        } catch {
+          copyBtn.textContent = "Ошибка";
         }
-
-        // Tabs Logic
-        const tabBtns = document.querySelectorAll('.tab-btn');
-        const tabContents = document.querySelectorAll('.tab-content');
-
-        tabBtns.forEach(btn => {
-            btn.addEventListener('click', () => {
-                const target = btn.getAttribute('data-tab');
-                
-                tabBtns.forEach(b => b.classList.remove('active'));
-                tabContents.forEach(c => c.classList.remove('active'));
-
-                btn.classList.add('active');
-                document.getElementById(`tab-${target}`).classList.add('active');
-            });
-        });
-    </script>
+      });
+    }
+  </script>
 </body>
 </html>

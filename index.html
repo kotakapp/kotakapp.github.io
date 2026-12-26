@@ -514,6 +514,36 @@
       0%, 100% { transform: translateY(0) rotate(0deg); }
       50% { transform: translateY(-3px) rotate(5deg); }
     }
+    .new-year-snow-text {
+      position: relative;
+      display: inline-block;
+    }
+    .new-year-snow-text::before {
+      content: "";
+      position: absolute;
+      top: -5px;
+      left: -2px;
+      right: -2px;
+      height: 9px;
+      background: linear-gradient(180deg, #ffffff 0%, #e6f2ff 75%, #cce4ff 100%);
+      border-radius: 10px 12px 6px 8px / 8px 9px 4px 5px;
+      box-shadow: 0 2px 4px rgba(0, 85, 255, 0.18), inset 0 2px 2px #ffffff;
+      pointer-events: none;
+      z-index: 2;
+    }
+    .new-year-snow-text::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 14%;
+      width: 3px;
+      height: 7px;
+      background: linear-gradient(180deg, #e6f2ff 0%, rgba(204, 228, 255, 0.2) 100%);
+      border-radius: 0 0 50% 50%;
+      box-shadow: 28px 1px 0 -0.3px #e6f2ff, 64px -1px 0 0px #e6f2ff, 92px 2px 0 -0.5px #e6f2ff;
+      pointer-events: none;
+      z-index: 1;
+    }
   </style>
 </head>
 <body>
@@ -521,7 +551,7 @@
     <div class="wrap nav">
       <a class="brand" href="#top">
         <span class="brand-mark festive-logo" aria-hidden="true">S</span>
-        <span>SPHERA</span>
+        <span class="new-year-snow-text">SPHERA</span>
       </a>
       <a class="btn btn-secondary btn-sm" href="app.html" target="_blank" rel="noopener">Веб-версия</a>
     </div>

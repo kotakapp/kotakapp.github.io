@@ -478,28 +478,37 @@
       box-shadow: 0 20px 40px rgba(0,0,0,0.12);
     }
 
-    .modal h3 {
-      margin: 0 0 12px;
-      font-size: 22px;
+    .snowflake {
+      position: fixed;
+      top: -10px;
+      background: #ffffff;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9999;
+      opacity: 0.85;
+      animation: fall linear infinite;
+      box-shadow: 0 0 6px rgba(255,255,255,0.8);
     }
-
-    .modal p {
-      margin: 0 0 20px;
-      color: var(--muted);
+    @keyframes fall {
+      0% { transform: translateY(-10px) translateX(0); }
+      50% { transform: translateY(50vh) translateX(15px); }
+      100% { transform: translateY(105vh) translateX(-15px); }
+    }
+    .festive-logo {
+      position: relative;
+    }
+    .festive-logo::after {
+      content: "🎅❄️";
+      position: absolute;
+      top: -10px;
+      right: -8px;
       font-size: 14px;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
+      animation: bounceHat 2s ease-in-out infinite;
     }
-
-    .modal .btn {
-      width: 100%;
-    }
-
-    @media (max-width: 900px) {
-      .platforms-grid { grid-template-columns: 1fr; }
-    }
-
-    @media (max-width: 560px) {
-      .hero { padding: 38px 0 36px; }
-      .hero-cta .btn { width: 100%; }
+    @keyframes bounceHat {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      50% { transform: translateY(-3px) rotate(5deg); }
     }
   </style>
 </head>
@@ -507,7 +516,7 @@
   <header>
     <div class="wrap nav">
       <a class="brand" href="#top">
-        <span class="brand-mark" aria-hidden="true">S</span>
+        <span class="brand-mark festive-logo" aria-hidden="true">S</span>
         <span>SPHERA</span>
       </a>
       <a class="btn btn-secondary btn-sm" href="app.html" target="_blank" rel="noopener">Веб-версия</a>
@@ -640,6 +649,7 @@
         <a href="#android">Скачать APK</a>
         <button type="button" id="open-privacy">Политика конфиденциальности</button>
         <button type="button" id="open-contacts">Контакты</button>
+        <button type="button" id="toggle-winter">❄️ Новогодний режим</button>
       </nav>
     </div>
   </footer>
@@ -692,6 +702,36 @@
     document.getElementById("open-contacts").onclick = () => {
       showModal("Контакты и поддержка", "Связаться с командой разработки SPHERA можно через официальный Telegram-канал экосистемы или по электронной почте support@sphera.messenger.");
     };
+
+    // Falling snow & Winter mode
+    let winterActive = localStorage.getItem('sphera_winter') !== 'off';
+    const toggleWinterBtn = document.getElementById('toggle-winter');
+    if (toggleWinterBtn) {
+      toggleWinterBtn.textContent = winterActive ? '❄️ Новогодний режим: ВКЛ' : '❄️ Новогодний режим: ВЫКЛ';
+      toggleWinterBtn.onclick = () => {
+        winterActive = !winterActive;
+        localStorage.setItem('sphera_winter', winterActive ? 'on' : 'off');
+        toggleWinterBtn.textContent = winterActive ? '❄️ Новогодний режим: ВКЛ' : '❄️ Новогодний режим: ВЫКЛ';
+        if (!winterActive) {
+          document.querySelectorAll('.snowflake').forEach(el => el.remove());
+        }
+        showModal("Новогоднее оформление", winterActive ? "Новогодний режим включен! Снег и праздничное оформление активны." : "Новогодний режим отключен.");
+      };
+    }
+
+    setInterval(() => {
+      if (localStorage.getItem('sphera_winter') === 'off') return;
+      const f = document.createElement('div');
+      f.className = 'snowflake';
+      const size = Math.random() * 5 + 3;
+      f.style.width = size + 'px';
+      f.style.height = size + 'px';
+      f.style.left = Math.random() * window.innerWidth + 'px';
+      f.style.animationDuration = (Math.random() * 4 + 3) + 's';
+      f.style.opacity = Math.random() * 0.6 + 0.4;
+      document.body.appendChild(f);
+      setTimeout(() => f.remove(), 7000);
+    }, 300);
   </script>
 </body>
 </html>

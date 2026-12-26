@@ -18,6 +18,40 @@
 <link rel="preload" href="config.js?v=0.64.0" as="script"><link rel="preload" href="i18n.js?v=0.64.0" as="script"><link rel="preload" href="app.js?v=0.64.0" as="script">
 <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
 <link rel="stylesheet" href="styles.css?v=0.64.0">
+<style>
+  .snowflake {
+    position: fixed;
+    top: -10px;
+    background: #ffffff;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9999;
+    opacity: 0.85;
+    animation: fall linear infinite;
+    box-shadow: 0 0 6px rgba(255,255,255,0.8);
+  }
+  @keyframes fall {
+    0% { transform: translateY(-10px) translateX(0); }
+    50% { transform: translateY(50vh) translateX(15px); }
+    100% { transform: translateY(105vh) translateX(-15px); }
+  }
+  .festive-logo {
+    position: relative;
+  }
+  .festive-logo::after {
+    content: "🎅❄️";
+    position: absolute;
+    top: -10px;
+    right: -8px;
+    font-size: 14px;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
+    animation: bounceHat 2s ease-in-out infinite;
+  }
+  @keyframes bounceHat {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    50% { transform: translateY(-3px) rotate(5deg); }
+  }
+</style>
 </head>
 <body>
 <script>
@@ -36,7 +70,7 @@
 <div class="boot" id="boot"><img class="boot-logo" src="icon-192.png" alt="SPHERA" width="112" height="112"></div>
 <div class="auth-wrap" id="auth-wrap">
   <form class="auth-card" id="auth-form">
-    <div class="logo auth-logo"><img class="logo-img" src="logo-mark.png" alt="" width="56" height="54"><span class="wm">S<b>PHERA</b></span></div>
+    <div class="logo auth-logo"><img class="logo-img festive-logo" src="logo-mark.png" alt="" width="56" height="54"><span class="wm">S<b>PHERA</b></span></div>
     <h1 id="auth-title">С возвращением</h1>
     <p class="muted" id="auth-hint">Войди в свой аккаунт SPHERA</p>
     <label>Username<input id="auth-username" autocomplete="username" minlength="3" maxlength="24" placeholder="например, alex_01" required></label>
@@ -49,7 +83,7 @@
 </div>
 <div class="app" id="app" data-view="list" hidden>
   <aside class="side" id="side" data-tab="chats">
-    <header class="side-head"><div class="logo"><img class="logo-img" src="logo-mark.png" alt="" width="46" height="44"><span class="wm">S<b>PHERA</b></span></div><span class="head-title">Профиль</span>
+    <header class="side-head"><div class="logo"><img class="logo-img festive-logo" src="logo-mark.png" alt="" width="46" height="44"><span class="wm">S<b>PHERA</b></span></div><span class="head-title">Профиль</span>
       <div class="head-btns"><button type="button" class="round" id="h-theme" aria-label="Тема"></button><button type="button" class="round" id="h-menu" aria-label="Меню"><svg viewBox="0 0 24 24" class="fill"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg></button></div>
       <div class="menu" id="menu" hidden><button type="button" id="m-group">Новая группа</button><button type="button" id="m-fav">Избранное</button><button type="button" id="m-calls">История звонков</button><button type="button" id="m-bud">Мой бюджет</button><button type="button" id="m-settings">Настройки</button></div>
     </header>
@@ -176,6 +210,23 @@
     b.innerHTML='<div style="text-align:center;padding:24px;color:#aaa;font:14px/1.5 sans-serif">Не удалось запустить приложение.<br><small>'+d.replace(/</g,'&lt;')+'</small><br><br><button onclick="location.reload()" style="padding:12px 22px;border-radius:12px;background:#fff;color:#000;font-weight:600">Перезагрузить</button></div>';
   },14000);
 })();
+</script>
+<script>
+  setInterval(function() {
+    try {
+      if (localStorage.getItem('sphera_winter') === 'off') return;
+      var f = document.createElement('div');
+      f.className = 'snowflake';
+      var size = Math.random() * 5 + 3;
+      f.style.width = size + 'px';
+      f.style.height = size + 'px';
+      f.style.left = Math.random() * window.innerWidth + 'px';
+      f.style.animationDuration = (Math.random() * 4 + 3) + 's';
+      f.style.opacity = Math.random() * 0.6 + 0.4;
+      document.body.appendChild(f);
+      setTimeout(function() { f.remove(); }, 7000);
+    } catch(e) {}
+  }, 300);
 </script>
 </body>
 </html>

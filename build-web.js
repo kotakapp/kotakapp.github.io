@@ -2,7 +2,7 @@
 const fs=require('fs'),path=require('path');
 const root=__dirname,out=path.join(root,'www');
 fs.rmSync(out,{recursive:true,force:true}); fs.mkdirSync(out);
-const files=fs.readdirSync(root).filter(f=>/\.(html|css|js|png|ico|webmanifest)$/.test(f)&&!['build-web.js','patch-android.js'].includes(f));
+const files=fs.readdirSync(root).filter(f=>/\.(html|css|js|png|jpg|jpeg|ico|webmanifest)$/.test(f)&&!['build-web.js','patch-android.js'].includes(f));
 files.forEach(f=>fs.copyFileSync(path.join(root,f),path.join(out,f)));
 const umd=path.join(root,'node_modules/@supabase/supabase-js/dist/umd/supabase.js');
 if(!fs.existsSync(umd)) throw new Error('supabase.js не найден: выполни npm install');

@@ -119,64 +119,86 @@
       font-size: 13px;
     }
 
-    /* Hero with subtle sky + scroll parallax */
+    /* Hero with sky-bg.jpg background, parallax & flying clouds */
     .hero {
       position: relative;
       overflow: hidden;
-      padding: 56px 0 52px;
+      padding: 72px 0 76px;
       border-bottom: 1px solid var(--line);
-      background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-bottom) 100%);
+      background-image: url('sky-bg.jpg');
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+    }
+
+    .hero::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(238, 243, 248, 0.22) 0%, rgba(238, 243, 248, 0.4) 100%);
+      pointer-events: none;
     }
 
     .sky-layer {
       position: absolute;
-      inset: 0;
+      inset: -20px;
       pointer-events: none;
-      transform: translateY(calc(var(--scroll, 0) * 0.16px));
+      transform: translateY(calc(var(--scroll, 0) * 0.22px));
     }
 
     .sun {
       position: absolute;
-      top: -36px;
-      right: 8%;
-      width: 220px;
-      height: 220px;
+      top: 10px;
+      right: 12%;
+      width: 180px;
+      height: 180px;
       border-radius: 999px;
-      background: radial-gradient(circle, var(--sun) 0%, transparent 70%);
-      transform: translateX(calc(var(--scroll, 0) * -0.06px));
+      background: radial-gradient(circle, rgba(255, 240, 180, 0.7) 0%, transparent 70%);
+      filter: blur(8px);
+      transform: translateX(calc(var(--scroll, 0) * -0.08px));
     }
 
     .cloud {
       position: absolute;
       border-radius: 999px;
-      background: var(--cloud);
+      background: rgba(255, 255, 255, 0.88);
+      box-shadow: 0 8px 32px rgba(36, 129, 204, 0.12);
       filter: blur(2px);
     }
 
     .cloud-1 {
-      width: 260px;
-      height: 56px;
-      top: 34px;
-      left: -40px;
-      animation: driftA 36s linear infinite;
+      width: 300px;
+      height: 60px;
+      top: 24%;
+      left: -60px;
+      animation: driftA 38s linear infinite;
     }
 
     .cloud-2 {
-      width: 340px;
-      height: 68px;
-      bottom: 24px;
-      right: -80px;
-      animation: driftB 48s linear infinite;
+      width: 380px;
+      height: 76px;
+      bottom: 18%;
+      right: -90px;
+      animation: driftB 50s linear infinite;
+    }
+
+    .cloud-3 {
+      width: 220px;
+      height: 44px;
+      top: 65%;
+      left: 12%;
+      animation: driftA 44s linear infinite reverse;
+      opacity: 0.75;
     }
 
     @keyframes driftA {
       from { transform: translateX(0); }
-      to { transform: translateX(42vw); }
+      to { transform: translateX(48vw); }
     }
 
     @keyframes driftB {
       from { transform: translateX(0); }
-      to { transform: translateX(-42vw); }
+      to { transform: translateX(-48vw); }
     }
 
     .hero-inner {
@@ -421,6 +443,7 @@
         <div class="sun"></div>
         <div class="cloud cloud-1"></div>
         <div class="cloud cloud-2"></div>
+        <div class="cloud cloud-3"></div>
       </div>
       <div class="wrap hero-inner">
         <div class="pill">v1.0 • Android готов</div>

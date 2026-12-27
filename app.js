@@ -1909,7 +1909,7 @@ async function togglePush(){
     toast('Уведомления включены'); updatePushBtn();
   }catch(e){ toast('Уведомления: '+(e.message||e)); }
 }
-const APP_VERSION='0.64.7';
+const APP_VERSION='0.64.8';
 async function runDiag(){
   const out=[]; const t=async(name,fn)=>{ try{ const r=await fn(); out.push((r&&r.error?'[FAIL] ':'[OK] ')+name+(r&&r.error?': '+r.error.message:'')); }catch(e){ out.push('[FAIL] '+name+': '+(e.message||e)); } };
   await t('messages.reply_to_id',()=>client.from('messages').select('id,reply_to_id').limit(1));

@@ -1468,3 +1468,18 @@ html:not([data-wp]) .msgs{background:var(--bg)}
 .item .last .ic{display:inline-block}
 @media (pointer:coarse){::-webkit-scrollbar{display:none}}
 html.light .snowflake{background:#9cc7f5;box-shadow:0 0 6px #9cc7f5}
+
+/* 0.64.8: шапка и строка ввода одной плотной панелью */
+html{--tg:color-mix(in srgb,var(--bg) 90%,#8aa0c8)}
+html.light{--tg:#fffffff7}
+html body #room-head .rh-pill,html body #room-head .back,html body #room-head .rsearch{background:var(--tg);box-shadow:0 1px 4px #0003;backdrop-filter:none;-webkit-backdrop-filter:none}
+html body #composer{margin:0;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));gap:0;align-items:flex-end;border-radius:32px;background:linear-gradient(var(--tg),var(--tg)) content-box}
+html.kb-open body #composer{padding-bottom:8px}
+html body #composer #stk-btn{order:1}
+html body #composer textarea,html body #composer #recbar{order:2;flex:1;min-width:0;background:transparent;box-shadow:none;border-radius:0;backdrop-filter:none;-webkit-backdrop-filter:none}
+html body #composer #attach{order:3}
+html body #composer #mic,html body #composer #send-btn{order:4}
+html body #composer #stk-btn,html body #composer #attach{width:44px;height:44px;flex:none;background:transparent;box-shadow:none;color:var(--mu);backdrop-filter:none;-webkit-backdrop-filter:none}
+html body #composer #mic,html body #composer #send-btn{width:40px;height:40px;margin:2px;flex:none;border-radius:50%;background:var(--pr);color:#fff;box-shadow:none}
+html body #composer [hidden]{display:none}
+html body #room-head{border:0}

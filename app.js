@@ -27,7 +27,7 @@ const stAttr = uid => (uid&&storiesBy[uid]?.length)?` data-su="${esc(uid)}"`:'';
 let lastStories=0;
 async function loadStoriesMap(){
   if(!me||!client||Date.now()-lastStories<20000) return; lastStories=Date.now();
-  const {data,error}=await client.from('stories').select('id,user_id,kind,text,media_path,bg,created_at').gt('created_at',new Date(Date.now()-864e5).toISOString()).order('created_at',{ascending:true});
+  const {data,error}=await client.from('stories').select('*').gt('created_at',new Date(Date.now()-864e5).toISOString()).order('created_at',{ascending:true});
   if(error){ storiesBy={}; return; }
   const m={}; (data||[]).forEach(x=>{ (m[x.user_id]=m[x.user_id]||[]).push(x); });
   const same=JSON.stringify(Object.keys(m).map(k=>[k,m[k].map(x=>x.id)]))===JSON.stringify(Object.keys(storiesBy).map(k=>[k,storiesBy[k].map(x=>x.id)]));
@@ -54,12 +54,12 @@ const HEART_SVG='<svg class="hrt" viewBox="0 0 24 24" aria-hidden="true"><path d
 const vipOf = u => { u=String(u||'').toLowerCase(); return u==='owner'?'owner':u==='anpyy'?'pink':''; };
 const pinkCls = v => v==='pink'?' pink':'';
 const VB_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path class="vb-bg" d="M12 1.500l2.600 1.900 3.200-.1 1 3.100 2.600 1.900-1 3.100 1 3.100-2.600 1.900-1 3.100-3.200-.1L12 22.500l-2.600-1.900-3.200.1-1-3.100-2.600-1.900 1-3.100-1-3.100 2.600-1.900 1-3.100 3.200.1z"/><path class="vb-ck" d="M7.800 12.200l3 3 5.500-6"/></svg>';
-const vbadge = (u,cls='') => { const v=vipOf(u); return v?`<span class="vbadge ${cls}${pinkCls(v)}" data-v="${v}" role="button" tabindex="0" aria-label="${v==='pink'?'Особый аккаунт':'Создатель KotakApp'}">${VB_SVG}</span>`:''; };
+const vbadge = (u,cls='') => { const v=vipOf(u); return v?`<span class="vbadge ${cls}${pinkCls(v)}" data-v="${v}" role="button" tabindex="0" aria-label="${v==='pink'?'Особый аккаунт':'Создатель SPHERA'}">${VB_SVG}</span>`:''; };
 const nameHtml = (name,u,cls='') => esc(name)+vbadge(u,cls);
 function showPinkInfo(){
   document.getElementById('own-sheet')?.remove();
   const d=document.createElement('div'); d.id='own-sheet'; d.className='own-ov';
-  d.innerHTML=`<div class="own-card pink" role="dialog" aria-modal="true"><div class="own-ic pink">${VB_SVG}</div><h3>Настенька ${HEART_SVG}</h3><p>Особый аккаунт KotakApp. Здесь она просто отдыхает — не обижать!</p><button class="own-x" data-o="x">Закрыть</button></div>`;
+  d.innerHTML=`<div class="own-card pink" role="dialog" aria-modal="true"><div class="own-ic pink">${VB_SVG}</div><h3>Настенька ${HEART_SVG}</h3><p>Особый аккаунт SPHERA. Здесь она просто отдыхает — не обижать!</p><button class="own-x" data-o="x">Закрыть</button></div>`;
   d.onclick=e=>{ if(e.target===d||e.target.closest('[data-o]')) d.remove(); };
   document.body.appendChild(d);
 }
@@ -68,7 +68,7 @@ function showOwnerInfo(v){
   document.getElementById('own-sheet')?.remove();
   const mine=me&&isOwner(me.username);
   const d=document.createElement('div'); d.id='own-sheet'; d.className='own-ov';
-  d.innerHTML=`<div class="own-card" role="dialog" aria-modal="true"><div class="own-ic">${VB_SVG}</div><h3>Создатель KotakApp</h3><p>Это официальный аккаунт автора и владельца приложения. Галочка подтверждает, что вы общаетесь с настоящим создателем KotakApp.</p><p class="muted small">Идеи, ошибки и вопросы можно писать прямо сюда.</p>${mine?'':'<button type="button" class="own-btn pri" data-o="chat">Написать создателю</button>'}<button type="button" class="own-btn" data-o="close">Закрыть</button></div>`;
+  d.innerHTML=`<div class="own-card" role="dialog" aria-modal="true"><div class="own-ic">${VB_SVG}</div><h3>Создатель SPHERA</h3><p>Это официальный аккаунт автора и владельца приложения. Галочка подтверждает, что вы общаетесь с настоящим создателем SPHERA.</p><p class="muted small">Идеи, ошибки и вопросы можно писать прямо сюда.</p>${mine?'':'<button type="button" class="own-btn pri" data-o="chat">Написать создателю</button>'}<button type="button" class="own-btn" data-o="close">Закрыть</button></div>`;
   d.onclick=e=>{ const a=e.target.closest('[data-o]'); if(a?.dataset.o==='chat'){ d.remove(); chatWithOwner(); } else if(a||e.target===d) d.remove(); };
   document.body.appendChild(d);
 }
@@ -82,12 +82,28 @@ function usernameEmail(username) { return `${username.toLowerCase()}@users.kotak
 function validUsername(value) { return /^[a-z0-9_]{3,24}$/.test(value); }
 function setAuthMode(mode) {
   authMode=mode;
-  $('auth-title').textContent=mode==='login'?'С возвращением':'Создать аккаунт';
-  $('auth-hint').textContent=mode==='login'?'Войди в свой аккаунт SPHERA':'Придумай уникальный username и пароль';
-  $('auth-submit').textContent=mode==='login'?'Войти':'Зарегистрироваться';
-  $('auth-switch').textContent=mode==='login'?'Нет аккаунта? Зарегистрироваться':'Уже есть аккаунт? Войти';
-  $('auth-password').autocomplete=mode==='login'?'current-password':'new-password';
+  const reg=mode==='register';
+  $('auth-seg').dataset.mode=mode;
+  $('auth-seg').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.mode===mode)));
+  $('auth-title').textContent=reg?'Создать аккаунт':'С возвращением';
+  $('af-name').hidden=!reg; $('af-pass2').hidden=!reg; $('auth-strength').hidden=!reg;
+  $('auth-name').required=reg; $('auth-password2').required=reg; $('auth-password2').value='';
+  $('auth-submit').textContent=reg?'Создать аккаунт':'Войти';
+  $('auth-password').autocomplete=reg?'new-password':'current-password';
   $('auth-error').textContent='';
+  paintPass();
+}
+function passChecks(p){
+  return {len:p.length>=8, mix:/\p{L}/u.test(p)&&/\d/.test(p), extra:/\p{Lu}|[^\p{L}\d]/u.test(p)};
+}
+function paintPass(){
+  const p=$('auth-password').value, p2=$('auth-password2').value, c=passChecks(p);
+  const score=p?[c.len,c.mix,c.extra,p.length>=12].filter(Boolean).length:0;
+  const level=!p?0:(!c.len||!c.mix)?Math.min(score,1)||1:score;
+  $('auth-strength').dataset.score=String(level);
+  $('as-label').textContent=!p?'Надёжность пароля':level<=1?'Надёжность: слабая':level<4?'Надёжность: средняя':'Надёжность: высокая';
+  for(const k of ['len','mix','extra']) $('as-'+k).classList.toggle('ok',c[k]);
+  const m=$('as-match'); m.textContent=!p2?'':p===p2?'Пароли совпадают':'Пароли не совпадают'; m.classList.toggle('ok',!!p2&&p===p2);
 }
 function getAuthLock() {
   try {
@@ -114,21 +130,32 @@ async function authSubmit(event) {
   const password=$('auth-password').value;
   if(!validUsername(username)) return $('auth-error').textContent='Username: 3–24 символа, только a-z, 0-9 и _.';
   if(password.length<8 || password.length>72) return $('auth-error').textContent='Пароль должен быть от 8 до 72 символов.';
+  const name=$('auth-name').value.trim();
+  if(authMode==='register'){
+    const c=passChecks(password);
+    if(!name) return $('auth-error').textContent='Напиши своё имя.';
+    if(!c.mix) return $('auth-error').textContent='Добавь в пароль буквы и цифры.';
+    if(password!==$('auth-password2').value) return $('auth-error').textContent='Пароли не совпадают.';
+  }
   $('auth-submit').disabled=true; $('auth-error').textContent='';
   try {
     if(authMode==='register') {
-      const {data,error}=await client.auth.signUp({email:usernameEmail(username),password,options:{data:{username}}});
+      const {data,error}=await client.auth.signUp({email:usernameEmail(username),password,options:{data:{username,name}}});
       if(error) throw error;
       if(!data.session) {
         $('auth-error').textContent='Аккаунт создан. Если включено подтверждение email, отключи Confirm email в Supabase и попробуй снова.';
         return;
       }
+      // если профиль уже создан базой, записываем в него имя
+      const named=await client.from('profiles').update({display_name:name}).eq('id',data.user.id);
+      if(named.error) console.warn('display_name',named.error);
     } else {
       const {error}=await client.auth.signInWithPassword({email:usernameEmail(username),password});
       if(error) throw error;
     }
     localStorage.setItem('sphera_auth_fails', '0');
     await loadSession();
+    $('auth-form').reset(); setAuthMode('login');
   } catch(error) {
     let fails = Number(localStorage.getItem('sphera_auth_fails') || 0) + 1;
     localStorage.setItem('sphera_auth_fails', String(fails));
@@ -137,7 +164,8 @@ async function authSubmit(event) {
       localStorage.setItem('sphera_auth_fails', '0');
       $('auth-error').textContent='Много неверных попыток. Вход заблокирован на 30 секунд.';
     } else {
-      $('auth-error').textContent=error.message || 'Не удалось выполнить вход.';
+      const known={'User already registered':'Этот юзернейм уже занят.','Invalid login credentials':'Неверный юзернейм или пароль.'};
+      $('auth-error').textContent=known[error.message] || error.message || 'Не удалось выполнить вход.';
     }
   }
   finally { $('auth-submit').disabled=false; }
@@ -151,7 +179,7 @@ async function loadSession() {
   if(error) throw error;
   if(!profile) {
     const username=user.user_metadata?.username || user.email?.split('@')[0];
-    const result=await client.from('profiles').upsert({id:user.id,username,display_name:username},{onConflict:'id'}).select().single();
+    const result=await client.from('profiles').upsert({id:user.id,username,display_name:user.user_metadata?.name||username},{onConflict:'id'}).select().single();
     if(result.error) throw result.error;
     profile=result.data;
   }
@@ -177,7 +205,7 @@ async function loadSession() {
 
 /* 0.64.11: баннер обновления — только в APK, версии лежат в таблице app_release */
 let updateCh=null, updateLater='';
-const APK_PAGE='https://kotakapp.github.io/#android';
+const APK_PAGE='https://sphera-messenger.github.io/#android';
 function startUpdateListener(){
   if(updateCh) return;
   updateCh=client.channel('sphera-updates')
@@ -202,6 +230,27 @@ async function checkUpdate(){
   if(force||(verLess(APP_VERSION,r.latest)&&updateLater!==r.latest)) showUpdateModal(r.latest,force);
   else $('update-modal')?.remove();
 }
+/* 0.64.16: пункт «Обновление» в настройках */
+const APK_FILE='https://github.com/sphera-messenger/sphera-messenger.github.io/releases/latest/download/SPHERA-release.apk';
+function updPage(){
+  return `<div class="card2 upd"><b>Версия ${APP_VERSION}</b><p class="muted" id="upd-text">${IS_NATIVE?'Проверяю обновление…':'Веб-версия обновляется сама.'}</p><div id="upd-act"></div></div>`;
+}
+async function updCheck(){
+  if(!IS_NATIVE) return;
+  let latest=null;
+  const take=v=>{ if(v&&(!latest||verLess(latest,v))) latest=v; };
+  await Promise.all([
+    fetch('https://api.github.com/repos/sphera-messenger/sphera-messenger.github.io/releases/latest',{cache:'no-store'})
+      .then(r=>r.ok?r.json():null).then(rel=>take((String(rel?.name||'').match(/\d+\.\d+\.\d+/)||[])[0])).catch(()=>{}),
+    (async()=>{ try{ const {data}=await client.from('app_release').select('latest').eq('id',1).maybeSingle(); take(data?.latest); }catch(e){} })()
+  ]);
+  const t=$('upd-text'), a=$('upd-act'); if(!t||!a) return;
+  if(!latest){ t.textContent='Не удалось проверить. Проверь интернет и открой этот пункт ещё раз.'; a.innerHTML=''; return; }
+  if(verLess(APP_VERSION,latest)){
+    t.textContent='Доступна новая версия '+latest;
+    a.innerHTML=`<a class="primary upd-btn" href="${APK_FILE}" target="_blank" rel="noopener">Обновить</a>`;
+  } else { t.textContent='Обновление не требуется. У вас актуальная версия.'; a.innerHTML=''; }
+}
 async function adminBroadcastUpdate(){
   if(!confirm('Объявить версию '+APP_VERSION+' всем пользователям APK?\n\nСначала убедись, что APK этой версии уже можно скачать на сайте.')) return;
   const force=confirm('Сделать обновление ОБЯЗАТЕЛЬНЫМ?\n\nОК — версии ниже '+APP_VERSION+' будут заблокированы.\nОтмена — обычный баннер с кнопкой «Позже».');
@@ -219,11 +268,12 @@ async function adminBroadcastUpdate(){
 function showUpdateModal(version,force){
   $('update-modal')?.remove();
   const m=document.createElement('div');
-  m.id='update-modal'; m.className='own-ov';
-  if(force){ m.style.cssText='z-index:2147483000;background:var(--bg)'; document.activeElement?.blur(); }
-  const text=force?'Эта версия приложения устарела. Чтобы продолжить, установите новую ('+esc(version)+').':'Вышла новая версия приложения ('+esc(version)+').';
-  m.innerHTML=`<div class="own-card" role="dialog" aria-modal="true"><div class="own-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></div><h3>${force?'Требуется обновление':'Доступно обновление'} SPHERA</h3><p>${text}</p><a class="own-btn pri" href="${APK_PAGE}" target="_blank" rel="noopener">Скачать APK</a>${force?'':'<button class="own-x" type="button" style="background:none;color:var(--mu);margin-top:8px">Позже</button>'}</div>`;
-  m.querySelector('.own-x')?.addEventListener('click',()=>{ updateLater=version; m.remove(); });
+  m.id='update-modal'; m.className=force?'upd force':'upd';
+  if(force){ m.style.zIndex='2147483000'; document.activeElement?.blur(); }
+  const title=force?'Нужно обновить приложение':'Вышла новая версия';
+  const text=force?'Эта версия больше не работает. Скачайте новую и установите поверх старой.':'Скачайте её и установите поверх старой.';
+  m.innerHTML=`<div class="upd-brand">SPHERA</div><div class="upd-box" role="dialog" aria-modal="true"><h3>${title}</h3><p>${text}</p><div class="upd-ver"><span>Новая версия</span><span>${esc(version)}</span></div><a class="upd-btn" href="${APK_PAGE}" target="_blank" rel="noopener">Скачать обновление</a>${force?'':'<button class="upd-later" type="button">Позже</button>'}</div>`;
+  m.querySelector('.upd-later')?.addEventListener('click',()=>{ updateLater=version; m.remove(); });
   document.body.appendChild(m);
 }
 
@@ -384,7 +434,7 @@ const openArchPull=on=>$('arch-pull')?.classList.toggle('open',!!on);
 let rcRaf=0;
 function renderChats(){ try{ updateBadge(); }catch(_){} if(rcRaf) return; rcRaf=requestAnimationFrame(()=>{ rcRaf=0; renderChatsNow(); }); }
 function renderChatsNow() {
-  const total=chats.reduce((s,c)=>s+unreadOf(c),0); document.title=total?`(${total}) KotakApp`:'KotakApp';
+  const total=chats.reduce((s,c)=>s+unreadOf(c),0); document.title=total?`(${total}) SPHERA`:'SPHERA';
   const q=$('q').value.trim().toLowerCase();
   const vis=chats.filter(c=>!c.gone||current?.id===c.id), act=vis.filter(c=>!c.archived), arc=vis.filter(c=>c.archived); const base=chatFilter==='archive'?arc:act;
   const _clh=base.filter(c=>c.title.toLowerCase().includes(q)&&chatMatch(c)).map(c=>{
@@ -433,7 +483,7 @@ async function openChat(chat) {
   cancelEdit(); rsClose(); current=chat; replyTo=null; $('reply-bar').hidden=true;
   { const tx=$('text'); tx.value=getDraft(chat.id); tx.style.height=''; syncBtns(); requestAnimationFrame(()=>{ if(tx.value){ tx.style.height='auto'; tx.style.height=Math.min(tx.scrollHeight,140)+'px'; } }); } $('room').hidden=false; $('empty').hidden=true;
   const ow=chat.type!=='group'?vipOf(chat.otherUsername):''; setAv('room-av',chat.title,'',chat.otherAvatar,ow); $('card').hidden=true; $('room-title').innerHTML=nameHtml(chat.title,ow);
-  $('room-sub').textContent=chat.type==='group'?'Группа':'KotakApp'; $('app').dataset.view='room';
+  $('room-sub').textContent=chat.type==='group'?'Группа':'SPHERA'; $('app').dataset.view='room';
   updateRoomStatus(); secRoom=!!currentChat()?.secure; applySecure(); updateFlagChip();
   if(!roomPushed){ history.pushState({room:1},''); roomPushed=true; }
   pinnedId=chat.pinnedMsgId||null; renderPinBar();
@@ -485,6 +535,7 @@ function fillMessage(div,m){
     :(m.message_type==='text'&&/^\[\[bud\]\]\{/.test(m.content||''))?budHtml(m)
     :(m.message_type==='text'&&/^\[\[plan\]\]\{/.test(m.content||''))?planHtml(m)
     :(m.message_type==='text'&&/^\[\[debt\]\]\{/.test(m.content||''))?debtHtml(m)
+    :(m.message_type==='text'&&igFind(m.content))?igHtml(m)
     :(m.message_type==='text'&&ymFind(m.content))?ymHtml(m)
     :(m.once&&['image','video','voice'].includes(m.message_type))?onceHtml(m,mine)
     :(m.message_type==='file')?fileHtml(m)
@@ -753,6 +804,8 @@ let voiceAudio=null, voiceBtn=null, voiceTok=null, voiceWant=null;
 const vIcon=(btn,st)=>{ if(btn.classList.contains('tg')) btn.innerHTML=st==='play'?PLAY_SVG:st==='pause'?PAUSE_SVG:LOAD_SVG; else btn.innerHTML=st==='play'?PLAY_SVG:st==='pause'?PAUSE_SVG:LOAD_SVG; btn.classList.toggle('on',st==='pause'); };
 function vProg(btn,p){ const vm=btn.parentElement, w=vm.querySelector('.wave'); if(w){ const bars=w.children, n=Math.round(bars.length*p); for(let k=0;k<bars.length;k++) bars[k].classList.toggle('on',k<n); } else { const i=vm.querySelector('.vbar i'); if(i) i.style.width=(p*100)+'%'; } }
 function stopVoice(){
+  if(typeof stopSong==='function') stopSong();
+  window.sphMusicPause?.();
   if(voiceAudio){ if(voiceBtn&&!voiceAudio.ended) vposSet(voiceBtn.dataset.mid,voiceAudio.currentTime); const a0=voiceAudio; voiceAudio=null; a0.pause(); a0.removeAttribute('src'); try{ a0.load(); }catch(_){} }
   mpHide('voice'); if(voiceBtn){ vIcon(voiceBtn,'play'); vProg(voiceBtn,0); const d=voiceBtn.parentElement.querySelector('.vdur'); if(d&&voiceBtn.classList.contains('tg')) d.textContent=fmtDur(voiceBtn.dataset.ms); voiceBtn=null; }
 }
@@ -774,7 +827,7 @@ async function toggleVoice(btn){
 
 let roomPushed=false, cardPushed=false;
 function closeRoom(){ secRoom=false; applySecure(); updateFlagChip(); rsClose(); pinnedId=null; pinList=[]; pinIdx=0; $('pin-bar').hidden=true; $('card').hidden=true; cardPushed=false; cancelEdit(); stopTyping(); stopRecording(false); stopVoice(); $('app').dataset.view='list'; current=null; replyTo=null; $('reply-bar').hidden=true; $('room').hidden=true; $('empty').hidden=false; renderChats(); }
-window.addEventListener('popstate',()=>{ if(typeof svPop==='function'&&svPop()) return; if(lbSkip>0){ lbSkip--; return; } if(lbPushed){ lbPushed=false; lbHide(); return; } if(pageDepth>0){ pageDepth--; const o=[...document.querySelectorAll('.page:not([hidden])')].pop(); if(o) o.hidden=true; return; } if(!$('card').hidden){ $('card').hidden=true; cardPushed=false; return; } roomPushed=false; if($('app').dataset.view==='room') closeRoom(); });
+window.addEventListener('popstate',()=>{ if(igClose()) return; if(typeof svPop==='function'&&svPop()) return; if(lbSkip>0){ lbSkip--; return; } if(lbPushed){ lbPushed=false; lbHide(); return; } if(pageDepth>0){ pageDepth--; const o=[...document.querySelectorAll('.page:not([hidden])')].pop(); if(o) o.hidden=true; return; } if(!$('card').hidden){ $('card').hidden=true; cardPushed=false; return; } roomPushed=false; if($('app').dataset.view==='room') closeRoom(); });
 function setTab(tab) { if(tab==='profile') setTimeout(()=>loadMyStories().catch(()=>{}),0);
   for(const name of ['chats','contacts','settings','profile']) $('pane-'+name).hidden=name!==tab;
   $('side').dataset.tab=tab;
@@ -782,7 +835,10 @@ function setTab(tab) { if(tab==='profile') setTimeout(()=>loadMyStories().catch(
 }
 async function logout() { try{ mcClear(); }catch(_){} if(me) accSave(accList().filter(x=>x.id!==me.id)); isAdm=false; admUsers=[]; tickets=[]; adminLog=[]; if(admCh){ client.removeChannel(admCh); admCh=null; } renderSettingsMain(); if(call) endCall('remote',true); await stopCalls(); await stopRealtime(); await stopPresence(); await dropPush(); await client.auth.signOut(); current=null; chats=[]; $('app').hidden=true; $('auth-wrap').hidden=false; setAuthMode('login'); }
 $('auth-form').addEventListener('submit',authSubmit);
-$('auth-switch').onclick=()=>setAuthMode(authMode==='login'?'register':'login');
+$('auth-seg').onclick=e=>{ const b=e.target.closest('button[data-mode]'); if(b&&b.dataset.mode!==authMode) setAuthMode(b.dataset.mode); };
+$('auth-form').addEventListener('input',()=>{ $('auth-error').textContent=''; }); $('auth-password').addEventListener('input',paintPass); $('auth-password2').addEventListener('input',paintPass);
+$('auth-form').addEventListener('click',e=>{ const b=e.target.closest('[data-eye]'); if(!b) return; const i=$(b.dataset.eye), show=i.type==='password'; i.type=show?'text':'password'; b.textContent=show?'Скрыть':'Показать'; });
+$('auth-form').addEventListener('reset',()=>$('auth-form').querySelectorAll('[data-eye]').forEach(b=>{ $(b.dataset.eye).type='password'; b.textContent='Показать'; }));
 /* ---- 0.51.0: несколько аккаунтов, имя контакта только для себя ---- */
 const ACC_KEY='kotak_accs';
 const accList=()=>{ try{ return JSON.parse(localStorage.getItem(ACC_KEY)||'[]'); }catch(e){ return []; } };
@@ -981,6 +1037,7 @@ buildReactRow(false);
 $('msgs').onclick=e=>{
   if(Date.now()-msgLpT<700) return;
   if(selMode){ const sm=e.target.closest('.m'); if(sm) selToggle(sm); return; }
+  { const ig=e.target.closest('[data-ig]'); if(ig){ igClick(ig); return; } }
   { const yb=e.target.closest('[data-ym]'); if(yb){ ymClick(yb); return; } }
   const ph=e.target.closest('.mph'); if(ph){ const box=ph.closest('.media'); delete box.dataset.done; box.dataset.manual='1'; loadMedia(box); return; }
   const wv=e.target.closest('.wave'); if(wv){ const pb0=wv.closest('.vm').querySelector('.vplay'); if(pb0===voiceBtn&&voiceAudio){ const rc=wv.getBoundingClientRect(), tt=Number.isFinite(voiceAudio.duration)?voiceAudio.duration:Number(pb0.dataset.ms)/1000; try{ voiceAudio.currentTime=Math.max(0,Math.min(1,(e.clientX-rc.left)/rc.width))*tt; }catch(_){} } else toggleVoice(pb0); return; }
@@ -1153,7 +1210,7 @@ function renderCard(){
   const people=(c.participants||[]).filter(x=>x.user_id!==me.id);
   $('card-info').innerHTML=g
     ? `<div class="irow"><small>Участники · ${(c.participants||[]).length}</small></div>`+(c.participants||[]).map(x=>{ const p=x.profiles||{}; const n=x.user_id===me.id?'Вы':(p.display_name||p.username||'Участник'); return `<div class="mrow">${avatar(n,false,p.avatar_url,vipOf(p.username))}<div><div>${nameHtml(n,p.username)}</div><small>@${esc(p.username||'')}</small></div></div>`; }).join('')
-    : (ow==='pink'?`<div class="irow own-row pink"><div>${VB_SVG.replace('<svg','<svg class="vbi"')} Настенька ${HEART_SVG}</div><small>Особый аккаунт · не обижать</small></div>`:ow?`<div class="irow own-row"><div>${VB_SVG.replace('<svg','<svg class="vbi"')} Создатель KotakApp</div><small>Официальный аккаунт владельца</small></div>`:'')+(people[0]?.profiles?.bio?`<div class="irow"><div class="bio">${esc(people[0].profiles.bio)}</div><small>О себе</small></div>`:'')+`<div class="irow"><div>@${esc(c.otherUsername||people[0]?.profiles?.username||'')}</div><small>Имя пользователя</small></div>`+`<button type="button" class="irow nick-btn" data-nick="1"><div>Переименовать</div><small>Имя увидишь только ты</small></button>`;
+    : (ow==='pink'?`<div class="irow own-row pink"><div>${VB_SVG.replace('<svg','<svg class="vbi"')} Настенька ${HEART_SVG}</div><small>Особый аккаунт · не обижать</small></div>`:ow?`<div class="irow own-row"><div>${VB_SVG.replace('<svg','<svg class="vbi"')} Создатель SPHERA</div><small>Официальный аккаунт владельца</small></div>`:'')+(people[0]?.profiles?.bio?`<div class="irow"><div class="bio">${esc(people[0].profiles.bio)}</div><small>О себе</small></div>`:'')+`<div class="irow"><div>@${esc(c.otherUsername||people[0]?.profiles?.username||'')}</div><small>Имя пользователя</small></div>`+`<button type="button" class="irow nick-btn" data-nick="1"><div>Переименовать</div><small>Имя увидишь только ты</small></button>`;
   cardFlags();
   document.querySelectorAll('#card-seg button').forEach(b=>b.classList.toggle('on',b.dataset.s===cardTab));
   renderCardBody();
@@ -1287,7 +1344,7 @@ async function lbAct(a){
     try{
       toast(a==='save'?'Сохраняю…':'Готовлю…');
       const r=await fetch(await mediaUrl(m.media_path)); if(!r.ok) throw new Error('HTTP '+r.status); const blob=await r.blob();
-      const ext=m.message_type==='video'?((blob.type.split('/')[1]||'mp4').replace('quicktime','mov')):'jpg', name=`KotakApp_${Date.now()}.${ext}`;
+      const ext=m.message_type==='video'?((blob.type.split('/')[1]||'mp4').replace('quicktime','mov')):'jpg', name=`SPHERA_${Date.now()}.${ext}`;
       if(a==='share'){ const f=new File([blob],name,{type:blob.type}); if(navigator.canShare&&navigator.canShare({files:[f]})) await navigator.share({files:[f]}); else toast('Поделиться файлом на этом устройстве нельзя'); }
       else { const u=URL.createObjectURL(blob), l=document.createElement('a'); l.href=u; l.download=name; document.body.appendChild(l); l.click(); l.remove(); setTimeout(()=>URL.revokeObjectURL(u),30000); toast('Сохранено в загрузки'); }
     }catch(e){ if(e&&e.name==='AbortError') return; toast('Не получилось: '+(e.message||e)); }
@@ -1699,9 +1756,9 @@ function appPromo(mode){
   const web=mode==='web';
   const h=document.createElement('div'); h.id='promo'; h.className='promo'; h.setAttribute('role','dialog'); h.setAttribute('aria-modal','true');
   const body=web
-    ?`<h2>Официальное приложение KotakApp</h2><p>Для получения уведомлений нужно скачать официальное приложение KotakApp.</p><p class="sub">Звонки и сообщения будут приходить, даже когда приложение закрыто.</p>`
+    ?`<h2>Официальное приложение SPHERA</h2><p>Для получения уведомлений нужно скачать официальное приложение SPHERA.</p><p class="sub">Звонки и сообщения будут приходить, даже когда приложение закрыто.</p>`
      +(isIOS?`<p class="sub">Приложение пока доступно только для Android.</p>`:'')
-    :`<h2>Добро пожаловать в KotakApp</h2><p>Чтобы не пропускать сообщения и звонки, включите уведомления:</p><ol class="steps"><li>Откройте «Настройки» → «Уведомления»</li><li>Нажмите «Получать уведомления» и разрешите доступ</li></ol>`;
+    :`<h2>Добро пожаловать в SPHERA</h2><p>Чтобы не пропускать сообщения и звонки, включите уведомления:</p><ol class="steps"><li>Откройте «Настройки» → «Уведомления»</li><li>Нажмите «Получать уведомления» и разрешите доступ</li></ol>`;
   const btns=web
     ?(isIOS?'':`<button type="button" class="pbtn main" data-p="apk">Скачать для Android</button>`)+`<button type="button" class="pbtn ghost" data-p="tg">Наш Telegram-канал</button><button type="button" class="pbtn link" data-p="close">Позже</button>`
     :`<button type="button" class="pbtn main" data-p="settings">Открыть настройки</button><button type="button" class="pbtn ghost" data-p="tg">Подписаться на канал новостей</button><button type="button" class="pbtn link" data-p="close">Позже</button>`;
@@ -1843,6 +1900,7 @@ async function reportAct(a,id,name){
   }catch(e){ toast('Жалоба: '+(e.message||e)); }
 }
 function handleNativeIntent(){
+  handleShare();
   let s=''; try{ s=window.KotakNative?.takeIntent?.()||''; }catch(e){} if(!s||!me) return; let it; try{ it=JSON.parse(s); }catch(e){ return; }
   if(it.type==='call'){ nativeCall=it; setTimeout(()=>{ if(nativeCall===it) nativeCall=null; },30000); if(call&&call.id===it.cid&&call.state==='ringing'){ nativeCall=null; if(it.action==='accept') acceptCall(); else if(it.action==='decline') endCall('declined',true); } }
   else if(it.type==='msg'){ const c=chats.find(x=>x.id===it.conv); if(c) openChat(c); }
@@ -1925,7 +1983,7 @@ async function togglePush(){
     toast('Уведомления включены'); updatePushBtn();
   }catch(e){ toast('Уведомления: '+(e.message||e)); }
 }
-const APP_VERSION='0.64.11';
+const APP_VERSION='0.64.23';
 async function runDiag(){
   const out=[]; const t=async(name,fn)=>{ try{ const r=await fn(); out.push((r&&r.error?'[FAIL] ':'[OK] ')+name+(r&&r.error?': '+r.error.message:'')); }catch(e){ out.push('[FAIL] '+name+': '+(e.message||e)); } };
   await t('messages.reply_to_id',()=>client.from('messages').select('id,reply_to_id').limit(1));
@@ -2075,7 +2133,7 @@ const ico=n=>`<svg viewBox="0 0 24 24">${IC[n]||''}</svg>`;
 const CHEV='<svg class="chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg>';
 const CHECK='<svg class="chev" style="color:var(--ac)" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>';
 const POLICY=[
-['Кто мы','KotakApp — небольшой мессенджер. Его делает и поддерживает один человек — владелец аккаунта @owner. Связаться можно в приложении: Настройки → О приложении → Поддержка.'],
+['Кто мы','SPHERA — небольшой мессенджер. Его делает и поддерживает один человек — владелец аккаунта @owner. Связаться можно в приложении: Настройки → О приложении → Поддержка.'],
 ['Какие данные мы храним','Имя пользователя (username), отображаемое имя, описание профиля и фото, если вы их добавили. Ваши сообщения, реакции, ответы, голосовые, фото и видео. Дату регистрации и последнего входа. Список заблокированных вами людей и ваши настройки приватности. Обращения, которые вы отправили через «Сообщить об ошибке» или «Предложить улучшение». Если включены push-уведомления, то технический адрес подписки вашего устройства.'],
 ['Чего мы не собираем','Мы не просим телефон и настоящий email: вход идёт по username. Мы не продаём данные и не показываем рекламу.'],
 ['Пароль','Пароль хранится в Supabase только в виде необратимого хеша. Владелец приложения не может его увидеть или восстановить.'],
@@ -2084,7 +2142,7 @@ const POLICY=[
 ['Кто что видит','Ваши сообщения видят участники чата. Ваш username и имя видны другим пользователям при поиске. Статус «в сети» можно скрыть: Настройки → Конфиденциальность. Там же можно ограничить, кто может вам писать, и заблокировать пользователя. Владелец приложения имеет доступ к списку аккаунтов (username, даты регистрации и входа) и к обращениям в поддержку. Читать вашу переписку он не собирается и не использует её.'],
 ['Данные на вашем устройстве','Часть настроек (тема, размер текста, обои, звук, мьют чатов) хранится только в вашем браузере и на сервер не отправляется.'],
 ['Ваши права','Вы можете изменить имя, username, описание и фото в профиле, удалить своё сообщение и заблокировать пользователя. Если хотите удалить аккаунт и данные полностью, напишите в поддержку. Автоматического удаления аккаунта в приложении пока нет.'],
-['Дети','KotakApp не предназначен для детей младше 13 лет.'],
+['Дети','SPHERA не предназначен для детей младше 13 лет.'],
 ['Изменения','Если правила изменятся, мы обновим этот текст и дату вверху страницы.'],
 ];
 const SETTINGS=[
@@ -2094,7 +2152,8 @@ const SETTINGS=[
   {id:'chats',t:'Настройки чатов',i:'chat',rows:[{t:'Новогоднее оформление',sw:1,act:'winter'},{t:'Классический дизайн',sw:1,act:'classic'},{t:'Размер текста',seg:'fs'},{t:'Быстрая реакция (двойной тап)',go:'qrx',vf:()=>qrxGet()},{t:'Обои',go:'wp'},{t:'Цвет сообщений',go:'bubbles'},{t:'Тема',seg:'theme'},{t:'Настроить свою тему',go:'ctheme'},{t:'Клавиатура после отправки',seg:'kb'},{t:'Автовоспроизведение видео',sw:1,act:'autoplay'},{t:'Автозагрузка медиа',sw:1,act:'autoload'},{t:'Отображение времени сообщений',sw:1,act:'time'}]},
   {id:'data',t:'Данные и память',i:'db',rows:[{t:'Мои файлы в чатах',go:'files'}]},
   {id:'lang',t:'Язык',i:'globe',rows:[{t:'Русский',lg:'ru'},{t:'Қазақша',lg:'kk'},{t:'English',lg:'en'}]},
-  {id:'about',t:'О приложении',i:'info',about:1,rows:[{t:'Telegram-канал KotakApp',i:'chat',url:'https://t.me/kotak_app'},{t:'Поддержка',go:'support'},{t:'Политика конфиденциальности',go:'policy'}]},
+  {id:'update',t:'Обновление',i:'info',custom:updPage,after:updCheck},
+  {id:'about',t:'О приложении',i:'info',about:1,rows:[{t:'Telegram-канал SPHERA',i:'chat',url:'https://t.me/kotak_app'},{t:'Поддержка',go:'support'},{t:'Политика конфиденциальности',go:'policy'}]},
   {id:'help',t:'Помощь',i:'help',rows:[{t:'Разработчик',go:'support'},{t:'FAQ',go:'faq'},{t:'Сообщить об ошибке',go:'fb-bug'},{t:'Предложить улучшение',go:'fb-idea'},{t:'Проверить базу данных',act:'diag',chev:1}]}
 ];
 const SWD={snd:'1',prev:'1',vib:'1',autoplay:'0',autoload:'1',time:'1',winter:'1'};
@@ -2150,7 +2209,7 @@ function batTip(){
 }
 function renderPage(){
   const s=SETTINGS.find(x=>x.id===curPage); if(!s) return; $('sp-title').textContent=s.t;
-  const head=s.about?`<div class="abt"><img decoding="async" src="logo-mark.png" alt="" width="90" height="87"><b>Kotak<span style="color:var(--pr)">App</span></b><span class="muted">Версия ${APP_VERSION}</span></div>`:'';
+  const head=s.about?`<div class="abt"><img decoding="async" src="logo-mark.png" alt="" width="90" height="87"><b>SPHERA</b><span class="muted">Версия ${APP_VERSION}</span></div>`:'';
   $('sp-body').innerHTML=s.custom?s.custom():head+'<div class="card2">'+s.rows.map(rowHtml).join('')+'</div>'+(s.extra?s.extra():'');
   if(s.after) s.after().catch(()=>{});
 }
@@ -2176,7 +2235,7 @@ $('sp-body').onclick=async e=>{
   const sp=e.target.closest('[data-sndp]'); if(sp){ const L=sp.dataset.sndp==='snd_ring'?SND_RING:SND_MSG; const x=L.find(z=>z.id===sp.dataset.v); if(x) playSeq(x.s); return; }
   const ss=e.target.closest('[data-snds]'); if(ss){ const L=ss.dataset.snds==='snd_ring'?SND_RING:SND_MSG; const x=L.find(z=>z.id===ss.dataset.v); setPref(ss.dataset.snds,ss.dataset.v); if(x) playSeq(x.s); return renderPage(); }
   const sg=e.target.closest('[data-seg]'); if(sg){ setPref(sg.dataset.seg,sg.dataset.v); applyPrefs(); return renderPage(); }
-  const bt=e.target.closest('[data-bat]'); if(bt){ if(bt.dataset.bat==='hide'){ setPref('bathint','1'); return renderPage(); } try{ window.KotakNative.openAppSettings(); }catch(_){ toast('Открой Настройки → Приложения → KotakApp'); } return; }
+  const bt=e.target.closest('[data-bat]'); if(bt){ if(bt.dataset.bat==='hide'){ setPref('bathint','1'); return renderPage(); } try{ window.KotakNative.openAppSettings(); }catch(_){ toast('Открой Настройки → Приложения → SPHERA'); } return; }
   const wu=e.target.closest('[data-wpup]'); if(wu) return pickWallpaper();
   const wd=e.target.closest('[data-wpdel]'); if(wd){ try{ rmWp(localStorage.getItem('kotak_wpimg')); localStorage.removeItem('kotak_wpimg'); }catch(_){} queueSync(); ['wp','wpl'].forEach(k=>{ if(pref(k,'')==='custom') setPref(k,'none'); }); applyPrefs(); return renderPage(); }
   const wp=e.target.closest('[data-wp]'); if(wp){ setPref(pref('theme','dark')==='light'?'wpl':'wp',wp.dataset.wp); applyPrefs(); return renderPage(); }
@@ -2247,7 +2306,7 @@ SETTINGS.push(
  }},
  {id:'blockuser',t:'Блокировка пользователей',parent:'privacy',hidden:1,custom:()=>'<p class="tiny muted" style="padding:0 6px">Заблокированный не сможет писать тебе в личку, а ты ему, пока не разблокируешь. В группах блок не действует.</p><label class="fld"><span>Username</span><input id="bl-q" placeholder="@username" autocomplete="off" autocapitalize="off" spellcheck="false"></label><div class="card2" id="bl-res">'+msg0('Введи минимум 2 символа.')+'</div>'},
  {id:'policy',t:'Политика конфиденциальности',parent:'about',hidden:1,custom:()=>'<p class="tiny muted" style="padding:0 6px">Обновлено: 28 ноября 2026</p><div class="card2 pol">'+POLICY.map(([h,t])=>`<h4>${h}</h4><p>${t}</p>`).join('')+'</div>'},
- {id:'support',t:'Поддержка',parent:'about',hidden:1,rows:[{t:'Написать владельцу в KotakApp',i:'chat',act:'owner-chat'},{t:'Telegram-канал KotakApp',i:'help',url:'https://t.me/kotak_app'},{t:'Telegram @parabellumkz',i:'help',url:'https://t.me/parabellumkz'},{t:'Сообщить об ошибке',i:'info',go:'fb-bug'},{t:'Предложить улучшение',i:'info',go:'fb-idea'}]},
+ {id:'support',t:'Поддержка',parent:'about',hidden:1,rows:[{t:'Написать владельцу в SPHERA',i:'chat',act:'owner-chat'},{t:'Telegram-канал SPHERA',i:'help',url:'https://t.me/kotak_app'},{t:'Telegram @parabellumkz',i:'help',url:'https://t.me/parabellumkz'},{t:'Сообщить об ошибке',i:'info',go:'fb-bug'},{t:'Предложить улучшение',i:'info',go:'fb-idea'}]},
  {id:'admin',t:'Админ-панель',i:'shield',admin:1,rows:[{t:'Пользователи',i:'user',go:'adm-users'},{t:'Онлайн и лог',i:'info',go:'adm-live'},{t:'Жалобы',i:'shield',go:'adm-reports',vf:()=>{ const n=reportsList.filter(t=>t.status!=='done').length; return n?'Новых: '+n:''; }},{t:'Обращения в поддержку',i:'help',go:'adm-tickets',vf:()=>{ const n=tickets.filter(t=>t.status!=='done').length; return n?'Новых: '+n:''; }},{t:'Стикеры (модерация)',i:'shield',go:'adm-stk'},{t:'Объявить об обновлении (всем)',i:'shield',act:'adm-broadcast'},{t:'SQL Editor (Supabase)',i:'db',url:sbUrl('/sql/new')},{t:'Table Editor',i:'db',url:sbUrl('/editor')},{t:'Auth → Users',i:'db',url:sbUrl('/auth/users')},{t:'Проект Supabase',i:'db',url:sbUrl('')}]},
  {id:'adm-users',t:'Пользователи',parent:'admin',hidden:1,custom:()=>'<p class="tiny muted" style="padding:0 6px">Пароли в Supabase хранятся только в виде необратимого хеша: посмотреть их нельзя, приложение их не получает. Сбросить пароль можно в Supabase → Authentication → Users.</p><div class="card2" id="adm-box">'+msg0('Загружаю…')+'</div>',after:async()=>{
    let err=''; try{ await loadAdmUsers(); }catch(e){ err=e.message||String(e); } const b=$('adm-box'); if(!b||curPage!=='adm-users') return;
@@ -2423,7 +2482,7 @@ function openStory(list,i,opts){
   let ov=document.getElementById('sv'); if(!ov){ ov=document.createElement('div'); ov.id='sv'; ov.className='sv'; ov.onclick=svClick; document.body.appendChild(ov); }
   ov.hidden=false; renderStoryView();
 }
-function closeStoryCore(){ const ov=document.getElementById('sv'); if(ov){ ov.querySelectorAll('video').forEach(v=>v.pause()); ov.hidden=true; ov.innerHTML=''; } stView=null; renderChats(); }
+function closeStoryCore(){ stStopAud(stView); const ov=document.getElementById('sv'); if(ov){ ov.querySelectorAll('video').forEach(v=>v.pause()); ov.hidden=true; ov.innerHTML=''; } stView=null; renderChats(); }
 function renderStoryView(){
   const ov=document.getElementById('sv'); if(!ov||!stView) return; const {list,i}=stView, x=list[i]; markSeen(x.id);
   const prog=list.map((_,k)=>`<i class="${k<i?'d':k===i?'c':''}"></i>`).join('');
@@ -2443,14 +2502,15 @@ async function deleteStory(){
   try{
     const {error}=await client.from('stories').delete().eq('id',x.id); if(error) throw error;
     if(x.media_path) client.storage.from('stories').remove([x.media_path]).catch(()=>{});
+    if(x.music_path) client.storage.from('stories').remove([x.music_path]).catch(()=>{});
     closeStory(); lastStories=0; await loadMyStories(); loadStoriesMap().catch(()=>{}); toast('История удалена');
   }catch(e){ toast('Не удалилось: '+(e.message||e)); }
 }
 async function cleanupStories(){
   const cut=new Date(Date.now()-ARCH).toISOString();
-  const {data}=await client.from('stories').select('id,media_path').eq('user_id',me.id).lt('created_at',cut).limit(50);
+  const {data}=await client.from('stories').select('*').eq('user_id',me.id).lt('created_at',cut).limit(50);
   if(!data?.length) return;
-  const paths=data.map(x=>x.media_path).filter(Boolean);
+  const paths=data.flatMap(x=>[x.media_path,x.media_path&&x.kind==='video'?stPosterOf(x.media_path):null,x.music_path]).filter(Boolean);
   if(paths.length) await client.storage.from('stories').remove(paths);
   await client.from('stories').delete().in('id',data.map(x=>x.id));
 }
@@ -2579,11 +2639,32 @@ const P={gal:'<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy
 const fmtSize=b=>b<1024?b+' Б':b<1048576?Math.round(b/1024)+' КБ':(b/1048576).toFixed(1)+' МБ';
 function fileHtml(m){ if(m.media_deleted_at) return `<div class="del">${icn('clock')}Файл удалён (срок хранения истёк)</div>`;
   const ext=((m.content||'').split('.').pop()||'').slice(0,4).toUpperCase();
+  if(isSong(m.content)) return songHtml(m);
   return `<button type="button" class="fcard" data-file="${esc(m.id)}"><span class="fi">${SVGI(P.file)}<b>${esc(ext)}</b></span><span class="fm"><b>${esc(m.content||'Файл')}</b><small>${fmtSize(Number(m.media_duration_ms)||0)}</small></span><span class="fd">${SVGI(P.dl)}</span></button>`; }
 $('msgs').addEventListener('click',async e=>{ const b=e.target.closest('[data-file]'); if(!b) return; e.stopPropagation(); e.preventDefault();
   const m=msgMap.get(b.dataset.file); if(!m) return; if(currentChat()?.secure) return toast('Скачивание отключено в защищённом чате');
   const {data,error}=await client.storage.from('media').createSignedUrl(m.media_path,300,{download:m.content||true}); if(error) return toast(error.message);
   const a=document.createElement('a'); a.href=data.signedUrl; a.download=m.content||''; document.body.appendChild(a); a.click(); a.remove(); },true);
+
+/* --- 0.64.23: песни в чате --- */
+function asAudio(f){ const t={mp3:'audio/mpeg',m4a:'audio/mp4',aac:'audio/aac',ogg:'audio/ogg',oga:'audio/ogg',opus:'audio/ogg',wav:'audio/wav',flac:'audio/flac'}[(f.name||'').split('.').pop().toLowerCase()];
+  return t&&!(f.type||'').startsWith('audio/')?new File([f],f.name,{type:t}):f; }
+const isSong=n=>/\.(mp3|m4a|aac|ogg|oga|opus|wav|flac)$/i.test(n||'');
+var song=null; /* {id, conv, audio} */
+function songHtml(m){ const on=song&&song.id===String(m.id), playing=on&&!song.audio.paused;
+  return `<div class="fcard song"><button type="button" class="fi" data-song="${esc(m.id)}" aria-label="${playing?'Пауза':'Слушать'}">${playing?PAUSE_SVG:PLAY_SVG}</button><span class="fm"><b>${esc(m.content)}</b><small>${fmtSize(Number(m.media_duration_ms)||0)}</small><span class="sbar"><i></i></span></span><button type="button" class="fd" data-file="${esc(m.id)}" aria-label="Скачать">${SVGI(P.dl||'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>')}</button></div>`; }
+function songPaint(){ if(!song) return; const b=document.querySelector(`#msgs [data-song="${CSS.escape(song.id)}"]`); if(!b) return;
+  const playing=!song.audio.paused; b.innerHTML=playing?PAUSE_SVG:PLAY_SVG; b.setAttribute('aria-label',playing?'Пауза':'Слушать');
+  const d=song.audio.duration, i=b.parentElement.querySelector('.sbar i'); if(i&&d>0&&Number.isFinite(d)) i.style.width=(song.audio.currentTime/d*100)+'%'; }
+function stopSong(){ if(!song) return; const s=song; s.audio.pause(); s.audio.currentTime=0; songPaint(); song=null; s.audio.removeAttribute('src'); }
+$('msgs').addEventListener('click',async e=>{ const b=e.target.closest('[data-song]'); if(!b) return; e.stopPropagation(); e.preventDefault();
+  const id=b.dataset.song; if(song&&song.id===id){ song.audio.paused?song.audio.play().catch(()=>{}):song.audio.pause(); return; }
+  const m=msgMap.get(id); if(!m) return; stopSong(); stopVoice();
+  const a=new Audio(), s={id,conv:current?.id,audio:a}; song=s;
+  a.onplay=a.onpause=a.onended=()=>{ if(song===s) songPaint(); };
+  a.ontimeupdate=()=>{ if(song!==s) return; if(current?.id!==s.conv) return stopSong(); songPaint(); };
+  try{ const {data,error}=await client.storage.from('media').createSignedUrl(m.media_path,3600); if(error) throw error; if(song!==s) return; a.src=data.signedUrl; await a.play(); }
+  catch(err){ if(song!==s) return; stopSong(); toast('Не удалось воспроизвести: '+(err.message||err)); } },true);
 
 /* --- отправка подготовленного файла --- */
 async function sendPrepared({blob,type,ext,kind,caption,tm,size}){
@@ -2600,7 +2681,7 @@ async function sendPrepared({blob,type,ext,kind,caption,tm,size}){
     appendMessage(data); loadChats().catch(()=>{}); toast('Отправлено');
   }catch(e){ toast('Вложение не отправлено: '+(e.message||e)); }
 }
-async function sendDoc(f){ if(f.size>50*1024*1024) return toast('Файл больше 50 МБ'); const ext=((f.name||'').split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,8)||'bin';
+async function sendDoc(f){ f=asAudio(f); if(f.size>50*1024*1024) return toast('Файл больше 50 МБ'); const ext=((f.name||'').split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,8)||'bin';
   await sendPrepared({blob:f,type:f.type||'application/octet-stream',ext,kind:'file',caption:f.name||'Файл',size:f.size}); }
 
 /* --- шторка вложений --- */
@@ -2615,14 +2696,14 @@ function closeAtt(){ const d=document.getElementById('att'); if(!d) return; d.cl
 function attPaint(){ const d=document.getElementById('att'); if(!d) return;
   d.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===attTab));
   const T={gal:`<button type="button" class="att-tile big" data-a="photo">${SVGI(P.gal)}<b>Фото и видео</b><small>Из галереи, можно несколько</small></button><button type="button" class="att-tile big" data-a="cam">${SVGI(P.cam)}<b>Камера</b><small>Снять фото или видео</small></button>`,
-    file:`<button type="button" class="att-tile big" data-a="doc">${SVGI(P.file)}<b>Выбрать файл</b><small>Любой документ до 50 МБ</small></button>`};
+    file:`<button type="button" class="att-tile big" data-a="mus">${SVGI('<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>')}<b>Музыка</b><small>Песни с телефона, до 50 МБ</small></button><button type="button" class="att-tile big" data-a="doc">${SVGI(P.file)}<b>Выбрать файл</b><small>Любой документ до 50 МБ</small></button>`};
   const S={geo:['Геопозиция','Отправка места на карте'],art:['Статья','Красивое оформление длинного текста'],con:['Контакт','Отправка контакта из телефонной книги']};
   $('att-panel').innerHTML=T[attTab]||`<div class="att-stub">${SVGI(P[attTab],'big')}<b>${S[attTab][0]}</b><small>${S[attTab][1]}</small><span>Скоро</span></div>`; }
 function openAttach(){ if(!current) return; document.getElementById('att')?.remove();
   const d=document.createElement('div'); d.id='att'; d.className='att-ov';
   d.innerHTML=`<div class="att-body"><i class="att-h"></i><div class="att-panel" id="att-panel"></div><nav class="att-tabs">${[['gal','Галерея'],['file','Файл'],['geo','Геопозиция'],['art','Статья'],['con','Контакт']].map(t=>`<button type="button" data-t="${t[0]}">${SVGI(P[t[0]])}<span>${t[1]}</span></button>`).join('')}</nav></div>`;
   d.onclick=e=>{ if(e.target===d) return closeAtt(); const t=e.target.closest('[data-t]'); if(t){ attTab=t.dataset.t; return attPaint(); }
-    const a=e.target.closest('[data-a]'); if(!a) return; if(a.dataset.a==='photo'){ closeAtt(); $('media-file').click(); } else if(a.dataset.a==='cam'){ closeAtt(); camIn.click(); } else if(a.dataset.a==='doc'){ closeAtt(); docIn.click(); } };
+    const a=e.target.closest('[data-a]'); if(!a) return; if(a.dataset.a==='photo'){ closeAtt(); $('media-file').click(); } else if(a.dataset.a==='cam'){ closeAtt(); camIn.click(); } else if(a.dataset.a==='doc'){ closeAtt(); docIn.click(); } else if(a.dataset.a==='mus'){ closeAtt(); mkIn('aud-file','audio/*','multi').onchange=async ev=>{ const fs=[...ev.target.files]; ev.target.value=''; for(const f of fs) await sendDoc(f); }; $('aud-file').click(); } };
   document.body.appendChild(d); attPaint(); }
 $('attach').onclick=openAttach;
 
@@ -2954,7 +3035,7 @@ function vTake(path){ const a=vPre.get(path); if(a){ vPre.delete(path); return a
 async function vPrefetch(btn){ try{ if(!btn||vPre.has(btn.dataset.path)) return; const {data}=await vSigned(btn.dataset.path); if(!data) return; const a=new Audio(); a.preload='auto'; a.src=data.signedUrl; vPre.set(btn.dataset.path,a); if(vPre.size>3) vPre.delete(vPre.keys().next().value); }catch(e){} }
 /* --- Бейдж непрочитанных --- */
 function updateBadge(){ if(!me) return; let n=0; for(const c of chats){ if(isHid(c.id)) continue; n+=unreadOf(c)||0; } if(n===badgeN) return; badgeN=n;
-  try{ if(n>0) navigator.setAppBadge?.(n); else navigator.clearAppBadge?.(); }catch(_){} try{ window.Capacitor?.Plugins?.Badge?.set?.({count:n}); }catch(_){} document.title=(n>0?'('+n+') ':'')+'KotakApp'; }
+  try{ if(n>0) navigator.setAppBadge?.(n); else navigator.clearAppBadge?.(); }catch(_){} try{ window.Capacitor?.Plugins?.Badge?.set?.({count:n}); }catch(_){} document.title=(n>0?'('+n+') ':'')+'SPHERA'; }
 /* --- Мини-окно звонка --- */
 { const call=$('call'); if(call){ const mb=document.createElement('button'); mb.type='button'; mb.className='c-min'; mb.setAttribute('aria-label','Свернуть'); mb.innerHTML='<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>'; call.appendChild(mb);
   mb.onclick=e=>{ e.stopPropagation(); call.classList.add('mini'); call.style.cssText=''; };
@@ -2983,6 +3064,35 @@ function ymClick(b){ const card=b.closest('.ymc'); if(!card) return; const url=c
   const emb=b.dataset.emb||''; if(!/^https:\/\/music\.yandex\.ru\/iframe\//.test(emb)) return ymOpen(url);
   const box=card.querySelector('.ymc-pl'); box.innerHTML=`<iframe src="${esc(emb)}" width="100%" height="${Number(b.dataset.h)||120}" frameborder="0" allow="clipboard-write; autoplay" loading="lazy" style="border:0;border-radius:12px"></iframe><button type="button" data-ym="open">Открыть в Яндекс Музыке</button>`; }
 
+/* ======== 0.64.17: Instagram — рилс смотрится прямо в переписке ======== */
+const IG_RE=/https?:\/\/(?:www\.)?instagram\.com\/(?:[A-Za-z0-9_.]+\/)?(reels?|p|tv)\/([A-Za-z0-9_-]+)[^\s<>"']*/i;
+const TT_RE=/https?:\/\/(?:(?:www|m|vm|vt)\.)?tiktok\.com\/[^\s<>"']+/i;
+function igFind(t){ const s=String(t||''); let m=s.match(IG_RE);
+  if(m){ const type=m[1].toLowerCase()==='reels'?'reel':m[1].toLowerCase(), url=`https://www.instagram.com/${type}/${m[2]}/`;
+    return {url,name:'Instagram',kind:type==='p'?'Публикация':'Рилс',text:s.replace(m[0],'').trim()}; }
+  m=s.match(TT_RE); if(!m) return null;
+  const u=m[0].replace(/[.,!?)]+$/,''), id=(u.match(/\/(?:video|photo)\/(\d+)/)||[])[1];
+  if(!id && !/\/\/(?:vm|vt)\.|\/t\//i.test(u)) return null;
+  return {url:u,id,tt:true,name:'TikTok',kind:'Видео',text:s.replace(u,'').trim()}; }
+async function ttId(g){ if(g.id) return g.id;
+  try{ const r=await fetch('https://www.tiktok.com/oembed?url='+encodeURIComponent(g.url)); const id=String((await r.json()).embed_product_id||''); return /^\d+$/.test(id)?id:null; }catch(e){ return null; } }
+const igPlayBtn=n=>`<button type="button" data-ig="play">▶ Смотреть здесь</button><button type="button" data-ig="open">Открыть в ${n}</button>`;
+function igHtml(m){ const g=igFind(m.content);
+  return (g.text?`<div class="ymt">${lnk(g.text)}</div>`:'')+`<div class="ymc igc" data-url="${esc(g.url)}"><div class="ymc-h"><span class="ymc-i">▶</span><div><b>${g.name}</b><small>${g.kind}</small></div></div><div class="ymc-pl">${igPlayBtn(g.name)}</div></div>`; }
+function igClose(){ const v=$('ig-view'); if(!v) return false; v.remove(); return true; }
+async function igClick(b){ const card=b.closest('.igc'); if(!card) return; const g=igFind(card.dataset.url); if(!g) return;
+  const out=()=>window.open(g.url,IS_NATIVE?'_system':'_blank','noopener');
+  if(b.dataset.ig==='open') return void out();
+  igClose(); document.activeElement?.blur();
+  let src=g.url+'embed/';
+  if(g.tt){ const id=await ttId(g); if(!id){ toast('Не удалось открыть здесь. Нажмите «Открыть в TikTok»'); return; }
+    src=`https://www.tiktok.com/player/v1/${id}?autoplay=1&rel=0&description=1`; igClose(); }
+  const v=document.createElement('div'); v.id='ig-view'; v.className='igv';
+  v.innerHTML=`<div class="igv-top"><button type="button" aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><span>${g.name}</span></div><iframe src="${esc(src)}" title="${g.name}"${g.tt?' style="background:#000"':''} sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-presentation" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe><button type="button" class="igv-out">Открыть в ${g.name}</button>`;
+  v.querySelector('.igv-top button').onclick=()=>history.back();
+  v.querySelector('.igv-out').onclick=out;
+  history.pushState({ig:1},''); document.body.appendChild(v); }
+
 /* ======== 0.58.0: истории как в Telegram — лента кружков, плеер, редактор с превью, приватность ======== */
 let svPushed=false, ctMap=new Map(), ctOk=false; const ctProf={}; const stProf={}, stSeenViews=new Set(), stNoPoster=new Set(); let stMuted=false, stDraft=null;
 const STDUR=5000, STPRIV={all:'Все',chats:'Только мои контакты',nobody:'Никто'};
@@ -3001,7 +3111,7 @@ const stNameOf=u=>u===me.id?(me.display_name||me.username):(stProf[u]?.display_n
 const stAvOf=u=>u===me.id?(me.avatar_url||''):(stProf[u]?.avatar_url||'');
 async function loadStoriesMap(){
   if(!me||!client||Date.now()-lastStories<20000) return; lastStories=Date.now();
-  const {data,error}=await client.from('stories').select('id,user_id,kind,text,media_path,bg,created_at').gt('created_at',new Date(Date.now()-864e5).toISOString()).order('created_at',{ascending:true});
+  const {data,error}=await client.from('stories').select('*').gt('created_at',new Date(Date.now()-864e5).toISOString()).order('created_at',{ascending:true});
   if(error){ storiesBy={}; renderStRow(); return; }
   const m={}; (data||[]).forEach(x=>{ if(ctOk&&x.user_id!==me.id&&!ctMap.has(x.user_id)) return; (m[x.user_id]=m[x.user_id]||[]).push(x); });
   const same=JSON.stringify(Object.keys(m).map(k=>[k,m[k].map(x=>x.id)]))===JSON.stringify(Object.keys(storiesBy).map(k=>[k,storiesBy[k].map(x=>x.id)]));
@@ -3037,7 +3147,7 @@ function openStory(list,i,opts){
 function svBind(ov){
   ov.onclick=e=>{ const a=e.target.closest('[data-sv]'); if(!a) return; const k=a.dataset.sv;
     if(k==='close') closeStory(); else if(k==='del') deleteStory(); else if(k==='views') svViews(); else if(k==='heart'){ stSend('','❤️').then(ok=>{ if(ok){ const h=document.createElement('div'); h.className='svpop'; h.textContent='❤️'; ov.appendChild(h); setTimeout(()=>h.remove(),900); } }); } else if(k==='send') svReply();
-    else if(k==='snd'){ stMuted=!stMuted; if(stView?.vid) stView.vid.muted=stMuted; a.classList.toggle('off',stMuted); } else if(k==='x'){ document.getElementById('svs')?.remove(); svPause(false); } };
+    else if(k==='snd'){ stMuted=!stMuted; if(stView?.vid) stView.vid.muted=stMuted||!!stView.x?.music_path; a.classList.toggle('off',stMuted); if(stView?.aud){ stView.aud.muted=stMuted; if(!stMuted) stPlayAud(stView); } } else if(k==='x'){ document.getElementById('svs')?.remove(); svPause(false); } };
   ov.onpointerdown=e=>{ if(e.target.closest('button,input,.svsh,.svrb')) return; ov._p={x:e.clientX,y:e.clientY,hold:false}; clearTimeout(ov._h); ov._h=setTimeout(()=>{ if(ov._p){ ov._p.hold=true; svPause(true); } },220); };
   const end=(e,cancel)=>{ const p=ov._p; ov._p=null; clearTimeout(ov._h); if(!p) return; if(p.hold) svPause(false); if(cancel) return;
     const dx=e.clientX-p.x, dy=e.clientY-p.y, ax=Math.abs(dx), ay=Math.abs(dy);
@@ -3045,25 +3155,29 @@ function svBind(ov){
     const r=ov.getBoundingClientRect(); (e.clientX-r.left)<r.width*.3?svPrev():svNext(); };
   ov.onpointerup=e=>end(e,false); ov.onpointercancel=e=>end(e,true);
 }
-function svPause(p){ const s=stView; if(!s) return; s.paused=p; if(s.vid){ if(p) s.vid.pause(); else s.vid.play().catch(()=>{}); } document.getElementById('sv')?.classList.toggle('hold',p); }
+function stStopAud(s){ if(s&&s.aud){ s.aud.pause(); s.aud.removeAttribute('src'); s.aud=null; } }
+function stPlayAud(s){ const a=s.aud; if(!a||!a.src||!s.ready||s.paused) return; if(!stMuted) window.sphMusicPause?.(); a.muted=stMuted; a.play().catch(e=>{ if(s.aud===a&&e.name==='NotAllowedError'){ stMuted=true; document.querySelector('#sv [data-sv=snd]')?.classList.add('off'); } }); }
+function svPause(p){ const s=stView; if(!s) return; s.paused=p; if(s.aud){ if(p) s.aud.pause(); else stPlayAud(s); } if(s.vid){ if(p) s.vid.pause(); else s.vid.play().catch(()=>{}); } document.getElementById('sv')?.classList.toggle('hold',p); }
 document.addEventListener('visibilitychange',()=>{ if(stView&&!document.getElementById('svs')) svPause(document.hidden); });
 function svShow(){
   const ov=document.getElementById('sv'), s=stView; if(!ov||!s) return; cancelAnimationFrame(s.raf);
-  const E=s.q[s.u], list=E.list, x=list[s.i]; Object.assign(s,{list,own:E.own,name:E.name,t:0,last:0,dur:STDUR,paused:false,ready:false,vid:null,x}); ov.classList.remove('hold'); markSeen(x.id);
+  const E=s.q[s.u], list=E.list, x=list[s.i]; stStopAud(s); stopSong(); Object.assign(s,{list,own:E.own,name:E.name,t:0,last:0,dur:STDUR,paused:false,ready:false,vid:null,x}); ov.classList.remove('hold'); markSeen(x.id);
   if(!E.own&&!stSeenViews.has(x.id)){ stSeenViews.add(x.id); client.from('story_views').insert({story_id:String(x.id),viewer_id:me.id}).then(()=>{},()=>{}); }
   const bars=list.map((_,k)=>`<i class="${k<s.i?'d':k===s.i?'c':''}"><u></u></i>`).join('');
+  if(x.music_path){ s.aud=new Audio(); s.aud.loop=true; if(x.kind!=='video') s.dur=15000; }
   const isV=x.kind==='video', body=x.kind==='text'?`<div class="svt" style="background:${stBg(x.bg)}"><p>${esc(x.text||'')}</p></div>`:`<div class="svm" id="sv-m"></div>${x.text?`<div class="svc">${esc(x.text)}</div>`:''}<div class="svl" id="sv-l"><i></i></div>`;
-  ov.innerHTML=`<div class="svp">${bars}</div><div class="svh">${avatar(E.name,false,E.av)}<div class="svn"><b>${esc(E.name)}</b><span>${stAge(x)<DAY?stAgo(x):stWhen(x)}</span></div>${isV?`<button type="button" data-sv="snd" class="${stMuted?'off':''}" aria-label="Звук"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="w" d="M16 8.500a5 5 0 0 1 0 7M18.500 6a8.500 8.500 0 0 1 0 12"/></svg></button>`:''}${E.own?`<button type="button" data-sv="del" aria-label="Удалить">${icn('trash')}</button>`:''}<button type="button" data-sv="close" aria-label="Закрыть">${icn('close')}</button></div>${body}${E.own?`<div class="svb"><button type="button" data-sv="views" id="sv-v">${icn('eye')}<b>0</b></button></div>`:`<div class="svb svrb"><input id="sv-rp" maxlength="500" placeholder="Ответить…" autocomplete="off"><button type="button" data-sv="send" id="sv-snd" hidden>➤</button><button type="button" data-sv="heart" aria-label="Нравится">❤️</button></div>`}`;
+  ov.innerHTML=`<div class="svp">${bars}</div><div class="svh">${avatar(E.name,false,E.av)}<div class="svn"><b>${esc(E.name)}</b><span>${stAge(x)<DAY?stAgo(x):stWhen(x)}${x.music_path?' · ♪ '+esc(x.music_title||'Музыка'):''}</span></div>${isV||x.music_path?`<button type="button" data-sv="snd" class="${stMuted?'off':''}" aria-label="Звук"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="w" d="M16 8.500a5 5 0 0 1 0 7M18.500 6a8.500 8.500 0 0 1 0 12"/></svg></button>`:''}${E.own?`<button type="button" data-sv="del" aria-label="Удалить">${icn('trash')}</button>`:''}<button type="button" data-sv="close" aria-label="Закрыть">${icn('close')}</button></div>${body}${E.own?`<div class="svb"><button type="button" data-sv="views" id="sv-v">${icn('eye')}<b>0</b></button></div>`:`<div class="svb svrb"><input id="sv-rp" maxlength="500" placeholder="Ответить…" autocomplete="off"><button type="button" data-sv="send" id="sv-snd" hidden>➤</button><button type="button" data-sv="heart" aria-label="Нравится">❤️</button></div>`}`;
   { const ri=document.getElementById('sv-rp'); if(ri){ ri.onfocus=()=>svPause(true); ri.onblur=()=>setTimeout(()=>{ if(document.activeElement!==ri&&!document.getElementById('svs')) svPause(false); },150); ri.oninput=()=>{ const b=document.getElementById('sv-snd'); if(b) b.hidden=!ri.value.trim(); }; ri.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); svReply(); } }; } }
   if(E.own) client.from('story_views').select('viewer_id',{count:'exact',head:true}).eq('story_id',String(x.id)).then(r=>{ const b=document.querySelector('#sv-v b'); if(b&&s.x===x&&typeof r.count==='number') b.textContent=r.count; },()=>{});
-  const go=()=>{ if(stView!==s||s.x!==x) return; s.ready=true; document.getElementById('sv-l')?.remove(); };
+  const go=()=>{ if(stView!==s||s.x!==x) return; s.ready=true; document.getElementById('sv-l')?.remove(); stPlayAud(s); };
+  if(s.aud){ const a=s.aud; storyUrl(x.music_path).then(u=>{ if(s.aud===a){ a.src=u; stPlayAud(s); } }).catch(()=>{}); }
   if(x.kind==='text') go();
   else{
     const m=document.getElementById('sv-m'), cached=urlStories.get(x.media_path), pu=isV?stPosterUrl(x):'';
     if(pu){ const im=new Image(); im.className='svpo'; im.src=pu; m.appendChild(im); }
     (cached&&cached.exp>Date.now()?Promise.resolve(cached.url):storyUrl(x.media_path)).then(u=>{
       if(stView!==s||s.x!==x) return;
-      if(isV){ const v=document.createElement('video'); v.className='svv'; v.playsInline=true; v.setAttribute('playsinline',''); v.preload='auto'; v.muted=stMuted; v.src=u; s.vid=v; m.appendChild(v);
+      if(isV){ const v=document.createElement('video'); v.className='svv'; v.playsInline=true; v.setAttribute('playsinline',''); v.preload='auto'; v.muted=stMuted||!!x.music_path; if(!v.muted) window.sphMusicPause?.(); v.src=u; s.vid=v; m.appendChild(v);
         v.addEventListener('playing',()=>{ v.classList.add('on'); go(); }); v.addEventListener('waiting',()=>{ if(s.x===x) document.getElementById('sv-l')||m.insertAdjacentHTML('afterend','<div class="svl" id="sv-l"><i></i></div>'); });
         v.addEventListener('ended',()=>{ if(stView===s&&s.x===x) svNext(); }); v.addEventListener('error',()=>{ m.textContent='Файл недоступен'; go(); });
         v.play().catch(()=>{ v.muted=true; stMuted=true; document.querySelector('#sv [data-sv=snd]')?.classList.add('off'); v.play().catch(()=>{}); });
@@ -3100,6 +3214,7 @@ async function deleteStory(){
   try{
     const {error}=await client.from('stories').delete().eq('id',x.id); if(error) throw error;
     if(x.media_path) client.storage.from('stories').remove(x.kind==='video'?[x.media_path,stPosterOf(x.media_path)]:[x.media_path]).catch(()=>{});
+    if(x.music_path) client.storage.from('stories').remove([x.music_path]).catch(()=>{});
     closeStory(); lastStories=0; await loadMyStories(); loadStoriesMap().catch(()=>{}); toast('История удалена');
   }catch(e){ svPause(false); toast('Не удалилось: '+(e.message||e)); }
 }
@@ -3120,19 +3235,27 @@ function stRenderStage(){
   cap.hidden=!d.file; $('stn-go').disabled=!(d.file||d.text);
 }
 function openStoryNew(){
-  stFile=null; if(stDraft?.url) URL.revokeObjectURL(stDraft.url); stDraft={file:null,url:'',video:false,bg:0,text:false,txt:''}; document.getElementById('stn')?.remove();
+  stFile=null; stDraftMusicOff(); if(stDraft?.url) URL.revokeObjectURL(stDraft.url); stDraft={file:null,url:'',video:false,bg:0,text:false,txt:''}; document.getElementById('stn')?.remove();
+  stopSong();
   const d=document.createElement('div'); d.id='stn'; d.className='sted';
-  d.innerHTML=`<div class="sted-top"><button type="button" data-e="x" aria-label="Закрыть">${icn('close')}</button><b>Новая история</b><button type="button" class="sted-priv" data-e="priv" id="sted-priv"></button></div><div class="sted-stage" id="sted-stage"></div><div class="sted-bot"><input id="stn-cap" maxlength="200" placeholder="Добавить подпись…" hidden><div class="sted-row"><button type="button" data-e="file">${icn('photo')}<span>Галерея</span></button><button type="button" data-e="text"><b>Aa</b><span>Текст</span></button><button type="button" class="sted-go" id="stn-go" data-e="go" disabled>Опубликовать</button></div></div><input type="file" id="stn-in" accept="image/*,video/*" hidden>`;
-  document.body.appendChild(d); stRenderStage(); const pv=()=>{ $('sted-priv').textContent='Видят: '+(STPRIV[me.story_privacy||'all']||'Все'); }; pv();
+  d.innerHTML=`<div class="sted-top"><button type="button" data-e="x" aria-label="Закрыть">${icn('close')}</button><b>Новая история</b><button type="button" class="sted-priv" data-e="priv" id="sted-priv"></button></div><div class="sted-stage" id="sted-stage"></div><div class="sted-bot"><input id="stn-cap" maxlength="200" placeholder="Добавить подпись…" hidden><div class="sted-mus" id="stn-mus"></div><input type="file" id="stn-mus-in" accept="audio/*" hidden><div class="sted-row"><button type="button" data-e="file">${icn('photo')}<span>Галерея</span></button><button type="button" data-e="text"><b>Aa</b><span>Текст</span></button><button type="button" class="sted-go" id="stn-go" data-e="go" disabled>Опубликовать</button></div></div><input type="file" id="stn-in" accept="image/*,video/*" hidden>`;
+  document.body.appendChild(d); stRenderStage(); stMusPaint();
+  $('stn-mus-in').onchange=e=>{ let f=e.target.files[0]; e.target.value=''; if(!f||!stDraft) return; f=asAudio(f); if(!f.type.startsWith('audio/')) return toast('Это не аудиофайл'); if(f.size>15*1024*1024) return toast('Песня больше 15 МБ'); stDraftMusicOff(); stDraft.music=f; const a=new Audio(URL.createObjectURL(f)); a.loop=true; stDraft.aud=a; a.play().catch(()=>{}); stMusPaint(); };
+  const pv=()=>{ $('sted-priv').textContent='Видят: '+(STPRIV[me.story_privacy||'all']||'Все'); }; pv();
   d.onclick=async e=>{ const a=e.target.closest('[data-e]'); if(!a) return; const k=a.dataset.e;
-    if(k==='x') closeStn(); else if(k==='file') $('stn-in').click(); else if(k==='text'){ stDraft.text=true; stDraft.file=null; stRenderStage(); $('stn-text')?.focus(); }
+    if(k==='x') closeStn(); else if(k==='mus') $('stn-mus-in').click(); else if(k==='musx'){ stDraftMusicOff(); stMusPaint(); } else if(k==='file') $('stn-in').click(); else if(k==='text'){ stDraft.text=true; stDraft.file=null; stRenderStage(); $('stn-text')?.focus(); }
     else if(k==='bg'){ stDraft.bg=+a.dataset.i; stRenderStage(); } else if(k==='go') publishStory(a);
     else if(k==='priv'){ const ord=['all','chats','nobody'], nv=ord[(ord.indexOf(me.story_privacy||'all')+1)%3]; const {error}=await client.from('profiles').update({story_privacy:nv}).eq('id',me.id); if(error) return toast('Не сохранено: '+error.message+' (выполни SQL v34)'); me.story_privacy=nv; pv(); } };
-  $('stn-in').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return; if(!f.type.startsWith('image/')&&!f.type.startsWith('video/')) return toast('Только фото или видео'); if(f.type.startsWith('video/')&&f.size>25*1024*1024) return toast('Видео больше 25 МБ. Выберите покороче.');
+  $('stn-in').onchange=e=>{ let f=e.target.files[0]; e.target.value=''; if(!f) return;
+    /* 0.64.23: некоторые телефоны отдают видео без типа — определяем по расширению */
+    if(!f.type){ const t={mp4:'video/mp4',m4v:'video/mp4',mov:'video/quicktime',webm:'video/webm','3gp':'video/3gpp',mkv:'video/x-matroska',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp'}[(f.name||'').split('.').pop().toLowerCase()]; if(t) f=new File([f],f.name,{type:t}); }
+    if(!f.type.startsWith('image/')&&!f.type.startsWith('video/')) return toast('Только фото или видео'); if(f.type.startsWith('video/')&&f.size>50*1024*1024) return toast('Видео больше 50 МБ. Выберите покороче.');
     if(stDraft.url) URL.revokeObjectURL(stDraft.url); stDraft.file=f; stDraft.url=URL.createObjectURL(f); stDraft.video=f.type.startsWith('video/'); stDraft.text=false; stFile=f; stRenderStage(); };
   $('stn-in').click();
 }
-function closeStn(){ if(stDraft?.url) URL.revokeObjectURL(stDraft.url); stDraft=null; stFile=null; document.getElementById('stn')?.remove(); }
+function stDraftMusicOff(){ const d=stDraft; if(!d) return; if(d.aud){ d.aud.pause(); URL.revokeObjectURL(d.aud.src); d.aud=null; } d.music=null; }
+function stMusPaint(){ const el=$('stn-mus'); if(!el) return; const m=stDraft?.music; el.innerHTML=`<button type="button" data-e="mus">♪ <span>${m?esc(m.name):'Добавить музыку'}</span></button>${m?`<button type="button" data-e="musx" aria-label="Убрать музыку">${icn('close')}</button>`:''}`; }
+function closeStn(){ stDraftMusicOff(); if(stDraft?.url) URL.revokeObjectURL(stDraft.url); stDraft=null; stFile=null; document.getElementById('stn')?.remove(); }
 async function stMakePoster(file){
   return new Promise(res=>{ const u=URL.createObjectURL(file), v=document.createElement('video'); let done=false; const fin=b=>{ if(done) return; done=true; URL.revokeObjectURL(u); res(b); };
     v.muted=true; v.playsInline=true; v.preload='auto';
@@ -3143,7 +3266,7 @@ async function stMakePoster(file){
 async function publishStory(btn){
   const d=stDraft; if(!d) return; const f=d.file, text=d.text?($('stn-text')?.value||'').trim():($('stn-cap')?.value||'').trim();
   if(!f&&!text) return toast('Напишите текст или выберите фото/видео');
-  btn.disabled=true; btn.textContent='Публикую…'; let path=null;
+  btn.disabled=true; btn.textContent='Публикую…'; let path=null, mpath=null; d.aud?.pause();
   try{
     const row={user_id:me.id,kind:'text',text:text||null,bg:stBgs[d.bg]||stBgs[0]};
     if(f){
@@ -3154,10 +3277,13 @@ async function publishStory(btn){
       if(!isImg){ const pb=await stMakePoster(f); if(pb) await client.storage.from('stories').upload(stPosterOf(path),pb,{contentType:'image/jpeg'}); }
       row.kind=isImg?'image':'video'; row.media_path=path; row.bg=null;
     }
+    if(d.music){ const ext=(d.music.name.split('.').pop()||'mp3').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,5)||'mp3'; mpath=`${me.id}/${Date.now()}_m.${ext}`;
+      const um=await client.storage.from('stories').upload(mpath,d.music,{contentType:d.music.type}); if(um.error) throw um.error;
+      row.music_path=mpath; row.music_title=d.music.name.replace(/\.[^.]+$/,'').slice(0,80); }
     const {error}=await client.from('stories').insert(row); if(error) throw error;
     closeStn(); stTab='pub'; document.querySelectorAll('#ptabs button').forEach(x=>x.classList.toggle('on',x.dataset.p==='pub'));
     lastStories=0; await loadMyStories(); loadStoriesMap().catch(()=>{}); toast('История опубликована');
-  }catch(e){ if(path) client.storage.from('stories').remove([path,stPosterOf(path)]).catch(()=>{}); toast('Не опубликовано: '+(e.message||e)); btn.disabled=false; btn.textContent='Опубликовать'; }
+  }catch(e){ const junk=[path,path&&stPosterOf(path),mpath].filter(Boolean); if(junk.length) client.storage.from('stories').remove(junk).catch(()=>{}); toast('Не опубликовано: '+(e.message||e)); btn.disabled=false; btn.textContent='Опубликовать'; }
 }
 /* настройка: кто видит мои истории */
 PVL.story_privacy=STPRIV;
@@ -3403,7 +3529,7 @@ function bsSheet(){
 { const bp=$('budpage'); if(bp) new MutationObserver(()=>{ if(bp.hidden) bsSync(false).catch(()=>{}); }).observe(bp,{attributes:true,attributeFilter:['hidden']}); }
 document.addEventListener('visibilitychange',()=>{ if(document.hidden) bsSync(false).catch(()=>{}); });
 
-/* ======== 0.62.0: друзья «Мой бюджет» онлайн + уведомления бюджета через KotakApp ======== */
+/* ======== 0.62.0: друзья «Мой бюджет» онлайн + уведомления бюджета через SPHERA ======== */
 let bfTab='f', bfOut=new Set(), bfIn=[], bfInit=false, bfHash=0, bfT=0;
 const bfScope=()=>{ try{ return Object.assign({bal:1,flow:1,cats:1},JSON.parse(localStorage.getItem('kotak_bfs')||'{}')); }catch(e){ return {bal:1,flow:1,cats:1}; } };
 function bfPayload(){ const d=budCalc(1,5); if(!d) return null; const s=bfScope(), o={v:1,lb:d.lb,cur:d.cur}; if(s.bal) o.b=d.b; if(s.flow){ o.i=d.i; o.e=d.e; } if(s.cats) o.top=d.top; return o; }
@@ -3516,3 +3642,108 @@ document.addEventListener('click',e=>{
 
 /* 0.64.9: APK на весь экран — высоту системных полос передаёт Android */
 function spheraInsets(t,b){ const d=document.documentElement; d.classList.add('edge'); d.style.setProperty('--sat',t+'px'); d.style.setProperty('--sab',b+'px'); }
+
+/* ======== 0.64.23: «Музыка» и «Поделиться» ======== */
+(()=>{
+const au=new Audio(); let tab='phone', list=[], queue=[], qi=-1, blobUrl='', q='', req=0;
+const AU='https://api.audius.co/v1', RB=['https://de1.api.radio-browser.info','https://fi1.api.radio-browser.info','https://all.api.radio-browser.info'];
+const db=()=>new Promise((res,rej)=>{ const r=indexedDB.open('kotak_music',1); r.onupgradeneeded=()=>r.result.createObjectStore('tracks',{keyPath:'id',autoIncrement:true}); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); });
+const tx=async(mode,fn)=>{ const d=await db(); return new Promise((res,rej)=>{ const t=d.transaction('tracks',mode), r=fn(t.objectStore('tracks')); t.oncomplete=()=>{ d.close(); res(r&&r.result); }; t.onerror=t.onabort=()=>{ d.close(); rej(t.error); }; }); };
+const getJson=async u=>{ const r=await fetch(u); if(!r.ok) throw new Error('ошибка '+r.status); return r.json(); };
+
+const loaders={
+  phone:async()=>((await tx('readonly',s=>s.getAll()))||[]).map(x=>({key:'p'+x.id,dbId:x.id,title:x.name.replace(/\.[^.]+$/,''),sub:fmtSize(x.size),blob:x.blob})),
+  audius:async()=>{ const j=await getJson(q?`${AU}/tracks/search?query=${encodeURIComponent(q)}&app_name=SPHERA`:`${AU}/tracks/trending?app_name=SPHERA`);
+    return (j.data||[]).filter(x=>x.is_streamable!==false).slice(0,50).map(x=>({key:'a'+x.id,title:x.title,sub:(x.user?.name||'')+' · Audius',art:x.artwork?.['150x150']||'',src:`${AU}/tracks/${encodeURIComponent(x.id)}/stream?app_name=SPHERA`})); },
+  radio:async()=>{ const p=`/json/stations/search?hidebroken=true&is_https=true&order=clickcount&reverse=true&limit=80&`+(q?'name='+encodeURIComponent(q):'countrycode=KZ'); let err;
+    for(const h of RB){ try{ const j=await getJson(h+p); return j.filter(s=>/^https:/.test(s.url_resolved||'')&&!s.hls).map(s=>({key:'r'+s.stationuuid,title:(s.name||'').trim(),sub:'Радио'+(s.country?' · '+s.country:''),art:/^https:/.test(s.favicon||'')?s.favicon:'',src:s.url_resolved,live:true})); }catch(e){ err=e; } }
+    throw err; }
+};
+
+function page(){
+  let el=$('muspage'); if(el) return el;
+  el=document.createElement('section'); el.className='page'; el.id='muspage'; el.hidden=true;
+  el.innerHTML=`<header class="page-head"><button type="button" class="round" data-mu="back" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Музыка</h2></header>
+  <div class="mu-tabs">${[['phone','С телефона'],['audius','Audius'],['radio','Радио']].map(t=>`<button type="button" data-mt="${t[0]}">${t[1]}</button>`).join('')}</div>
+  <form class="mu-find" id="mu-find"><input id="mu-q" type="search" placeholder="Поиск" autocomplete="off"></form>
+  <div class="mu-list" id="mu-list"></div>
+  <div class="mu-bar" id="mu-bar" hidden><i class="mu-prog"><b id="mu-prog"></b></i><span><b id="mu-t"></b><small id="mu-s"></small></span><button type="button" data-mu="prev" aria-label="Назад">⏮</button><button type="button" data-mu="toggle" id="mu-pp" aria-label="Пауза"></button><button type="button" data-mu="next" aria-label="Дальше">⏭</button><button type="button" data-mu="stop" aria-label="Выключить">✕</button></div>
+  <input type="file" id="mu-in" accept="audio/*" multiple hidden>`;
+  $('budpage').parentNode.appendChild(el);
+  el.onclick=async e=>{
+    const t=e.target.closest('[data-mt]'); if(t){ tab=t.dataset.mt; q=''; $('mu-q').value=''; return load(); }
+    const a=e.target.closest('[data-mu]'); if(a){ const k=a.dataset.mu; if(k==='back') return closePage(); if(k==='add') return $('mu-in').click(); return window.sphMusic(k); }
+    const d=e.target.closest('[data-del]'); if(d){ await tx('readwrite',s=>s.delete(+d.dataset.del)); return load(); }
+    const i=e.target.closest('[data-i]'); if(i){ const n=+i.dataset.i; if(queue[qi]?.key===list[n].key) return window.sphMusic('toggle'); queue=list.slice(); play(n); }
+  };
+  $('mu-find').onsubmit=e=>{ e.preventDefault(); q=$('mu-q').value.trim(); $('mu-q').blur(); load(); };
+  $('mu-in').onchange=async e=>{ const fs=[...e.target.files]; e.target.value='';
+    try{ for(const f of fs){ if(f.size>50*1024*1024){ toast('Файл больше 50 МБ'); continue; } await tx('readwrite',s=>s.add({name:f.name||'Песня',size:f.size,blob:f})); } }
+    catch(err){ toast('Не добавилось: мало места на телефоне'); }
+    load(); };
+  return el;
+}
+function paintList(){
+  const el=$('mu-list'); if(!el) return; const cur=queue[qi]?.key;
+  const add=tab==='phone'?'<button type="button" class="mu-add" data-mu="add">+ Добавить песни</button>':'';
+  el.innerHTML=add+(list.length?list.map((x,n)=>`<div class="mu-row${x.key===cur?' on':''}"><button type="button" class="mu-main" data-i="${n}"><span class="mu-art">${x.art?`<img src="${esc(x.art)}" alt="" loading="lazy">`:'♪'}</span><span class="mu-tx"><b>${esc(x.title)}</b><small>${esc(x.sub)}</small></span></button>${x.dbId?`<button type="button" data-del="${x.dbId}" aria-label="Убрать">✕</button>`:''}</div>`).join(''):`<p class="muted">${tab==='phone'?'Здесь будут твои песни':'Ничего не найдено'}</p>`);
+}
+async function load(){
+  const my=++req; $('muspage').querySelectorAll('[data-mt]').forEach(b=>b.classList.toggle('on',b.dataset.mt===tab));
+  $('mu-find').hidden=tab==='phone'; $('mu-list').innerHTML='<p class="muted">Загружаю…</p>';
+  try{ const r=await loaders[tab](); if(my!==req) return; list=r; paintList(); }
+  catch(e){ if(my===req) $('mu-list').innerHTML=`<p class="muted">Не загрузилось: ${esc(e.message||e)}</p>`; }
+}
+function paintBar(){
+  const x=queue[qi], bar=$('mu-bar'); let fab=$('mu-fab');
+  if(!fab){ fab=document.createElement('button'); fab.type='button'; fab.id='mu-fab'; fab.textContent='♪'; fab.setAttribute('aria-label','Музыка'); fab.onclick=open; document.body.appendChild(fab); }
+  fab.hidden=!x||au.paused||($('muspage')&&!$('muspage').hidden);
+  if(!bar) return; bar.hidden=!x; if(!x) return;
+  $('mu-t').textContent=x.title; $('mu-s').textContent=x.sub; $('mu-pp').textContent=au.paused?'▶':'⏸';
+}
+function sync(){
+  paintBar(); const x=queue[qi]; if(!x) return;
+  try{ window.KotakNative?.music?.(x.title,x.sub,!au.paused); }catch(_){}
+  if('mediaSession' in navigator){ navigator.mediaSession.metadata=new MediaMetadata({title:x.title,artist:x.sub});
+    for(const [a,k] of [['play','play'],['pause','pause'],['previoustrack','prev'],['nexttrack','next']]) navigator.mediaSession.setActionHandler(a,()=>window.sphMusic(k)); }
+}
+function play(n){
+  if(!queue.length) return; qi=(n+queue.length)%queue.length; const x=queue[qi];
+  stopVoice(); if(blobUrl) URL.revokeObjectURL(blobUrl); blobUrl=x.blob?URL.createObjectURL(x.blob):'';
+  au.src=blobUrl||x.src; au.play().catch(e=>{ if(e.name!=='AbortError') toast('Не играет: '+(e.message||e)); }); sync(); paintList();
+}
+function stop(){ au.pause(); au.removeAttribute('src'); queue=[]; qi=-1; try{ window.KotakNative?.musicStop?.(); }catch(_){} if('mediaSession' in navigator) navigator.mediaSession.metadata=null; paintBar(); paintList(); }
+window.sphMusic=k=>{ if(k==='stop') return stop(); if(!queue[qi]) return;
+  if(k==='next') play(qi+1); else if(k==='prev') play(qi-1); else if(k==='pause') au.pause(); else if(k==='play') au.play().catch(()=>{}); else au.paused?au.play().catch(()=>{}):au.pause(); };
+window.sphMusicPause=()=>{ if(!au.paused) au.pause(); };
+au.onplay=au.onpause=sync;
+au.onended=()=>{ if(!queue[qi]?.live) play(qi+1); };
+au.ontimeupdate=()=>{ const p=$('mu-prog'); if(p) p.style.width=(Number.isFinite(au.duration)&&au.duration>0?au.currentTime/au.duration*100:0)+'%'; };
+au.onerror=()=>{ if(au.getAttribute('src')) toast('Не удалось включить этот трек'); };
+/* звонок (живой поток) ставит музыку на паузу */
+const origPlay=HTMLMediaElement.prototype.play;
+HTMLMediaElement.prototype.play=function(){ if(this!==au&&this.srcObject&&!this.muted) window.sphMusicPause(); return origPlay.call(this); };
+function open(){ const el=page(); if(el.hidden){ openPage(el); load(); } paintBar(); }
+window.addEventListener('popstate',()=>setTimeout(paintBar,0));
+$('m-music').onclick=()=>{ $('menu').hidden=true; open(); };
+})();
+
+/* ---- приём из меню «Поделиться» (только APK) ---- */
+function handleShare(){
+  if(!me||!window.KotakNative?.takeShare) return; let s=''; try{ s=window.KotakNative.takeShare()||''; }catch(e){} if(!s) return;
+  let d; try{ d=JSON.parse(s); }catch(e){ return; }
+  if(!d.text&&!d.files?.length) return toast('Не удалось получить файл (не больше 50 МБ)');
+  document.getElementById('share-sheet')?.remove();
+  const el=document.createElement('div'); el.className='sheet'; el.id='share-sheet';
+  el.innerHTML=`<div class="sheet-body"><h4>Отправить в чат</h4><div class="fl">${chats.filter(c=>!c.gone).map(c=>`<button type="button" data-sc="${esc(c.id)}">${esc(c.title)}</button>`).join('')||'<p class="muted">Нет чатов</p>'}</div><button type="button" class="muted" data-x>Отмена</button></div>`;
+  el.onclick=async e=>{ if(e.target===el||e.target.closest('[data-x]')) return el.remove();
+    const b=e.target.closest('[data-sc]'); if(!b) return; const c=chats.find(x=>String(x.id)===b.dataset.sc); el.remove(); if(!c) return;
+    closeAllPages(); await openChat(c); if(current?.id!==c.id) return;
+    if(d.text){ const t=$('text'); t.value=d.text.slice(0,4000); t.dispatchEvent(new Event('input')); }
+    const media=[];
+    for(const f of d.files||[]){ try{ const blob=await (await fetch(window.Capacitor.convertFileSrc('file://'+f.path))).blob(); const file=new File([blob],f.name,{type:f.type||blob.type});
+        if(/^(image|video)\//.test(file.type)) media.push(file); else await sendDoc(file); }catch(err){ toast('Не удалось открыть файл'); } }
+    if(media.length) medOpen(media);
+  };
+  document.body.appendChild(el);
+}

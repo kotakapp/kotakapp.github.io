@@ -8,18 +8,18 @@
 <meta name="color-scheme" content="dark">
 <title>SPHERA</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="favicon.ico" sizes="any">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
-<link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="favicon.ico?v=0.64.23" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=0.64.23">
+<link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png?v=0.64.23">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=0.64.23">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://ekgnepyxnnebsmrcjqyb.supabase.co" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preload" href="config.js?v=0.64.11" as="script"><link rel="preload" href="i18n.js?v=0.64.11" as="script"><link rel="preload" href="app.js?v=0.64.11" as="script">
+<link rel="preload" href="config.js?v=0.64.23" as="script"><link rel="preload" href="i18n.js?v=0.64.23" as="script"><link rel="preload" href="app.js?v=0.64.23" as="script">
 <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" id="gf">
 <script>(function(l){ l.addEventListener('load',function(){ l.media='all'; }); })(document.getElementById('gf'));</script><noscript><link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="styles.css?v=0.64.11">
+<link rel="stylesheet" href="styles.css?v=0.64.23">
 <style>
   .snowflake {
     position: fixed;
@@ -59,7 +59,7 @@
 <script>
 (function(){try{
   try{ if(localStorage.getItem('kotak_theme')==='light') document.documentElement.classList.add('light'); }catch(e){}
-  var V='0.64.11',k='kotak_ver';
+  var V='0.64.23',k='kotak_ver';
   if(localStorage.getItem(k)!==V){
     localStorage.setItem(k,V);
     var jobs=[];
@@ -73,21 +73,25 @@
 <div class="auth-wrap" id="auth-wrap">
   <form class="auth-card" id="auth-form">
     <div class="logo auth-logo"><img class="logo-img festive-logo" src="logo-mark.png" alt="" width="56" height="54"><span class="wm">S<b>PHERA</b></span></div>
-    <h1 id="auth-title">С возвращением</h1>
-    <p class="muted" id="auth-hint">Войди в свой аккаунт SPHERA</p>
-    <label>Username<input id="auth-username" autocomplete="username" minlength="3" maxlength="24" placeholder="например, alex_01" required></label>
-    <label>Пароль<input id="auth-password" type="password" autocomplete="current-password" minlength="8" maxlength="72" placeholder="От 8 до 72 символов" required></label>
-    <button class="primary" id="auth-submit">Войти</button>
-    <p class="auth-error" id="auth-error" role="alert"></p>
-    <button class="switch-auth" type="button" id="auth-switch">Нет аккаунта? Зарегистрироваться</button>
-    <p class="tiny muted">Регистрация по username. Безопасный вход в экосистему SPHERA.</p>
+    <h1 id="auth-title" hidden>С возвращением</h1>
+    <p id="auth-hint" hidden></p>
+    <div class="auth-box">
+      <div class="auth-seg" id="auth-seg" data-mode="login"><button type="button" data-mode="login" aria-pressed="true">Вход</button><button type="button" data-mode="register" aria-pressed="false">Регистрация</button></div>
+      <div class="af" id="af-name" hidden><input id="auth-name" autocomplete="name" maxlength="40" placeholder="Имя" aria-label="Имя"></div>
+      <div class="af"><input id="auth-username" autocomplete="username" autocapitalize="off" spellcheck="false" minlength="3" maxlength="24" placeholder="Юзернейм" aria-label="Юзернейм" required></div>
+      <div class="af"><input id="auth-password" type="password" autocomplete="current-password" minlength="8" maxlength="72" placeholder="Пароль" aria-label="Пароль" required><button type="button" class="af-eye" data-eye="auth-password">Показать</button></div>
+      <div id="auth-strength" data-score="0" hidden><div class="as-bars"><u></u><u></u><u></u><u></u></div><p id="as-label">Надёжность пароля</p><ul><li id="as-len">8 символов и больше</li><li id="as-mix">буквы и цифры</li><li id="as-extra">большая буква или знак</li></ul></div>
+      <div id="af-pass2" hidden><div class="af"><input id="auth-password2" type="password" autocomplete="new-password" minlength="8" maxlength="72" placeholder="Повторите пароль" aria-label="Повторите пароль"><button type="button" class="af-eye" data-eye="auth-password2">Показать</button></div><p id="as-match"></p></div>
+      <button class="primary" id="auth-submit">Войти</button>
+      <p class="auth-error" id="auth-error" role="alert"></p>
+    </div>
   </form>
 </div>
 <div class="app" id="app" data-view="list" hidden>
   <aside class="side" id="side" data-tab="chats">
     <header class="side-head"><div class="logo"><img class="logo-img festive-logo" src="logo-mark.png" alt="" width="46" height="44"><span class="wm">S<b>PHERA</b></span></div><span class="head-title">Профиль</span>
       <div class="head-btns"><button type="button" class="round" id="h-theme" aria-label="Тема"></button><button type="button" class="round" id="h-menu" aria-label="Меню"><svg viewBox="0 0 24 24" class="fill"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg></button></div>
-      <div class="menu" id="menu" hidden><button type="button" id="m-group">Новая группа</button><button type="button" id="m-fav">Избранное</button><button type="button" id="m-calls">История звонков</button><button type="button" id="m-bud">Мой бюджет</button><button type="button" id="m-settings">Настройки</button></div>
+      <div class="menu" id="menu" hidden><button type="button" id="m-group">Новая группа</button><button type="button" id="m-fav">Избранное</button><button type="button" id="m-calls">История звонков</button><button type="button" id="m-music">Музыка</button><button type="button" id="m-bud">Мой бюджет</button><button type="button" id="m-settings">Настройки</button></div>
     </header>
     <div class="pane" id="pane-chats">
       <div class="str" id="st-row"></div>
@@ -137,7 +141,7 @@
   <main class="chat">
     <div class="empty" id="empty"><img src="logo-mark.png" alt="" width="120" height="116"><p>Выберите чат, чтобы начать</p></div>
     <section class="room" id="room" hidden>
-      <header class="room-head" id="room-head"><button class="back" id="back" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div class="rh-pill"><div class="avatar" id="room-av"></div><div class="rh-t"><div class="title" id="room-title"></div><div class="muted small" id="room-sub">KotakApp</div></div></div><button type="button" class="rsearch" id="rs-btn" aria-label="Поиск по чату"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button></header>
+      <header class="room-head" id="room-head"><button class="back" id="back" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div class="rh-pill"><div class="avatar" id="room-av"></div><div class="rh-t"><div class="title" id="room-title"></div><div class="muted small" id="room-sub">SPHERA</div></div></div><button type="button" class="rsearch" id="rs-btn" aria-label="Поиск по чату"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button></header>
       <div class="flag-chip" id="flag-chip" hidden></div><div class="pin-bar" id="pin-bar" hidden></div>
       <div class="rs-bar" id="rs-bar" hidden><input id="rs-in" type="search" placeholder="Поиск по чату" autocomplete="off" maxlength="60"><button type="button" id="rs-x" aria-label="Закрыть"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="rs-res" id="rs-res"></div></div>
       <div class="mplay" id="mplay" hidden><button type="button" id="mp-pp" aria-label="Пауза/play"></button><div class="mp-t" id="mp-t"></div><button type="button" id="mp-sp">1X</button><button type="button" id="mp-x" aria-label="Закрыть"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -191,7 +195,7 @@
 <div class="sheet" id="rep-sheet" hidden><div class="sheet-body"><h4>Пожаловаться</h4><p class="sub">Выберите причину. Жалоба уйдёт владельцу приложения.</p><button data-r="spam">Спам</button><button data-r="abuse">Оскорбления или травля</button><button data-r="scam">Мошенничество</button><button data-r="inappropriate">Неприемлемый контент</button><button data-r="other">Другое</button><button id="rep-close" class="muted">Отмена</button></div></div>
 <script>
 (function(){
-  var V='0.64.11', st={ok:{},err:[]};
+  var V='0.64.23', st={ok:{},err:[]};
   addEventListener('error',function(e){ st.err.push(e.message||'error'); });
   addEventListener('unhandledrejection',function(e){ st.err.push(String((e.reason&&e.reason.message)||e.reason)); });
   function load(src,ms){ return new Promise(function(res){

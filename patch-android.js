@@ -17,10 +17,18 @@ import org.json.JSONObject;
 public class MainActivity extends BridgeActivity {
   static volatile boolean foreground = false;
   static volatile String pending = "";
+  static volatile String shared = "";
+  static volatile MainActivity self;
+  static void musicCmd(final String cmd) {
+    final MainActivity a = self;
+    if (a == null || !cmd.matches("[a-z]+")) return;
+    a.runOnUiThread(() -> a.getBridge().getWebView().evaluateJavascript("window.sphMusic&&sphMusic('" + cmd + "')", null));
+  }
   volatile float sat = 0, sab = 0;
 
   @Override public void onCreate(Bundle b) {
     super.onCreate(b);
+    self = this;
     android.view.Window win = getWindow();
     win.getDecorView().setSystemUiVisibility(android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE | android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
     win.setStatusBarColor(0); win.setNavigationBarColor(0);
@@ -37,6 +45,9 @@ public class MainActivity extends BridgeActivity {
     });
     getBridge().getWebView().setOverScrollMode(android.view.View.OVER_SCROLL_NEVER);
     getBridge().getWebView().addJavascriptInterface(new Object() {
+      @JavascriptInterface public String takeShare() { String s = shared; shared = ""; return s; }
+      @JavascriptInterface public void music(final String title, final String artist, final boolean playing) { MainActivity.this.runOnUiThread(() -> KotakMusicService.show(MainActivity.this, title, artist, playing)); }
+      @JavascriptInterface public void musicStop() { MainActivity.this.runOnUiThread(() -> MainActivity.this.stopService(new Intent(MainActivity.this, KotakMusicService.class))); }
       @JavascriptInterface public String takeIntent() { String s = pending; pending = ""; return s; }
       @JavascriptInterface public void openAppSettings() { MainActivity.this.runOnUiThread(new Runnable() { public void run() { try { Intent it = new Intent("android.settings.APPLICATION_DETAILS_SETTINGS", Uri.parse("package:" + MainActivity.this.getPackageName())); MainActivity.this.startActivity(it); } catch (Throwable t) { /* ignore */ } } }); }
       @JavascriptInterface public void saveSession(String url, String key, String tok, String uid) { MainActivity.this.getSharedPreferences("kotak_sess", 0).edit().putString("url", url).putString("key", key).putString("tok", tok).putString("uid", uid).apply(); }
@@ -88,6 +99,60 @@ public class MainActivity extends BridgeActivity {
 
   @Override public void onPause() { super.onPause(); foreground = false; }
 
+  @Override public void onDestroy() {
+    if (self == this) { self = null; stopService(new Intent(this, KotakMusicService.class)); }
+    super.onDestroy();
+  }
+
+  // файлы и текст из меню «Поделиться»: только content://, копия во временной папке
+  @SuppressWarnings("deprecation")
+  private void takeShared(Intent i) {
+    final java.util.ArrayList<Uri> uris = new java.util.ArrayList<>();
+    if (Intent.ACTION_SEND_MULTIPLE.equals(i.getAction())) {
+      java.util.ArrayList<Uri> l = i.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
+      if (l != null) uris.addAll(l);
+    } else {
+      Uri u = i.getParcelableExtra(Intent.EXTRA_STREAM);
+      if (u != null) uris.add(u);
+    }
+    final CharSequence text = i.getCharSequenceExtra(Intent.EXTRA_TEXT);
+    new Thread(() -> {
+      try {
+        java.io.File dir = new java.io.File(getCacheDir(), "share");
+        dir.mkdirs();
+        java.io.File[] old = dir.listFiles();
+        if (old != null) for (java.io.File f : old) f.delete();
+        org.json.JSONArray arr = new org.json.JSONArray();
+        for (int n = 0; n < uris.size() && n < 10; n++) {
+          Uri u = uris.get(n);
+          if (u == null || !"content".equals(u.getScheme())) continue;
+          try {
+            String name = "file";
+            try (android.database.Cursor c = getContentResolver().query(u, new String[]{android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+              if (c != null && c.moveToFirst() && c.getString(0) != null) name = c.getString(0);
+            }
+            java.io.File out = new java.io.File(dir, System.currentTimeMillis() + "_" + n);
+            long total = 0;
+            try (java.io.InputStream in = getContentResolver().openInputStream(u); java.io.OutputStream os = new java.io.FileOutputStream(out)) {
+              byte[] buf = new byte[65536];
+              int r;
+              while ((r = in.read(buf)) > 0) {
+                total += r;
+                if (total > 50L * 1024 * 1024) break;
+                os.write(buf, 0, r);
+              }
+            }
+            if (total > 50L * 1024 * 1024) { out.delete(); continue; }
+            String type = getContentResolver().getType(u);
+            arr.put(new JSONObject().put("path", out.getAbsolutePath()).put("name", name).put("type", type == null ? "" : type));
+          } catch (Exception e) { /* пропускаем файл */ }
+        }
+        shared = new JSONObject().put("text", text == null ? "" : text.toString()).put("files", arr).toString();
+        runOnUiThread(() -> getBridge().getWebView().postDelayed(() -> getBridge().getWebView().evaluateJavascript("window.dispatchEvent(new Event('kotak-intent'))", null), 400));
+      } catch (Exception e) { /* ignore */ }
+    }).start();
+  }
+
   @Override public void onStop() {
     super.onStop(); foreground = false;
     // после звонка не держим экран включённым и не показываемся поверх блокировки
@@ -100,6 +165,11 @@ public class MainActivity extends BridgeActivity {
 
   @SuppressWarnings("deprecation")
   private void handle(Intent i) {
+    if (i != null && (Intent.ACTION_SEND.equals(i.getAction()) || Intent.ACTION_SEND_MULTIPLE.equals(i.getAction()))) {
+      if ((i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) takeShared(i);
+      i.setAction(Intent.ACTION_MAIN);
+      return;
+    }
     if (i == null || !i.hasExtra("kotak_type")) return;
     try {
       String type = i.getStringExtra("kotak_type");
@@ -120,6 +190,96 @@ public class MainActivity extends BridgeActivity {
       for (String k : new String[]{"kotak_type", "kotak_action"}) i.removeExtra(k);
       getBridge().getWebView().postDelayed(() -> getBridge().getWebView().evaluateJavascript("window.dispatchEvent(new Event('kotak-intent'))", null), 400);
     } catch (Exception e) { /* ignore */ }
+  }
+}
+`;
+var JAVA_MUSIC=String.raw`package app.sphera.messenger;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.Service;
+import android.content.Context;
+import android.content.Intent;
+import android.media.MediaMetadata;
+import android.media.session.MediaSession;
+import android.media.session.PlaybackState;
+import android.os.Build;
+import android.os.IBinder;
+
+// музыка в фоне: держит приложение живым и показывает кнопки в шторке
+public class KotakMusicService extends Service {
+  private static final String CH = "sphera_music";
+  private static KotakMusicService running;
+  private static String title = "SPHERA", artist = "";
+  private static boolean playing = false;
+  private MediaSession session;
+
+  static void show(Context c, String t, String a, boolean p) {
+    title = t; artist = a; playing = p;
+    try {
+      if (running != null) { running.update(); return; }
+      if (!p) return;
+      Intent i = new Intent(c, KotakMusicService.class);
+      if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i); else c.startService(i);
+    } catch (Throwable e) { /* ignore */ }
+  }
+
+  @Override public IBinder onBind(Intent i) { return null; }
+
+  @Override public void onCreate() {
+    super.onCreate();
+    running = this;
+    if (Build.VERSION.SDK_INT >= 26) getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel(CH, "Музыка", NotificationManager.IMPORTANCE_LOW));
+    session = new MediaSession(this, "sphera");
+    session.setCallback(new MediaSession.Callback() {
+      @Override public void onPlay() { MainActivity.musicCmd("play"); }
+      @Override public void onPause() { MainActivity.musicCmd("pause"); }
+      @Override public void onSkipToNext() { MainActivity.musicCmd("next"); }
+      @Override public void onSkipToPrevious() { MainActivity.musicCmd("prev"); }
+      @Override public void onStop() { MainActivity.musicCmd("stop"); }
+    });
+    session.setActive(true);
+  }
+
+  @Override public int onStartCommand(Intent i, int flags, int startId) {
+    String act = i == null ? null : i.getStringExtra("act");
+    update();
+    if (act != null) MainActivity.musicCmd(act);
+    return START_NOT_STICKY;
+  }
+
+  private Notification.Action button(int icon, String label, String act, int req) {
+    Intent i = new Intent(this, KotakMusicService.class).putExtra("act", act);
+    PendingIntent p = PendingIntent.getService(this, req, i, PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0));
+    return new Notification.Action.Builder(icon, label, p).build();
+  }
+
+  @SuppressWarnings("deprecation")
+  private void update() {
+    session.setMetadata(new MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, title).putString(MediaMetadata.METADATA_KEY_ARTIST, artist).build());
+    session.setPlaybackState(new PlaybackState.Builder()
+        .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS | PlaybackState.ACTION_STOP)
+        .setState(playing ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1f).build());
+    Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, CH) : new Notification.Builder(this);
+    PendingIntent open = PendingIntent.getActivity(this, 90, new Intent(this, MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0));
+    b.setSmallIcon(R.drawable.ic_stat_kotak).setContentTitle(title).setContentText(artist).setContentIntent(open)
+        .setOnlyAlertOnce(true).setOngoing(playing).setVisibility(Notification.VISIBILITY_PUBLIC)
+        .addAction(button(android.R.drawable.ic_media_previous, "Назад", "prev", 91))
+        .addAction(button(playing ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play, playing ? "Пауза" : "Играть", "toggle", 92))
+        .addAction(button(android.R.drawable.ic_media_next, "Дальше", "next", 93))
+        .addAction(button(android.R.drawable.ic_menu_close_clear_cancel, "Выключить", "stop", 94))
+        .setStyle(new Notification.MediaStyle().setMediaSession(session.getSessionToken()).setShowActionsInCompactView(0, 1, 2));
+    startForeground(7701, b.build());
+  }
+
+  @Override public void onTaskRemoved(Intent i) { stopSelf(); }
+
+  @Override public void onDestroy() {
+    running = null;
+    if (session != null) session.release();
+    super.onDestroy();
   }
 }
 `;
@@ -260,7 +420,7 @@ public class KotakMessagingService extends FirebaseMessagingService {
 
   private void showCall(Map<String, String> d) {
     int id = idOf(d.get("cid"));
-    String name = d.get("name") != null ? d.get("name") : "KotakApp";
+    String name = d.get("name") != null ? d.get("name") : "SPHERA";
     String text = d.get("body") != null ? d.get("body") : ("video".equals(d.get("kind")) ? "Входящий видеозвонок" : "Входящий звонок");
     Person caller = person(name, d.get("uid") != null ? d.get("uid") : (d.get("from") != null ? d.get("from") : name), avatar(d.get("avatar")));
     NotificationCompat.Builder b = new NotificationCompat.Builder(this, CH_CALLS)
@@ -282,7 +442,7 @@ public class KotakMessagingService extends FirebaseMessagingService {
 
   private void showMsg(Map<String, String> d) {
     String conv = d.get("conv"); int id = idOf(conv);
-    String sender = d.get("sender") != null ? d.get("sender") : (d.get("title") != null ? d.get("title") : "KotakApp");
+    String sender = d.get("sender") != null ? d.get("sender") : (d.get("title") != null ? d.get("title") : "SPHERA");
     String chat = d.get("chat"); String body = d.get("body") != null ? d.get("body") : "";
     Bitmap av = avatar(d.get("avatar"));
     Person p = person(sender, d.get("uid") != null ? d.get("uid") : (d.get("from") != null ? d.get("from") : sender), av);
@@ -311,7 +471,7 @@ public class KotakMessagingService extends FirebaseMessagingService {
           .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_MARK_AS_READ).setShowsUserInterface(false).build());
     }
     NotificationCompat.Builder sum = new NotificationCompat.Builder(this, CH_MSG)
-        .setSmallIcon(R.drawable.ic_stat_kotak).setColor(COLOR).setContentTitle("KotakApp")
+        .setSmallIcon(R.drawable.ic_stat_kotak).setColor(COLOR).setContentTitle("SPHERA")
         .setGroup(GROUP).setGroupSummary(true).setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN).setAutoCancel(true);
     NotificationManagerCompat nm = NotificationManagerCompat.from(this);
     if (nm.areNotificationsEnabled()) { nm.notify(id, b.build()); nm.notify(SUMMARY_ID, sum.build()); }
@@ -374,7 +534,7 @@ public class KotakActionReceiver extends BroadcastReceiver {
     KotakMessagingService.clear(ctx, conv);
     if ("kotak.REPLY".equals(act) && !ok && text != null && text.length() > 0) {
       Notification n = new NotificationCompat.Builder(ctx, KotakMessagingService.CH_MSG).setSmallIcon(R.drawable.ic_stat_kotak).setColor(KotakMessagingService.COLOR)
-          .setContentTitle("KotakApp").setContentText("Ответ отправится, когда откроете приложение").setAutoCancel(true).setTimeoutAfter(8000).build();
+          .setContentTitle("SPHERA").setContentText("Ответ отправится, когда откроете приложение").setAutoCancel(true).setTimeoutAfter(8000).build();
       if (NotificationManagerCompat.from(ctx).areNotificationsEnabled()) NotificationManagerCompat.from(ctx).notify(conv.hashCode() + 12, n);
     }
   }
@@ -387,7 +547,7 @@ const root=__dirname,A=path.join(root,'android','app');
 const vm=fs.readFileSync(path.join(root,'app.js'),'utf8').match(/APP_VERSION='(\d+)(?:\.(\d+))?(?:\.(\d+))?'/)||[]; const ver=String((+vm[1]||0)*10000+(+vm[2]||0)*100+(+vm[3]||0)||1);
 // манифест
 const mp=path.join(A,'src/main/AndroidManifest.xml'); let m=fs.readFileSync(mp,'utf8');
-const perms=['INTERNET','ACCESS_NETWORK_STATE','CAMERA','RECORD_AUDIO','MODIFY_AUDIO_SETTINGS','POST_NOTIFICATIONS','VIBRATE','WAKE_LOCK','REQUEST_IGNORE_BATTERY_OPTIMIZATIONS'];
+const perms=['INTERNET','ACCESS_NETWORK_STATE','CAMERA','RECORD_AUDIO','MODIFY_AUDIO_SETTINGS','POST_NOTIFICATIONS','VIBRATE','WAKE_LOCK','REQUEST_IGNORE_BATTERY_OPTIMIZATIONS','FOREGROUND_SERVICE','FOREGROUND_SERVICE_MEDIA_PLAYBACK'];
 const add=perms.filter(p=>!m.includes('android.permission.'+p+'"')).map(p=>`    <uses-permission android:name="android.permission.${p}" />`).join('\n');
 m=m.replace('</manifest>',add+'\n    <uses-feature android:name="android.hardware.camera" android:required="false" />\n    <uses-feature android:name="android.hardware.microphone" android:required="false" />\n</manifest>');
 fs.writeFileSync(mp,m);
@@ -418,12 +578,15 @@ fs.writeFileSync(path.join(res,'values/kotak_icon.xml'),'<?xml version="1.0" enc
 
 // ---- v27: нативные push (звонок на экране блокировки, сообщения) ----
 const jd=path.join(A,'src/main/java/app/sphera/messenger'); fs.mkdirSync(jd,{recursive:true});
-fs.writeFileSync(path.join(jd,'MainActivity.java'),JAVA_MAIN); fs.writeFileSync(path.join(jd,'KotakMessagingService.java'),JAVA_SVC); fs.writeFileSync(path.join(jd,'KotakActionReceiver.java'),JAVA_RCV);
+fs.writeFileSync(path.join(jd,'MainActivity.java'),JAVA_MAIN); fs.writeFileSync(path.join(jd,'KotakMusicService.java'),JAVA_MUSIC); fs.writeFileSync(path.join(jd,'KotakMessagingService.java'),JAVA_SVC); fs.writeFileSync(path.join(jd,'KotakActionReceiver.java'),JAVA_RCV);
 let m2=fs.readFileSync(mp,'utf8');
 if(!m2.includes('xmlns:tools')) m2=m2.replace('<manifest ','<manifest xmlns:tools="http://schemas.android.com/tools" ');
 if(!m2.includes('USE_FULL_SCREEN_INTENT')) m2=m2.replace('</manifest>','    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />\n</manifest>');
 if(!m2.includes('KotakActionReceiver')) m2=m2.replace('</application>','    <receiver android:name=".KotakActionReceiver" android:exported="false" />\n</application>');
 if(!m2.includes('KotakMessagingService')) m2=m2.replace('</application>','    <service android:name=".KotakMessagingService" android:exported="false"><intent-filter android:priority="100"><action android:name="com.google.firebase.MESSAGING_EVENT" /></intent-filter></service>\n    <service android:name="com.capacitorjs.plugins.pushnotifications.MessagingService" tools:node="remove" />\n</application>');
+if(!m2.includes('KotakMusicService')) m2=m2.replace('</application>','    <service android:name=".KotakMusicService" android:exported="false" android:foregroundServiceType="mediaPlayback" />\n</application>');
+if(!m2.includes('android.intent.action.SEND')){ const types=['text/plain','image/*','video/*','audio/*'].map(t=>'<data android:mimeType="'+t+'" />').join('');
+  m2=m2.replace('</activity>',['SEND','SEND_MULTIPLE'].map(a=>'    <intent-filter><action android:name="android.intent.action.'+a+'" /><category android:name="android.intent.category.DEFAULT" />'+types+'</intent-filter>\n').join('')+'        </activity>'); }
 m2=m2.replace(/android:allowBackup="true"/,'android:allowBackup="false"'); if(!/android:allowBackup=/.test(m2)) m2=m2.replace('<application','<application android:allowBackup="false"');
 fs.writeFileSync(mp,m2);
 let g2=fs.readFileSync(gp,'utf8');

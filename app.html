@@ -2,6 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com; script-src-attr 'none'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#050914">
 <meta name="color-scheme" content="dark">
@@ -15,9 +16,10 @@
 <link rel="preconnect" href="https://ekgnepyxnnebsmrcjqyb.supabase.co" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preload" href="config.js?v=0.64.2" as="script"><link rel="preload" href="i18n.js?v=0.64.2" as="script"><link rel="preload" href="app.js?v=0.64.2" as="script">
-<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="styles.css?v=0.64.2">
+<link rel="preload" href="config.js?v=0.64.3" as="script"><link rel="preload" href="i18n.js?v=0.64.3" as="script"><link rel="preload" href="app.js?v=0.64.3" as="script">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" id="gf">
+<script>(function(l){ l.addEventListener('load',function(){ l.media='all'; }); })(document.getElementById('gf'));</script><noscript><link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
+<link rel="stylesheet" href="styles.css?v=0.64.3">
 <style>
   .snowflake {
     position: fixed;
@@ -57,7 +59,7 @@
 <script>
 (function(){try{
   try{ if(localStorage.getItem('kotak_theme')==='light') document.documentElement.classList.add('light'); }catch(e){}
-  var V='0.64.2',k='kotak_ver';
+  var V='0.64.3',k='kotak_ver';
   if(localStorage.getItem(k)!==V){
     localStorage.setItem(k,V);
     var jobs=[];
@@ -189,7 +191,7 @@
 <div class="sheet" id="rep-sheet" hidden><div class="sheet-body"><h4>Пожаловаться</h4><p class="sub">Выберите причину. Жалоба уйдёт владельцу приложения.</p><button data-r="spam">Спам</button><button data-r="abuse">Оскорбления или травля</button><button data-r="scam">Мошенничество</button><button data-r="inappropriate">Неприемлемый контент</button><button data-r="other">Другое</button><button id="rep-close" class="muted">Отмена</button></div></div>
 <script>
 (function(){
-  var V='0.64.2', st={ok:{},err:[]};
+  var V='0.64.3', st={ok:{},err:[]};
   addEventListener('error',function(e){ st.err.push(e.message||'error'); });
   addEventListener('unhandledrejection',function(e){ st.err.push(String((e.reason&&e.reason.message)||e.reason)); });
   function load(src,ms){ return new Promise(function(res){
@@ -207,7 +209,8 @@
   setTimeout(function(){
     var b=document.getElementById('boot'); if(!b||b.hidden) return;
     var d=Object.keys(st.ok).map(function(k){ return k+': '+(st.ok[k]?'ok':'нет'); }).join(', ')+'; supabase: '+(window.supabase?'ok':'нет')+(st.err.length?'; ошибка: '+st.err[0]:'');
-    b.innerHTML='<div style="text-align:center;padding:24px;color:#aaa;font:14px/1.5 sans-serif">Не удалось запустить приложение.<br><small>'+d.replace(/</g,'&lt;')+'</small><br><br><button onclick="location.reload()" style="padding:12px 22px;border-radius:12px;background:#fff;color:#000;font-weight:600">Перезагрузить</button></div>';
+    b.innerHTML='<div style="text-align:center;padding:24px;color:#aaa;font:14px/1.5 sans-serif">Не удалось запустить приложение.<br><small>'+d.replace(/</g,'&lt;')+'</small><br><br><button id="boot-reload" style="padding:12px 22px;border-radius:12px;background:#fff;color:#000;font-weight:600">Перезагрузить</button></div>';
+    document.getElementById('boot-reload').addEventListener('click',function(){ location.reload(); });
   },14000);
 })();
 </script>

@@ -45,6 +45,8 @@ async function toUser(uid: string, mk: (lang?: string) => Record<string, string>
 }
 const blocked = async (a: string, b: string) => { const { data } = await sb.from('blocks').select('blocker_id').or(`and(blocker_id.eq.${a},blocked_id.eq.${b}),and(blocker_id.eq.${b},blocked_id.eq.${a})`).limit(1); return !!data?.length; };
 
+const calls = new Map<string, number[]>();
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   try {
@@ -75,6 +77,17 @@ Deno.serve(async (req) => {
     if (b.type === 'call' || b.type === 'call_end') {
       if (!b.to || !b.cid || b.to === me.id) return json({ error: 'bad' }, 400);
       if (await blocked(me.id, b.to)) return json({ sent: 0 });
+      // звонить можно только тому, с кем есть общий чат
+      const { data: mine } = await sb.from('conversation_members').select('conversation_id').eq('user_id', me.id);
+      const ids = (mine || []).map((r: any) => r.conversation_id);
+      const { data: shared } = await sb.from('conversation_members').select('conversation_id').eq('user_id', b.to).in('conversation_id', ids).limit(1);
+      if (!shared?.length) return json({ sent: 0 });
+      // не больше 6 новых вызовов в минуту с одного аккаунта (в пределах одного экземпляра функции)
+      if (b.type === 'call') {
+        const now = Date.now(), list = (calls.get(me.id) || []).filter((t) => now - t < 60000);
+        if (list.length >= 6) return json({ error: 'rate' }, 429);
+        calls.set(me.id, [...list, now]);
+      }
       const { data: p } = await sb.from('profiles').select('display_name,username,avatar_url').eq('id', me.id).maybeSingle();
       const name = p?.display_name || p?.username || 'KotakApp';
       const sent = await toUser(b.to, (l) => {

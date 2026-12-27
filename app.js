@@ -10,11 +10,13 @@ let me = null, chats = [], current = null, replyTo = null, target = null, channe
 let authMode = 'login';
 let reactions = [], msgMap = new Map(), reactWarned = false;
 let hiddenIds = new Set(), editing = null;
+const stBg = b => stBgs.includes(b) ? b : stBgs[0];
+const safeAv = u => /^https:\/\/[^\s'"()\\<>]+$/.test(String(u||'')) ? String(u) : '';
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const initials = value => (String(value || '?').trim()[0] || '?').toUpperCase();
 const avCls = v => 'c'+([...String(v||'?')].reduce((a,c)=>a+c.charCodeAt(0),0)%6);
-const avatar = (name,dot=false,url='',own=false,uid='') => url?`<div class="avatar photo${own?' owner'+pinkCls(own):''}${stCls(uid)}"${stAttr(uid)} style="background-image:url('${esc(url)}')">${dot?'<span class="dot"></span>':''}</div>`:`<div class="avatar ${avCls(name)}${own?' owner'+pinkCls(own):''}${stCls(uid)}"${stAttr(uid)}>${esc(initials(name))}${dot?'<span class="dot"></span>':''}</div>`;
-const setAv = (id,name,extra='',url='',own=false) => { const el=$(id); el.className=('avatar '+extra+(own?' owner'+pinkCls(own)+' ':' ')+' '+(url?'photo':avCls(name))).replace(/\s+/g,' ').trim(); el.style.backgroundImage=url?`url("${url}")`:''; el.textContent=url?'':initials(name); };
+const avatar = (name,dot=false,url='',own=false,uid='') => (url=safeAv(url))?`<div class="avatar photo${own?' owner'+pinkCls(own):''}${stCls(uid)}"${stAttr(uid)} style="background-image:url('${esc(url)}')">${dot?'<span class="dot"></span>':''}</div>`:`<div class="avatar ${avCls(name)}${own?' owner'+pinkCls(own):''}${stCls(uid)}"${stAttr(uid)}>${esc(initials(name))}${dot?'<span class="dot"></span>':''}</div>`;
+const setAv = (id,name,extra='',url='',own=false) => { const el=$(id); url=safeAv(url); el.className=('avatar '+extra+(own?' owner'+pinkCls(own)+' ':' ')+' '+(url?'photo':avCls(name))).replace(/\s+/g,' ').trim(); el.style.backgroundImage=url?`url("${url}")`:''; el.textContent=url?'':initials(name); };
 
 /* ---- v24: чужие истории: кружок у аватарки и просмотр ---- */
 let storiesBy={}; const seenKey='kt_seen_stories';
@@ -203,7 +205,7 @@ function showUpdateModal(apkUrl,version){
     m=document.createElement('div');
     m.id='update-modal';
     m.className='own-ov';
-    m.innerHTML=`<div class="own-card" role="dialog" aria-modal="true"><div class="own-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></div><h3>Требуется обновление SPHERA</h3><p>Администратор выпустил новую версию приложения (${version||'26.0.0'}). Для продолжения работы необходимо обновить приложение.</p><a class="own-btn pri" href="${apkUrl||'https://github.com/kotakapp/kotakapp.github.io/raw/main/KotakApp-release.apk'}" target="_blank" rel="noopener">Скачать APK</a><button class="own-x" type="button" onclick="document.getElementById('update-modal').hidden=true" style="background:none;color:var(--mu);margin-top:8px">Позже</button></div>`;
+    m.innerHTML=`<div class="own-card" role="dialog" aria-modal="true"><div class="own-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></div><h3>Требуется обновление SPHERA</h3><p>Администратор выпустил новую версию приложения (${esc(version||'26.0.0')}). Для продолжения работы необходимо обновить приложение.</p><a class="own-btn pri" href="${apkUrl||'https://github.com/kotakapp/kotakapp.github.io/raw/main/KotakApp-release.apk'}" target="_blank" rel="noopener">Скачать APK</a><button class="own-x" type="button" onclick="document.getElementById('update-modal').hidden=true" style="background:none;color:var(--mu);margin-top:8px">Позже</button></div>`;
     document.body.appendChild(m);
   }
   m.hidden=false;
@@ -1907,7 +1909,7 @@ async function togglePush(){
     toast('Уведомления включены'); updatePushBtn();
   }catch(e){ toast('Уведомления: '+(e.message||e)); }
 }
-const APP_VERSION='0.64.2';
+const APP_VERSION='0.64.3';
 async function runDiag(){
   const out=[]; const t=async(name,fn)=>{ try{ const r=await fn(); out.push((r&&r.error?'[FAIL] ':'[OK] ')+name+(r&&r.error?': '+r.error.message:'')); }catch(e){ out.push('[FAIL] '+name+': '+(e.message||e)); } };
   await t('messages.reply_to_id',()=>client.from('messages').select('id,reply_to_id').limit(1));
@@ -2389,7 +2391,7 @@ function renderStories(err){
   $('pe-s').textContent=err?'Нужно выполнить SQL для историй ('+err+')':stTab==='arc'?'Здесь ваши истории хранятся 15 дней':'История видна друзьям 24 часа, потом попадает в архив';
   document.querySelector('.pempty').hidden=!!list.length&&!err;
   $('p-add').hidden=stTab==='arc'||!!err; $('p-add').textContent='+ Добавить историю';
-  $('st-grid').innerHTML=list.map((x,i)=>`<button type="button" class="stt" data-i="${i}">${x.kind==='text'?`<div class="stx" style="background:${x.bg||stBgs[0]}">${esc((x.text||'').slice(0,80))}</div>`:`<div class="stm" data-path="${esc(x.media_path)}" data-k="${x.kind}"></div>${x.kind==='video'?'<i class="stp"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></i>':''}`}<small>${stTab==='arc'?stWhen(x):stLeft(x)}</small></button>`).join('');
+  $('st-grid').innerHTML=list.map((x,i)=>`<button type="button" class="stt" data-i="${i}">${x.kind==='text'?`<div class="stx" style="background:${stBg(x.bg)}">${esc((x.text||'').slice(0,80))}</div>`:`<div class="stm" data-path="${esc(x.media_path)}" data-k="${x.kind}"></div>${x.kind==='video'?'<i class="stp"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></i>':''}`}<small>${stTab==='arc'?stWhen(x):stLeft(x)}</small></button>`).join('');
   $('st-grid')._list=list; $('me-av').classList.toggle('st-new',act.length>0);
   $('st-grid').querySelectorAll('.stm').forEach(async el=>{ try{ const u=await storyUrl(el.dataset.path); if(el.dataset.k==='video'){ el.innerHTML=`<video muted playsinline preload="metadata" src="${esc(u)}#t=0.1"></video>`; } else el.style.backgroundImage=`url("${u}")`; }catch(e){} });
 }
@@ -2407,7 +2409,7 @@ function closeStoryCore(){ const ov=document.getElementById('sv'); if(ov){ ov.qu
 function renderStoryView(){
   const ov=document.getElementById('sv'); if(!ov||!stView) return; const {list,i}=stView, x=list[i]; markSeen(x.id);
   const prog=list.map((_,k)=>`<i class="${k<i?'d':k===i?'c':''}"></i>`).join('');
-  const body=x.kind==='text'?`<div class="svt" style="background:${x.bg||stBgs[0]}"><p>${esc(x.text||'')}</p></div>`:`<div class="svm" id="sv-m"></div>${x.text?`<div class="svc">${esc(x.text)}</div>`:''}`;
+  const body=x.kind==='text'?`<div class="svt" style="background:${stBg(x.bg)}"><p>${esc(x.text||'')}</p></div>`:`<div class="svm" id="sv-m"></div>${x.text?`<div class="svc">${esc(x.text)}</div>`:''}`;
   ov.innerHTML=`<div class="svp">${prog}</div><div class="svh"><b>${esc(stView.name)}</b><span>${stAge(x)<DAY?stLeft(x):stWhen(x)}</span>${stView.own?`<button type="button" data-sv="del" aria-label="Удалить">${icn('trash')}</button>`:''}<button type="button" data-sv="close" aria-label="Закрыть">${icn('close')}</button></div>${body}`;
   if(x.kind!=='text') storyUrl(x.media_path).then(u=>{ const m=document.getElementById('sv-m'); if(!m||stView?.list[stView.i]!==x) return; m.innerHTML=x.kind==='video'?`<video src="${esc(u)}" controls autoplay playsinline></video>`:`<img decoding="async" src="${esc(u)}" alt="История">`; }).catch(()=>{ const m=document.getElementById('sv-m'); if(m) m.textContent='Файл недоступен'; });
 }
@@ -2880,7 +2882,7 @@ const isHid=id=>hidList().includes(String(id));
 const shaPin=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('kotak:'+s)))].map(x=>x.toString(16).padStart(2,'0')).join('');
 async function hcRender(){ const box=$('hc-box'); if(!box) return; const pin=pref('hpin','');
   if(!pin){ box.innerHTML='<p>Придумай код (4–8 цифр)</p><input id="hc-in" type="password" inputmode="numeric" maxlength="8" autocomplete="off"><button type="button" class="primary" id="hc-ok" style="margin-top:12px;width:100%">Задать код</button>'; $('hc-ok').onclick=async()=>{ const v=$('hc-in').value.trim(); if(!/^\d{4,8}$/.test(v)) return toast('Код: 4–8 цифр'); setPref('hpin',await shaPin(v)); hcUnlocked=true; hcRender(); toast('Код задан'); }; return; }
-  if(!hcUnlocked){ box.innerHTML='<p>Введи код</p><input id="hc-in" type="password" inputmode="numeric" maxlength="8" autocomplete="off"><button type="button" class="primary" id="hc-ok" style="margin-top:12px;width:100%">Открыть</button>'; $('hc-ok').onclick=async()=>{ if(await shaPin($('hc-in').value.trim())===pin){ hcUnlocked=true; hcRender(); } else toast('Неверный код'); }; return; }
+  if(!hcUnlocked){ box.innerHTML='<p>Введи код</p><input id="hc-in" type="password" inputmode="numeric" maxlength="8" autocomplete="off"><button type="button" class="primary" id="hc-ok" style="margin-top:12px;width:100%">Открыть</button>'; $('hc-ok').onclick=async()=>{ const [n,until]=pref('hpin_try','0:0').split(':').map(Number); if(Date.now()<until) return toast('Слишком много попыток. Подожди 5 минут'); if(await shaPin($('hc-in').value.trim())===pin){ setPref('hpin_try','0:0'); hcUnlocked=true; hcRender(); } else { setPref('hpin_try',n>=4?'0:'+(Date.now()+300000):(n+1)+':0'); toast('Неверный код'); } }; return; }
   const hs=chats.filter(c=>isHid(c.id));
   box.innerHTML=(hs.length?hs.map(c=>`<div class="hc-it"><button type="button" data-hc="${esc(c.id)}">${esc(c.title)}</button><button type="button" data-un="${esc(c.id)}">Показать</button></div>`).join(''):'<p class="muted">Скрытых чатов нет</p>')+'<button type="button" class="primary" id="hc-reset" style="margin-top:14px;width:100%">Сбросить код и показать все чаты</button>';
   box.onclick=e=>{ const o=e.target.closest('[data-hc]'), u=e.target.closest('[data-un]');
@@ -3031,7 +3033,7 @@ function svShow(){
   const E=s.q[s.u], list=E.list, x=list[s.i]; Object.assign(s,{list,own:E.own,name:E.name,t:0,last:0,dur:STDUR,paused:false,ready:false,vid:null,x}); ov.classList.remove('hold'); markSeen(x.id);
   if(!E.own&&!stSeenViews.has(x.id)){ stSeenViews.add(x.id); client.from('story_views').insert({story_id:String(x.id),viewer_id:me.id}).then(()=>{},()=>{}); }
   const bars=list.map((_,k)=>`<i class="${k<s.i?'d':k===s.i?'c':''}"><u></u></i>`).join('');
-  const isV=x.kind==='video', body=x.kind==='text'?`<div class="svt" style="background:${x.bg||stBgs[0]}"><p>${esc(x.text||'')}</p></div>`:`<div class="svm" id="sv-m"></div>${x.text?`<div class="svc">${esc(x.text)}</div>`:''}<div class="svl" id="sv-l"><i></i></div>`;
+  const isV=x.kind==='video', body=x.kind==='text'?`<div class="svt" style="background:${stBg(x.bg)}"><p>${esc(x.text||'')}</p></div>`:`<div class="svm" id="sv-m"></div>${x.text?`<div class="svc">${esc(x.text)}</div>`:''}<div class="svl" id="sv-l"><i></i></div>`;
   ov.innerHTML=`<div class="svp">${bars}</div><div class="svh">${avatar(E.name,false,E.av)}<div class="svn"><b>${esc(E.name)}</b><span>${stAge(x)<DAY?stAgo(x):stWhen(x)}</span></div>${isV?`<button type="button" data-sv="snd" class="${stMuted?'off':''}" aria-label="Звук"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="w" d="M16 8.500a5 5 0 0 1 0 7M18.500 6a8.500 8.500 0 0 1 0 12"/></svg></button>`:''}${E.own?`<button type="button" data-sv="del" aria-label="Удалить">${icn('trash')}</button>`:''}<button type="button" data-sv="close" aria-label="Закрыть">${icn('close')}</button></div>${body}${E.own?`<div class="svb"><button type="button" data-sv="views" id="sv-v">${icn('eye')}<b>0</b></button></div>`:`<div class="svb svrb"><input id="sv-rp" maxlength="500" placeholder="Ответить…" autocomplete="off"><button type="button" data-sv="send" id="sv-snd" hidden>➤</button><button type="button" data-sv="heart" aria-label="Нравится">❤️</button></div>`}`;
   { const ri=document.getElementById('sv-rp'); if(ri){ ri.onfocus=()=>svPause(true); ri.onblur=()=>setTimeout(()=>{ if(document.activeElement!==ri&&!document.getElementById('svs')) svPause(false); },150); ri.oninput=()=>{ const b=document.getElementById('sv-snd'); if(b) b.hidden=!ri.value.trim(); }; ri.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); svReply(); } }; } }
   if(E.own) client.from('story_views').select('viewer_id',{count:'exact',head:true}).eq('story_id',String(x.id)).then(r=>{ const b=document.querySelector('#sv-v b'); if(b&&s.x===x&&typeof r.count==='number') b.textContent=r.count; },()=>{});

@@ -1909,7 +1909,7 @@ async function togglePush(){
     toast('Уведомления включены'); updatePushBtn();
   }catch(e){ toast('Уведомления: '+(e.message||e)); }
 }
-const APP_VERSION='0.64.6';
+const APP_VERSION='0.64.7';
 async function runDiag(){
   const out=[]; const t=async(name,fn)=>{ try{ const r=await fn(); out.push((r&&r.error?'[FAIL] ':'[OK] ')+name+(r&&r.error?': '+r.error.message:'')); }catch(e){ out.push('[FAIL] '+name+': '+(e.message||e)); } };
   await t('messages.reply_to_id',()=>client.from('messages').select('id,reply_to_id').limit(1));
@@ -1978,6 +1978,7 @@ function applyPrefs(){
   else{ const w=(lt?WALLS_L:WALLS).find(x=>x[0]===wid); if(w&&w[2]) bg=w[2]; }
   de.style.setProperty('--wp',bg); paintTheme();
   document.querySelector('meta[name=theme-color]')?.setAttribute('content',ctBg||(cl?'#f2f2f7':am?'#000000':'#050914'));
+  try{ window.KotakNative?.bars?.(ctBg||(cl?'#f2f2f7':am?'#000000':'#050914')); }catch(e){}
   document.querySelector('meta[name=color-scheme]')?.setAttribute('content',cl?'light':'dark');
 }
 function pickWallpaper(){
@@ -2113,7 +2114,7 @@ SETTINGS.push(
 applyPrefs();
 const swOn=a=>a==='push'?pushOn:a==='classic'?pref('classic','0')==='1':a==='winter'?pref('winter','1')==='1':pref(a,SWD[a])==='1';
 function rowHtml(r){
-  if(r.seg){ const f=pref(r.seg,SEGD[r.seg]); return `<div class="srow"><span class="tx">${r.t}</span><span class="segs">${SEGS[r.seg].map(([k,n])=>`<button type="button" data-seg="${r.seg}" data-v="${k}" class="${f===k?'on':''}">${n}</button>`).join('')}</span></div>`; }
+  if(r.seg){ const f=pref(r.seg,SEGD[r.seg]); return `<div class="srow seg-row"><span class="tx">${r.t}</span><span class="segs">${SEGS[r.seg].map(([k,n])=>`<button type="button" data-seg="${r.seg}" data-v="${k}" class="${f===k?'on':''}">${n}</button>`).join('')}</span></div>`; }
   const ic=r.i?`<span class="ic">${ico(r.i)}</span>`:'';
   let right='';
   if(r.soon) right=(r.v?`<span class="val">${r.v}</span>`:'')+'<span class="pill">Скоро</span>'+(r.sw?'<span class="sw"></span>':'');

@@ -1459,3 +1459,12 @@ html:not([data-wp]) .msgs{background:var(--bg)}
 
 /* 0.64.5: отступы под шапку и поле ввода (их перебивало общее правило .msgs{padding}) */
 .room .msgs{padding-top:calc(var(--hh,60px) + 8px);padding-bottom:calc(var(--ch,64px) + 8px)}
+
+/* 0.64.7: кнопки под названием, значок в превью, полоса прокрутки, снег на светлой теме */
+.srow.seg-row{flex-direction:column;align-items:stretch;gap:10px;height:auto}
+.srow.seg-row .tx{flex:none}
+.srow.seg-row .segs{flex-wrap:nowrap}
+.srow.seg-row .segs button{flex:1;min-width:0;padding:10px 4px}
+.item .last .ic{display:inline-block}
+@media (pointer:coarse){::-webkit-scrollbar{display:none}}
+html.light .snowflake{background:#9cc7f5;box-shadow:0 0 6px #9cc7f5}

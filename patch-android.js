@@ -24,6 +24,16 @@ public class MainActivity extends BridgeActivity {
       @JavascriptInterface public String takeIntent() { String s = pending; pending = ""; return s; }
       @JavascriptInterface public void openAppSettings() { MainActivity.this.runOnUiThread(new Runnable() { public void run() { try { Intent it = new Intent("android.settings.APPLICATION_DETAILS_SETTINGS", Uri.parse("package:" + MainActivity.this.getPackageName())); MainActivity.this.startActivity(it); } catch (Throwable t) { /* ignore */ } } }); }
       @JavascriptInterface public void saveSession(String url, String key, String tok, String uid) { MainActivity.this.getSharedPreferences("kotak_sess", 0).edit().putString("url", url).putString("key", key).putString("tok", tok).putString("uid", uid).apply(); }
+      @JavascriptInterface public void bars(final String color) { MainActivity.this.runOnUiThread(new Runnable() { public void run() { try {
+        int c = android.graphics.Color.parseColor(color);
+        android.view.Window w = MainActivity.this.getWindow();
+        w.setStatusBarColor(c); w.setNavigationBarColor(c);
+        w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(c));
+        boolean light = android.graphics.Color.red(c) * 0.299 + android.graphics.Color.green(c) * 0.587 + android.graphics.Color.blue(c) * 0.114 > 150;
+        int mask = android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        int f = w.getDecorView().getSystemUiVisibility();
+        w.getDecorView().setSystemUiVisibility(light ? (f | mask) : (f & ~mask));
+      } catch (Throwable t) {} } }); }
       @JavascriptInterface public void cancelConv(String conv) { if (conv != null) KotakMessagingService.clear(MainActivity.this, conv); }
       @JavascriptInterface public String takeOutbox() { SharedPreferences sp = MainActivity.this.getSharedPreferences("kotak_sess", 0); String o = sp.getString("outbox", ""); if (o.length() > 0) sp.edit().remove("outbox").apply(); return o; }
       @JavascriptInterface public void secure(final boolean on) { MainActivity.this.runOnUiThread(new Runnable() { public void run() { if (on) MainActivity.this.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE); else MainActivity.this.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE); } }); }

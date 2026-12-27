@@ -1909,7 +1909,7 @@ async function togglePush(){
     toast('Уведомления включены'); updatePushBtn();
   }catch(e){ toast('Уведомления: '+(e.message||e)); }
 }
-const APP_VERSION='0.64.8';
+const APP_VERSION='0.64.9';
 async function runDiag(){
   const out=[]; const t=async(name,fn)=>{ try{ const r=await fn(); out.push((r&&r.error?'[FAIL] ':'[OK] ')+name+(r&&r.error?': '+r.error.message:'')); }catch(e){ out.push('[FAIL] '+name+': '+(e.message||e)); } };
   await t('messages.reply_to_id',()=>client.from('messages').select('id,reply_to_id').limit(1));
@@ -1978,6 +1978,7 @@ function applyPrefs(){
   else{ const w=(lt?WALLS_L:WALLS).find(x=>x[0]===wid); if(w&&w[2]) bg=w[2]; }
   de.style.setProperty('--wp',bg); paintTheme();
   document.querySelector('meta[name=theme-color]')?.setAttribute('content',ctBg||(cl?'#f2f2f7':am?'#000000':'#050914'));
+  try{ const i=window.KotakNative?.insets?.(); if(i) spheraInsets(...i.split(',').map(Number)); }catch(e){}
   try{ window.KotakNative?.bars?.(ctBg||(cl?'#f2f2f7':am?'#000000':'#050914')); }catch(e){}
   document.querySelector('meta[name=color-scheme]')?.setAttribute('content',cl?'light':'dark');
 }
@@ -3495,3 +3496,6 @@ document.addEventListener('click',e=>{
   const m=msgMap.get(b.dataset.plok); if(!m) return; let d; try{ d=JSON.parse(String(m.content).slice(9)); }catch(x){ return; }
   d.k=String(d.k||m.id); if(budAddPlan(d)){ const s=plnOkSet(); s.add(d.k); try{ localStorage.setItem(PLN_OK,JSON.stringify([...s].slice(-200))); }catch(x){} toast('Добавлено · напомним'); b.outerHTML='<div class="bw-f">✓ В ваших планах · напомним</div>'; }
 },true);
+
+/* 0.64.9: APK на весь экран — высоту системных полос передаёт Android */
+function spheraInsets(t,b){ const d=document.documentElement; d.classList.add('edge'); d.style.setProperty('--sat',t+'px'); d.style.setProperty('--sab',b+'px'); }

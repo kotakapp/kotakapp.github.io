@@ -1483,3 +1483,9 @@ html body #composer #stk-btn,html body #composer #attach{width:44px;height:44px;
 html body #composer #mic,html body #composer #send-btn{width:40px;height:40px;margin:2px;flex:none;border-radius:50%;background:var(--pr);color:#fff;box-shadow:none}
 html body #composer [hidden]{display:none}
 html body #room-head{border:0}
+
+/* 0.64.9: на весь экран (только APK) */
+html.edge #app{box-sizing:border-box;padding-top:var(--sat);padding-bottom:var(--sab)}
+html.edge #app[data-view="room"]{padding:0}
+html.edge body #app[data-view="room"] #room-head{padding-top:calc(var(--sat) + 8px)}
+html.edge body #app[data-view="room"] #composer{padding-bottom:calc(8px + var(--sab))}

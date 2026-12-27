@@ -3,6 +3,8 @@ on:
   workflow_dispatch:
   push:
     tags: ['v*']
+permissions:
+  contents: write
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -45,3 +47,10 @@ jobs:
             KotakApp-debug.apk
             KotakApp-release.apk
           if-no-files-found: ignore
+      - name: APK в Releases (скачивается без архива)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -f KotakApp-release.apk ]; then
+            gh release create "apk-${{ github.run_number }}" KotakApp-release.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "SPHERA APK ${{ github.run_number }}" --notes "Приложение для Android"
+          fi

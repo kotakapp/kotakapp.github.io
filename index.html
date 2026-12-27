@@ -569,7 +569,7 @@
         <h1>Твой выбор среди мессенджеров.</h1>
         <p class="hero-sub">Общение без лишнего шума и номеров. Моментальная синхронизация, вход по логину и веб-версия.</p>
         <div class="hero-cta">
-          <a class="btn btn-primary" href="sphera-v1.0.apk" download>Скачать APK v1.0 (20 МБ)</a>
+          <a class="btn btn-primary" href="https://github.com/kotakapp/kotakapp.github.io/releases/latest/download/KotakApp-release.apk" download>Скачать APK (14 МБ)</a>
           <a class="btn btn-secondary" href="app.html" target="_blank" rel="noopener">Открыть в браузере</a>
         </div>
         <div class="security-banner">
@@ -593,16 +593,10 @@
               <h3>SPHERA для Android</h3>
               <p>Нативный клиент с пуш-уведомлениями, историями и встроенным финансовым учетом.</p>
               <div class="meta">
-                v1.0 · 20 МБ · Android 8.0+<br>
-              </div>
-              <div class="qr-row">
-                <div class="qr-box" aria-hidden="true">
-                  <svg viewBox="0 0 24 24"><path fill="currentColor" d="M2 2h8v8H2V2zm2 2v4h4V4H4zm8-2h8v8h-8V2zm2 2v4h4V4h-4zM2 14h8v8H2v-8zm2 2v4h4v-4H4zm12-2h2v2h-2v-2zm4 0h2v2h-2v-2zm-4 4h2v2h-2v-2zm4 0h2v2h-2v-2zm-8-2h2v4h-2v-4zm6 2h2v2h-2v-2zm-2 2h2v2h-2v-2z"/></svg>
-                </div>
-                <div class="qr-text">Сканируйте камеру для быстрой загрузки APK на смартфон</div>
+                v0.64 · 14 МБ · Android 8.0+<br>
               </div>
             </div>
-            <a class="btn btn-primary" href="sphera-v1.0.apk" download>Скачать APK v1.0</a>
+            <a class="btn btn-primary" href="https://github.com/kotakapp/kotakapp.github.io/releases/latest/download/KotakApp-release.apk" download>Скачать APK</a>
           </article>
 
           <article class="card">
@@ -611,7 +605,6 @@
               <h3>Windows</h3>
               <p>Десктопный клиент под Windows в активной разработке. Воспользуйтесь веб-версией прямо сейчас.</p>
             </div>
-            <button class="btn btn-secondary trigger-release" data-platform="Windows">🔔 Следить за релизом</button>
           </article>
 
           <article class="card">
@@ -620,7 +613,6 @@
               <h3>Linux (Debian)</h3>
               <p>Пакеты под Debian/Ubuntu (AppImage и .deb) появятся в следующих обновлениях экосистемы.</p>
             </div>
-            <button class="btn btn-secondary trigger-release" data-platform="Linux / Debian">🔔 Следить за релизом</button>
           </article>
         </div>
       </div>
@@ -659,14 +651,14 @@
             <div class="feed-dot">04</div>
             <div>
               <div class="feed-title">Вход по username без номеров</div>
-              <div class="feed-desc">Полная конфиденциальность: никакой привязки к сим-картам и персональным телефонным номерам.</div>
+              <div class="feed-desc">Никакой привязки к сим-картам и персональным телефонным номерам.</div>
             </div>
           </div>
           <div class="feed-item">
             <div class="feed-dot">05</div>
             <div>
               <div class="feed-title">Истории и групповые чаты</div>
-              <div class="feed-desc">Публикуйте моменты на 24 часа и общайтесь в защищенных групповых чатах без ограничений.</div>
+              <div class="feed-desc">Публикуйте моменты на 24 часа и общайтесь в групповых чатах без ограничений.</div>
             </div>
           </div>
         </div>
@@ -729,11 +721,11 @@
     });
 
     document.getElementById("open-privacy").onclick = () => {
-      showModal("Политика конфиденциальности", "SPHERA уважает вашу приватность. Мессенджер не требует номер телефона, не передает персональные данные третьим лицам и использует сквозное шифрование для всех сообщений и финансовых заметок.");
+      showModal("Политика конфиденциальности", "SPHERA уважает вашу приватность. Мессенджер не требует номер телефона, Сообщения хранятся на сервере и сейчас не защищены сквозным шифрованием. База, файлы и вход работают через Supabase, сайт размещён на GitHub Pages.");
     };
 
     document.getElementById("open-contacts").onclick = () => {
-      showModal("Контакты и поддержка", "Связаться с командой разработки SPHERA можно через официальный Telegram-канал экосистемы или по электронной почте support@sphera.messenger.");
+      showModal("Контакты и поддержка", "Telegram-канал: t.me/kotak_app. Разработчик: t.me/parabellumkz. Или в приложении: Настройки → О приложении → Поддержка.");
     };
 
     // Falling snow & Winter mode

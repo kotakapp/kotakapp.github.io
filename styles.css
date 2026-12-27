@@ -1496,3 +1496,6 @@ html body #composer #stk-btn,html body #composer #attach{margin:2px 0}
 html body #composer textarea,html body #composer #recbar{min-height:48px;margin:0}
 html body #composer textarea{padding-top:13px;padding-bottom:13px}
 html body #composer{padding-bottom:calc(8px + var(--sab,0px))}
+
+/* 0.64.11: в чате без растягивания при потягивании за край */
+.msgs{overscroll-behavior:none}

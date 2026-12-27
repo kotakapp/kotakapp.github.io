@@ -175,40 +175,56 @@ async function loadSession() {
   startUpdateListener();
 }
 
-let updateCh=null;
+/* 0.64.11: баннер обновления — только в APK, версии лежат в таблице app_release */
+let updateCh=null, updateLater='';
+const APK_PAGE='https://kotakapp.github.io/#android';
 function startUpdateListener(){
   if(updateCh) return;
   updateCh=client.channel('sphera-updates')
-    .on('broadcast',{event:'update'},({payload})=>{
-      showUpdateModal(payload?.apk, payload?.version);
-    })
+    .on('broadcast',{event:'update'},()=>{ updateLater=''; checkUpdate(); })
     .subscribe();
 }
-async function adminBroadcastUpdate(){
-  if(!confirm('Отправить всем пользователям плашку с требованием обновить приложение?')) return;
-  try{
-    const ch=client.channel('sphera-updates');
-    await ch.subscribe(async (status)=>{
-      if(status==='SUBSCRIBED'){
-        await ch.send({type:'broadcast',event:'update',payload:{version:APP_VERSION,apk:'https://github.com/kotakapp/kotakapp.github.io/raw/main/KotakApp-release.apk'}});
-        toast('Уведомление об обновлении отправлено всем пользователям!');
-        await client.removeChannel(ch);
-      }
-    });
-  }catch(e){
-    toast('Ошибка отправки: '+(e.message||e));
-  }
+function verLess(a,b){
+  const x=String(a).split('.').map(Number), y=String(b).split('.').map(Number);
+  for(let i=0;i<3;i++){ const d=(x[i]||0)-(y[i]||0); if(d) return d<0; }
+  return false;
 }
-function showUpdateModal(apkUrl,version){
-  let m=$('update-modal');
-  if(!m){
-    m=document.createElement('div');
-    m.id='update-modal';
-    m.className='own-ov';
-    m.innerHTML=`<div class="own-card" role="dialog" aria-modal="true"><div class="own-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></div><h3>Требуется обновление SPHERA</h3><p>Администратор выпустил новую версию приложения (${esc(version||'26.0.0')}). Для продолжения работы необходимо обновить приложение.</p><a class="own-btn pri" href="${apkUrl||'https://github.com/kotakapp/kotakapp.github.io/raw/main/KotakApp-release.apk'}" target="_blank" rel="noopener">Скачать APK</a><button class="own-x" type="button" onclick="document.getElementById('update-modal').hidden=true" style="background:none;color:var(--mu);margin-top:8px">Позже</button></div>`;
-    document.body.appendChild(m);
-  }
-  m.hidden=false;
+async function checkUpdate(){
+  if(!IS_NATIVE||!client) return;
+  let r=null;
+  try{
+    const {data,error}=await client.from('app_release').select('latest,min_required').eq('id',1).maybeSingle();
+    if(!error&&data){ r=data; localStorage.setItem('sphera_rel',JSON.stringify(data)); }
+  }catch(e){}
+  if(!r){ try{ r=JSON.parse(localStorage.getItem('sphera_rel')||'null'); }catch(e){} }
+  if(!r) return;
+  const force=verLess(APP_VERSION,r.min_required);
+  if(force||(verLess(APP_VERSION,r.latest)&&updateLater!==r.latest)) showUpdateModal(r.latest,force);
+  else $('update-modal')?.remove();
+}
+async function adminBroadcastUpdate(){
+  if(!confirm('Объявить версию '+APP_VERSION+' всем пользователям APK?\n\nСначала убедись, что APK этой версии уже можно скачать на сайте.')) return;
+  const force=confirm('Сделать обновление ОБЯЗАТЕЛЬНЫМ?\n\nОК — версии ниже '+APP_VERSION+' будут заблокированы.\nОтмена — обычный баннер с кнопкой «Позже».');
+  const upd={latest:APP_VERSION,updated_at:new Date().toISOString()};
+  if(force) upd.min_required=APP_VERSION;
+  try{
+    const {data,error}=await client.from('app_release').update(upd).eq('id',1).select();
+    if(error) throw error;
+    if(!data?.length) throw new Error('нет прав администратора');
+    // открытые приложения узнают сразу; поле apk нужно версиям до 0.64.11
+    updateCh?.send({type:'broadcast',event:'update',payload:{version:APP_VERSION,apk:APK_PAGE}}).catch(()=>{});
+    toast('Версия '+APP_VERSION+' объявлена');
+  }catch(e){ toast('Ошибка: '+(e.message||e)); }
+}
+function showUpdateModal(version,force){
+  $('update-modal')?.remove();
+  const m=document.createElement('div');
+  m.id='update-modal'; m.className='own-ov';
+  if(force){ m.style.cssText='z-index:2147483000;background:var(--bg)'; document.activeElement?.blur(); }
+  const text=force?'Эта версия приложения устарела. Чтобы продолжить, установите новую ('+esc(version)+').':'Вышла новая версия приложения ('+esc(version)+').';
+  m.innerHTML=`<div class="own-card" role="dialog" aria-modal="true"><div class="own-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></div><h3>${force?'Требуется обновление':'Доступно обновление'} SPHERA</h3><p>${text}</p><a class="own-btn pri" href="${APK_PAGE}" target="_blank" rel="noopener">Скачать APK</a>${force?'':'<button class="own-x" type="button" style="background:none;color:var(--mu);margin-top:8px">Позже</button>'}</div>`;
+  m.querySelector('.own-x')?.addEventListener('click',()=>{ updateLater=version; m.remove(); });
+  document.body.appendChild(m);
 }
 
 async function loadHidden(){
@@ -1909,7 +1925,7 @@ async function togglePush(){
     toast('Уведомления включены'); updatePushBtn();
   }catch(e){ toast('Уведомления: '+(e.message||e)); }
 }
-const APP_VERSION='0.64.10';
+const APP_VERSION='0.64.11';
 async function runDiag(){
   const out=[]; const t=async(name,fn)=>{ try{ const r=await fn(); out.push((r&&r.error?'[FAIL] ':'[OK] ')+name+(r&&r.error?': '+r.error.message:'')); }catch(e){ out.push('[FAIL] '+name+': '+(e.message||e)); } };
   await t('messages.reply_to_id',()=>client.from('messages').select('id,reply_to_id').limit(1));
@@ -2470,6 +2486,7 @@ document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&stView) closeStory
 (async()=>{
   try {
   if(!client) { $('auth-error').textContent='Supabase не загрузился. Проверь интернет-соединение.'; return; }
+  checkUpdate(); document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') checkUpdate(); });
   try { await loadSession(); updatePushBtn().catch(()=>{}).then(()=>setTimeout(promoCheck,900)); handleNativeIntent(); } catch(error) { toast(error.message||'Ошибка загрузки аккаунта'); }
   client.auth.onAuthStateChange((_event,_ses)=>{ if(_event!=='SIGNED_OUT') nativeSess(); if(_event==='TOKEN_REFRESHED') accStore(_ses); if(_event==='SIGNED_OUT'){ $('app').hidden=true; $('auth-wrap').hidden=false; accAuthRender(); } else if(_event==='SIGNED_IN') setTimeout(promoCheck,2500); });
   if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});

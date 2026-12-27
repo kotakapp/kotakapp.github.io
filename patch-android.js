@@ -35,6 +35,7 @@ public class MainActivity extends BridgeActivity {
         return in.consumeSystemWindowInsets();
       }
     });
+    getBridge().getWebView().setOverScrollMode(android.view.View.OVER_SCROLL_NEVER);
     getBridge().getWebView().addJavascriptInterface(new Object() {
       @JavascriptInterface public String takeIntent() { String s = pending; pending = ""; return s; }
       @JavascriptInterface public void openAppSettings() { MainActivity.this.runOnUiThread(new Runnable() { public void run() { try { Intent it = new Intent("android.settings.APPLICATION_DETAILS_SETTINGS", Uri.parse("package:" + MainActivity.this.getPackageName())); MainActivity.this.startActivity(it); } catch (Throwable t) { /* ignore */ } } }); }

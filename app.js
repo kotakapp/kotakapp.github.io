@@ -111,7 +111,7 @@ async function authSubmit(event) {
   const username=$('auth-username').value.trim().toLowerCase();
   const password=$('auth-password').value;
   if(!validUsername(username)) return $('auth-error').textContent='Username: 3–24 символа, только a-z, 0-9 и _.';
-  if(password.length<8 || password.length>16) return $('auth-error').textContent='Пароль должен быть от 8 до 16 символов.';
+  if(password.length<8 || password.length>72) return $('auth-error').textContent='Пароль должен быть от 8 до 72 символов.';
   $('auth-submit').disabled=true; $('auth-error').textContent='';
   try {
     if(authMode==='register') {
@@ -1907,7 +1907,7 @@ async function togglePush(){
     toast('Уведомления включены'); updatePushBtn();
   }catch(e){ toast('Уведомления: '+(e.message||e)); }
 }
-const APP_VERSION='0.64.1';
+const APP_VERSION='0.64.2';
 async function runDiag(){
   const out=[]; const t=async(name,fn)=>{ try{ const r=await fn(); out.push((r&&r.error?'[FAIL] ':'[OK] ')+name+(r&&r.error?': '+r.error.message:'')); }catch(e){ out.push('[FAIL] '+name+': '+(e.message||e)); } };
   await t('messages.reply_to_id',()=>client.from('messages').select('id,reply_to_id').limit(1));

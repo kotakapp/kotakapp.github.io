@@ -15,9 +15,9 @@
 <link rel="preconnect" href="https://ekgnepyxnnebsmrcjqyb.supabase.co" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preload" href="config.js?v=0.64.1" as="script"><link rel="preload" href="i18n.js?v=0.64.1" as="script"><link rel="preload" href="app.js?v=0.64.1" as="script">
+<link rel="preload" href="config.js?v=0.64.2" as="script"><link rel="preload" href="i18n.js?v=0.64.2" as="script"><link rel="preload" href="app.js?v=0.64.2" as="script">
 <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="styles.css?v=0.64.1">
+<link rel="stylesheet" href="styles.css?v=0.64.2">
 <style>
   .snowflake {
     position: fixed;
@@ -57,7 +57,7 @@
 <script>
 (function(){try{
   try{ if(localStorage.getItem('kotak_theme')==='light') document.documentElement.classList.add('light'); }catch(e){}
-  var V='0.64.1',k='kotak_ver';
+  var V='0.64.2',k='kotak_ver';
   if(localStorage.getItem(k)!==V){
     localStorage.setItem(k,V);
     var jobs=[];
@@ -74,7 +74,7 @@
     <h1 id="auth-title">С возвращением</h1>
     <p class="muted" id="auth-hint">Войди в свой аккаунт SPHERA</p>
     <label>Username<input id="auth-username" autocomplete="username" minlength="3" maxlength="24" placeholder="например, alex_01" required></label>
-    <label>Пароль<input id="auth-password" type="password" autocomplete="current-password" minlength="8" maxlength="16" placeholder="От 8 до 16 символов" required></label>
+    <label>Пароль<input id="auth-password" type="password" autocomplete="current-password" minlength="8" maxlength="72" placeholder="От 8 до 72 символов" required></label>
     <button class="primary" id="auth-submit">Войти</button>
     <p class="auth-error" id="auth-error" role="alert"></p>
     <button class="switch-auth" type="button" id="auth-switch">Нет аккаунта? Зарегистрироваться</button>
@@ -189,7 +189,7 @@
 <div class="sheet" id="rep-sheet" hidden><div class="sheet-body"><h4>Пожаловаться</h4><p class="sub">Выберите причину. Жалоба уйдёт владельцу приложения.</p><button data-r="spam">Спам</button><button data-r="abuse">Оскорбления или травля</button><button data-r="scam">Мошенничество</button><button data-r="inappropriate">Неприемлемый контент</button><button data-r="other">Другое</button><button id="rep-close" class="muted">Отмена</button></div></div>
 <script>
 (function(){
-  var V='0.64.1', st={ok:{},err:[]};
+  var V='0.64.2', st={ok:{},err:[]};
   addEventListener('error',function(e){ st.err.push(e.message||'error'); });
   addEventListener('unhandledrejection',function(e){ st.err.push(String((e.reason&&e.reason.message)||e.reason)); });
   function load(src,ms){ return new Promise(function(res){
@@ -198,7 +198,7 @@
     t=setTimeout(function(){ fin(false); },ms); s.async=false; s.onload=function(){ fin(true); }; s.onerror=function(){ fin(false); }; s.src=src; document.head.appendChild(s);
   }); }
   (async function(){
-    var cdn=[['jsdelivr','https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'],['unpkg','https://unpkg.com/@supabase/supabase-js@2']];
+    var cdn=[['jsdelivr','https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js'],['unpkg','https://unpkg.com/@supabase/supabase-js@2.120.0/dist/umd/supabase.js']];
     for(var i=0;i<cdn.length;i++){ if(window.supabase) break; st.ok[cdn[i][0]]=await load(cdn[i][1],8000); }
     st.ok.config=await load('config.js?v='+V,10000);
     st.ok.i18n=await load('i18n.js?v='+V,10000);
@@ -214,7 +214,12 @@
 <script>
   setInterval(function() {
     try {
-      if (localStorage.getItem('sphera_winter') === 'off') return;
+      var w = localStorage.getItem('kotak_winter');
+      if (w === '0' || (w === null && localStorage.getItem('sphera_winter') === 'off')) return;
+      // снег не показываем поверх чата, меню и окон, в свёрнутом приложении и при отключённой анимации
+      if (document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches || document.querySelector('#app:not([hidden]):not([data-view="list"]), .menu:not([hidden]), .sheet:not([hidden]), .page:not([hidden]), .call:not([hidden]), .lb:not([hidden])')) {
+        document.querySelectorAll('.snowflake').forEach(function(x){ x.remove(); }); return;
+      }
       var f = document.createElement('div');
       f.className = 'snowflake';
       var size = Math.random() * 5 + 3;

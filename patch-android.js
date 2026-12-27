@@ -145,9 +145,19 @@ public class KotakMessagingService extends FirebaseMessagingService {
       channels();
       if ("call_end".equals(type)) { NotificationManagerCompat.from(this).cancel(idOf(d.get("cid"))); return; }
       if ("read".equals(type)) { clear(this, d.get("conv")); return; }
+      if ("msg".equals(type)) delivered();
       if (MainActivity.foreground) return;
       if ("call".equals(type)) showCall(d); else if ("msg".equals(type)) showMsg(d);
     } catch (Throwable t) { Log.e(TAG, "show failed", t); }
+  }
+
+  /** Уведомление дошло: отметить «доставлено», даже если приложение закрыто. */
+  private void delivered() {
+    try {
+      android.content.SharedPreferences sp = getSharedPreferences("kotak_sess", 0);
+      String url = sp.getString("url", ""), key = sp.getString("key", ""), tok = sp.getString("tok", "");
+      if (url.length() > 0 && tok.length() > 0) KotakActionReceiver.post(url + "/rest/v1/rpc/mark_delivered", key, tok, "{}");
+    } catch (Throwable t) { Log.e(TAG, "delivered failed", t); }
   }
 
   private static int idOf(String s) { return s == null ? 1 : s.hashCode(); }

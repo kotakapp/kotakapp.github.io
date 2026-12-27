@@ -1,8 +1,8 @@
-// KotakApp service worker 0.64.4
+// KotakApp service worker 0.64.5
 // Страницы: сеть в первую очередь, кэш как запасной вариант (офлайн).
 // Файлы текущей версии (?v=) и картинки: сразу из кэша, это ускоряет запуск.
 // Supabase, звонки и любые чужие домены не трогаем.
-const CACHE = 'kotak-0.64.4';
+const CACHE = 'kotak-0.64.5';
 const VER = CACHE.replace('kotak-', '');
 const SHELL = ['./', 'app.html', 'index.html', 'styles.css?v=' + VER, 'app.js?v=' + VER, 'i18n.js?v=' + VER, 'config.js?v=' + VER, 'manifest.webmanifest', 'icon-192.png', 'logo-mark.png'];
 

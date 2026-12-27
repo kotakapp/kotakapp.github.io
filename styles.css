@@ -1456,3 +1456,6 @@ html:not([data-wp]) .msgs{background:var(--bg)}
 
 
 
+
+/* 0.64.5: отступы под шапку и поле ввода (их перебивало общее правило .msgs{padding}) */
+.room .msgs{padding-top:calc(var(--hh,60px) + 8px);padding-bottom:calc(var(--ch,64px) + 8px)}

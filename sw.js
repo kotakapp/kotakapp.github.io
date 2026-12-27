@@ -1,10 +1,10 @@
-// KotakApp service worker 0.64.0
+// KotakApp service worker 0.64.1
 // Страницы: сеть в первую очередь, кэш как запасной вариант (офлайн).
 // Файлы текущей версии (?v=) и картинки: сразу из кэша, это ускоряет запуск.
 // Supabase, звонки и любые чужие домены не трогаем.
-const CACHE = 'kotak-0.64.0';
+const CACHE = 'kotak-0.64.1';
 const VER = CACHE.replace('kotak-', '');
-const SHELL = ['./', 'index.html', 'styles.css?v=' + VER, 'app.js?v=' + VER, 'i18n.js?v=' + VER, 'config.js?v=' + VER, 'manifest.webmanifest', 'icon-192.png', 'logo-mark.png'];
+const SHELL = ['./', 'app.html', 'index.html', 'styles.css?v=' + VER, 'app.js?v=' + VER, 'i18n.js?v=' + VER, 'config.js?v=' + VER, 'manifest.webmanifest', 'icon-192.png', 'logo-mark.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(

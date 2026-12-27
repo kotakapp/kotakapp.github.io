@@ -762,7 +762,7 @@ function setTab(tab) { if(tab==='profile') setTimeout(()=>loadMyStories().catch(
   $('side').dataset.tab=tab;
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
 }
-async function logout() { try{ mcClear(); }catch(_){} if(me) accSave(accList().filter(x=>x.id!==me.id)); isAdm=false; admUsers=[]; tickets=[]; adminLog=[]; if(admCh){ client.removeChannel(admCh); admCh=null; } renderSettingsMain(); if(call) endCall('remote',true); await stopCalls(); await stopRealtime(); await stopPresence(); await client.auth.signOut(); current=null; chats=[]; $('app').hidden=true; $('auth-wrap').hidden=false; setAuthMode('login'); }
+async function logout() { try{ mcClear(); }catch(_){} if(me) accSave(accList().filter(x=>x.id!==me.id)); isAdm=false; admUsers=[]; tickets=[]; adminLog=[]; if(admCh){ client.removeChannel(admCh); admCh=null; } renderSettingsMain(); if(call) endCall('remote',true); await stopCalls(); await stopRealtime(); await stopPresence(); await dropPush(); await client.auth.signOut(); current=null; chats=[]; $('app').hidden=true; $('auth-wrap').hidden=false; setAuthMode('login'); }
 $('auth-form').addEventListener('submit',authSubmit);
 $('auth-switch').onclick=()=>setAuthMode(authMode==='login'?'register':'login');
 /* ---- 0.51.0: несколько аккаунтов, имя контакта только для себя ---- */
@@ -773,12 +773,12 @@ function accStore(ses){ try{ if(!me||!ses||ses.user?.id!==me.id) return; const a
 async function accRemember(){ const {data:{session}}=await client.auth.getSession(); accStore(session); }
 async function accSwitch(id){
   const a=accList().find(x=>x.id===id); if(!a||id===me?.id) return; toast('Переключаю аккаунт…');
-  try{ await accRemember(); await client.auth.signOut({scope:'local'}); const {error}=await client.auth.setSession({access_token:a.at,refresh_token:a.rt}); if(error) throw error; location.reload(); }
+  try{ await accRemember(); await dropPush(); await client.auth.signOut({scope:'local'}); const {error}=await client.auth.setSession({access_token:a.at,refresh_token:a.rt}); if(error) throw error; location.reload(); }
   catch(e){ accSave(accList().filter(x=>x.id!==id)); toast('Сессия аккаунта истекла — войди заново'); setTimeout(()=>location.reload(),1200); }
 }
 async function accAdd(){
   if(accList().length>=5) return toast('Максимум 5 аккаунтов');
-  try{ await accRemember(); await client.auth.signOut({scope:'local'}); }catch(e){} location.reload();
+  try{ await accRemember(); await dropPush(); await client.auth.signOut({scope:'local'}); }catch(e){} location.reload();
 }
 async function accLogin(x){
   const {error}=await client.auth.setSession({access_token:x.at,refresh_token:x.rt});
@@ -1831,7 +1831,35 @@ function handleNativeIntent(){
 }
 window.addEventListener('kotak-intent',()=>handleNativeIntent());
 async function nativeSess(){ try{ const N=window.KotakNative; if(!N?.saveSession||!me) return; const {data:{session}}=await client.auth.getSession(); if(session) N.saveSession(cfg.SUPABASE_URL,cfg.SUPABASE_PUBLISHABLE_KEY,session.access_token,me.id); }catch(e){} }
-async function flushOutbox(){ try{ const s=window.KotakNative?.takeOutbox?.(); if(!s||!me) return; for(const o of JSON.parse(s)) await client.from('messages').insert({conversation_id:o.conv,sender_id:me.id,content:o.text,message_type:'text'}); loadChats().catch(()=>{}); }catch(e){} }
+/* 0.64.1: ответ из уведомления хранится, пока сервер его не принял */
+let obBusy=false;
+async function flushOutbox(){
+  if(!me||obBusy) return; obBusy=true;
+  try{
+    let q=[]; try{ q=JSON.parse(localStorage.getItem('kotak_outq')||'[]'); }catch(e){}
+    const save=()=>localStorage.setItem('kotak_outq',JSON.stringify(q));
+    const s=window.KotakNative?.takeOutbox?.();
+    if(s) JSON.parse(s).forEach(o=>q.push({...o,uid:o.uid??me.id}));
+    q=q.filter(o=>o.uid&&o.conv&&o.text); save();
+    let sent=0;
+    for(const o of q.filter(o=>o.uid===me.id)){
+      const {error}=await client.from('messages').insert({conversation_id:o.conv,sender_id:me.id,content:o.text,message_type:'text'});
+      if(error){ if(!/^(42501|23\d{3})$/.test(error.code||'')) continue; toast('Ответ из уведомления не отправлен'); }
+      else sent++;
+      q.splice(q.indexOf(o),1); save();
+    }
+    if(sent) loadChats().catch(()=>{});
+  }catch(e){ console.warn('outbox',e); }
+  finally{ obBusy=false; }
+}
+window.addEventListener('online',()=>flushOutbox());
+/* 0.64.1: при выходе и смене аккаунта отвязываем уведомления от этого устройства */
+async function dropPush(){
+  try{ window.KotakNative?.saveSession?.('','','',''); }catch(e){}
+  try{ const t=pref('ntok',''); if(t) await client.from('device_tokens').delete().eq('token',t); }catch(e){}
+  try{ const reg=await navigator.serviceWorker?.getRegistration(); const sub=await reg?.pushManager?.getSubscription();
+    if(sub){ await client.from('push_subscriptions').delete().eq('endpoint',sub.endpoint); await sub.unsubscribe(); } }catch(e){}
+}
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') nativeSess(); else { nativeSess(); flushOutbox(); } });
 window.Capacitor?.Plugins?.App?.addListener?.('resume',()=>{ handleNativeIntent(); if(me) startCalls(); });
 const IS_NATIVE=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
@@ -1879,7 +1907,7 @@ async function togglePush(){
     toast('Уведомления включены'); updatePushBtn();
   }catch(e){ toast('Уведомления: '+(e.message||e)); }
 }
-const APP_VERSION='0.64.0';
+const APP_VERSION='0.64.1';
 async function runDiag(){
   const out=[]; const t=async(name,fn)=>{ try{ const r=await fn(); out.push((r&&r.error?'[FAIL] ':'[OK] ')+name+(r&&r.error?': '+r.error.message:'')); }catch(e){ out.push('[FAIL] '+name+': '+(e.message||e)); } };
   await t('messages.reply_to_id',()=>client.from('messages').select('id,reply_to_id').limit(1));
@@ -2865,7 +2893,7 @@ const devKey=()=>{ let k=''; try{ k=localStorage.getItem('kotak_dev')||''; if(!k
 const devId=()=>devKey()+':'+String(me?.id||'').slice(0,8);
 function devName(){ const u=navigator.userAgent, app=window.Capacitor?.isNativePlatform?.()?'приложение':'браузер'; let os='Устройство'; if(/Android/.test(u)){ const m=u.match(/Android[^;]*;\s*([^)]+?)\)/); os='Android'+(m&&m[1]&&!/wv|Build/.test(m[1])?' · '+m[1].trim():''); } else if(/iPhone|iPad/.test(u)) os='iPhone/iPad'; else if(/Windows/.test(u)) os='Windows'; else if(/Mac/.test(u)) os='Mac'; else if(/Linux/.test(u)) os='Linux'; return os+' · '+app; }
 async function devTick(){ if(!me) return; const key=devId(); try{ const {data,error}=await client.from('device_sessions').select('revoked').eq('id',key).maybeSingle(); if(error) return;
-  if(data?.revoked){ try{ localStorage.removeItem('kotak_dev'); }catch(_){} await client.auth.signOut({scope:'local'}); location.reload(); return; }
+  if(data?.revoked){ try{ localStorage.removeItem('kotak_dev'); }catch(_){} await dropPush(); await client.auth.signOut({scope:'local'}); location.reload(); return; }
   await client.from('device_sessions').upsert({id:key,user_id:me.id,name:devName(),last_seen:new Date().toISOString()}); }catch(e){} }
 setInterval(devTick,60000); setTimeout(devTick,5000);
 async function sessRender(){ const box=$('ss-box'); if(!box) return; const {data,error}=await client.from('device_sessions').select('*').order('last_seen',{ascending:false}); if(error){ box.innerHTML=msg0(sqlErr(error)); return; }

@@ -332,7 +332,7 @@ public class KotakActionReceiver extends BroadcastReceiver {
       if (have) ok = post(url + "/rest/v1/messages", key, tok, new JSONObject().put("conversation_id", conv).put("sender_id", uid).put("content", text).put("message_type", "text").toString());
       if (!ok) { // токен устарел или нет сети: отправит приложение при следующем открытии
         JSONArray a = new JSONArray(); try { a = new JSONArray(sp.getString("outbox", "[]")); } catch (Throwable e) { /* ignore */ }
-        a.put(new JSONObject().put("conv", conv).put("text", text)); sp.edit().putString("outbox", a.toString()).apply();
+        a.put(new JSONObject().put("conv", conv).put("text", text).put("uid", uid)); sp.edit().putString("outbox", a.toString()).apply();
       }
     }
     KotakMessagingService.clear(ctx, conv);

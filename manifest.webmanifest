@@ -3,7 +3,7 @@
   "name": "SPHERA",
   "short_name": "SPHERA",
   "lang": "ru",
-  "start_url": "/",
+  "start_url": "/app.html",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
